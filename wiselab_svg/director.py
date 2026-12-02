@@ -130,6 +130,7 @@ def build_scene(text, start, end, idx, prev_bg):
 
     # Story-specific finance direction: deliberate actions, props and supporting visuals.
     low = text.lower()
+    activity = "cook" if re.search(r"\b(cook|cooking|kitchen|prepare food|meal prep|make dinner|make lunch)\b", low) else "sleep" if re.search(r"\b(sleep|sleeping|asleep|bedtime|woke up|wake up|went to bed|fell asleep|lying in bed)\b", low) else None
     finance = None
     if re.search(r"\b(sav(e|es|ed|ing)|money|rich|wealth|salary|paycheck|spend|spending|budget|cash|dollar)\b|\$", low):
         if re.search(r"phone|mobile|upgrade|device", low):
@@ -145,7 +146,15 @@ def build_scene(text, start, end, idx, prev_bg):
         else:
             finance = "saving"
 
-    if finance:
+    if activity == "cook":
+        s.update(background="cafe", mood="warm")
+        s["actors"] = [_leo(-80, [[0, "stand"], [d * .18, "cook", .35], [d * .62, "cook", .35], [d * .88, "confident", .4]])]
+        s["props"] = [{"type": "cafe_table", "x": 300, "y": 740, "z": 55}, {"type": "icon_badge", "x": 250, "y": 260, "icon": "heart", "color": "#7BDFB5", "show": [.25, None]}, {"type": "icon_badge", "x": -300, "y": 350, "icon": "clock", "color": "#FFB703", "show": [.8, None]}, {"type": "particles", "x": 260, "y": 430, "count": 16, "color": "#FFB703", "w": 300, "h": 260}]
+    elif activity == "sleep":
+        s.update(background="bedroom", mood="warm")
+        s["actors"] = [_leo(390, [[0, "sit+think"], [d * .25, "sit+sleep", .6], [d * .78, "sit+sleep", .6]])]
+        s["props"] = [{"type": "clock", "x": -280, "y": 240, "speed": .35}, {"type": "icon_badge", "x": 130, "y": 260, "icon": "clock", "color": "#8ECAE6", "show": [.25, None]}, {"type": "thought_bubble", "x": 560, "y": 250, "icon": "spark", "text": "Zzz", "show": [.7, None]}, {"type": "particles", "x": 480, "y": 390, "count": 12, "color": "#8ECAE6", "w": 280, "h": 260}]
+    elif finance:
         bg = {"phone": "bedroom", "car": "street", "food": "cafe", "work": "office",
               "time": "abstract", "saving": "bedroom"}[finance]
         s.update(background=bg, mood="warm" if finance in ("saving", "time") else "day")
