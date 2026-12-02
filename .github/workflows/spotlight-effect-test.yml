@@ -70,12 +70,12 @@ jobs:
 
       - name: Render MP4
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-2.5-flash
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: llama-3.3-70b-versatile
         shell: bash
         run: |
           set -euo pipefail
-          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --format "$VIDEO_FORMAT" --workers 2 --hint "$HINT_PATH" --captions)
+          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --brain groq --format "$VIDEO_FORMAT" --workers 2 --hint "$HINT_PATH" --captions)
           if [[ -n "$DURATION" ]]; then
             args+=(--duration "$DURATION")
           fi
