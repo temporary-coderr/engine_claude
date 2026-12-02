@@ -36,11 +36,15 @@ POSES = {
     "shrug": dict(r_sh=18, r_el=70, l_sh=12, l_el=66, head_tilt=-6, mouth=-0.2, brow=0.4),
     "phone": dict(r_sh=46, r_el=100, l_sh=6, l_el=10, head_tilt=12, py=0.9, px=0.2, mouth=0.15, lean=3),
     "hands_up": dict(r_sh=120, r_el=30, l_sh=108, l_el=26, brow=0.6, open=0.4, mouth=0.1),
+    "sleep": dict(lean=8, head_tilt=18, brow_tilt=0.8, mouth=0.05, eyes=0.12, r_sh=18, r_el=92, l_sh=12, l_el=88, py=0.4),
 }
 
 
 def _dynamic(name, t, speed=1.0):
     """Time-driven poses: returns overrides for time t."""
+    if name == "cook":
+        p = t * 2 * math.pi * 1.7 * speed
+        return dict(r_sh=42 + 24 * math.sin(p), r_el=78 + 28 * math.sin(p + 1.1), l_sh=38 + 22 * math.sin(p + 2.0), l_el=72 + 24 * math.sin(p + 3.1), lean=4 + 2 * math.sin(p), head_tilt=5 * math.sin(p * .5), py=-0.2)
     if name == "walk":
         p = t * 2 * math.pi * 0.95 * speed
         s, c = math.sin(p), math.cos(p)
