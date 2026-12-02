@@ -1,13 +1,37 @@
-name: Render Spotlight Effect Test
+name: Generate WISE-LAB Video
 
 on:
+  workflow_dispatch:
+    inputs:
+      script_path:
+        description: "Path to narration .json or .txt file in the repository"
+        required: true
+        default: "examples/spotlight_effect_test.json"
+        type: string
+      duration:
+        description: "Total duration in seconds (TXT scripts only; leave blank for timed JSON)"
+        required: false
+        default: ""
+        type: string
+      format:
+        description: "Video aspect ratio"
+        required: true
+        default: "9:16"
+        type: choice
+        options:
+          - "9:16"
+          - "16:9"
+      audio_path:
+        description: "Optional narration audio path in repository (WAV/MP3/etc.)"
+        required: false
+        default: ""
+        type: string
   push:
     branches: [main]
     paths:
       - "examples/spotlight_effect_test.json"
-      - ".github/workflows/spotlight-effect-test.yml"
       - "wiselab_svg/**"
-  workflow_dispatch:
+      - ".github/workflows/spotlight-effect-test.yml"
 
 permissions:
   contents: read
@@ -15,7 +39,12 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'examples/spotlight_effect_test.json' }}
+      DURATION: ${{ github.event.inputs.duration || '' }}
+      VIDEO_FORMAT: ${{ github.event.inputs.format || '9:16' }}
+      AUDIO_PATH: ${{ github.event.inputs.audio_path || '' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -30,17 +59,34 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg librsvg2-bin
 
-      - name: Render animation
+      - name: Validate inputs
+        shell: bash
+        run: |
+          test -f "$SCRIPT_PATH" || { echo "Script not found: $SCRIPT_PATH"; exit 1; }
+          if [[ -n "$AUDIO_PATH" ]]; then
+            test -f "$AUDIO_PATH" || { echo "Audio not found: $AUDIO_PATH"; exit 1; }
+          fi
+
+      - name: Render MP4
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-2.5-flash
+        shell: bash
         run: |
-          python -m wiselab_svg make examples/spotlight_effect_test.json spotlight-effect-test.mp4 --format 9:16 --workers 2
+          set -euo pipefail
+          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --format "$VIDEO_FORMAT" --workers 2)
+          if [[ -n "$DURATION" ]]; then
+            args+=(--duration "$DURATION")
+          fi
+          if [[ -n "$AUDIO_PATH" ]]; then
+            args+=(--audio "$AUDIO_PATH")
+          fi
+          "${args[@]}"
 
-      - name: Upload MP4
+      - name: Upload generated video
         uses: actions/upload-artifact@v4
         with:
-          name: spotlight-effect-test
-          path: spotlight-effect-test.mp4
+          name: wise-lab-video
+          path: wise-lab-video.mp4
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
