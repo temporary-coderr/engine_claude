@@ -1,0 +1,34 @@
+{
+  "segments": [
+    {
+      "text": "You are waiting in line. Someone steps in front of you, pretending not to notice.",
+      "start": 0,
+      "end": 5
+    },
+    {
+      "text": "Your first reaction is instant: say something sharp, prove you will not be pushed around.",
+      "start": 5,
+      "end": 10
+    },
+    {
+      "text": "But you pause. Just five seconds. You take a breath and look at the situation again.",
+      "start": 10,
+      "end": 15
+    },
+    {
+      "text": "Maybe they are distracted. Maybe they made a mistake. Or maybe they really are being rude.",
+      "start": 15,
+      "end": 20
+    },
+    {
+      "text": "That pause does not make you weak. It gives you a choice between reacting automatically and responding deliberately.",
+      "start": 20,
+      "end": 26
+    },
+    {
+      "text": "The next time anger rises, create a little space. Five seconds can change what happens next.",
+      "start": 26,
+      "end": 30
+    }
+  ]
+}
