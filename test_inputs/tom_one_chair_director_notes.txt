@@ -1,0 +1,25 @@
+WISE-LAB director notes — The Man Who Had Only One Chair
+Format: 16:9 widescreen. Visual tone: cinematic flat 2D vector / polished comic illustration, grounded in an Arizona home. Keep Tom's appearance and the signature wooden chair consistent throughout.
+
+Core visual rule: depict the literal action in the narration. Do not substitute generic standing poses for sitting, sleeping, breathing, selling, saving or interacting. Use distinct compositions, camera movement and purposeful props. Avoid repeating the same static shot.
+
+Tom: adult man, ordinary middle-class appearance, consistent outfit and design. The same single wooden chair should recur as a visual anchor.
+
+Scene progression:
+1. Establish Arizona with a modest suburban home exterior, warm desert light; introduce Tom inside with exactly one chair.
+2. Show he earns $60,000: tasteful salary/paycheck graphic, then ten faint chair silhouettes as a contrast, but retain one real chair.
+3. Flashback ten years: larger house, sofa, television, car keys, bills, debt notices. Tom works late, exhausted; night bedroom scene where he cannot sleep.
+4. Night realization: Tom sits on the sofa in a dark room. Slow camera push-in; visual contrast between many possessions and his lonely expression.
+5. Downsizing montage: sofa, TV, extra furniture and clutter move out / are sold. End on one chair, one bed, one table and one cup. Show people reacting skeptically.
+6. Friend conversation: two characters in a clear conversational composition; Tom gestures toward the chair and then toward himself. Use speech/thought bubbles sparingly.
+7. Quiet-sitting routine: Tom sits in the chair, puts phone away, TV remains off, visible clock/timer runs for ten minutes. Subtle breathing/chest movement; calm lighting.
+8. Savings routine: old car and old clothes remain; payday notification, $1,000 transfer into savings, remaining balance shown separately. Make the transfer visually understandable.
+9. Financial timeline: show three years = $36,000, then five years = $78,000 as separate milestones. Do not imply $1,000 per month alone mathematically produces $78,000; show investment growth as a separate visual only if the narration explains it.
+10. Return to present: Tom still uses the same chair and ten-minute routine. Contrast loneliness question with calm, self-assured response.
+11. Closing reflection: phone and TV stay off; Tom in chair, warm quiet room, thought prompt about buying things versus saving for freedom. Finish with WISE-LAB identity.
+
+Asset priorities: Arizona house exterior/interior, cluttered living room, sofa, TV, car, bills/debt papers, bed, one wooden chair, small table, cup, phone, clock/timer, paycheck, bank transfer UI, savings jar/account, calendar/timeline, old car and clothes. If an asset is missing, use a coherent simple vector prop rather than an unrelated sticker.
+
+Use 3–5 meaningful visual accents per scene where appropriate: icons, labels, small diagrams, numeric callouts and environmental details. Keep captions readable and do not duplicate narration as extra decorative text.
+
+Important: this story is not David's story. Do not use David/Texas/office/promotion/quiet-strength visuals or old David-specific director instructions.
