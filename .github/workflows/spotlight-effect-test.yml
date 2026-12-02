@@ -6,12 +6,12 @@ on:
       script_path:
         description: "Path to narration .json or .txt file in the repository"
         required: true
-        default: "examples/quiet_man_became_rich.json"
+        default: "test_inputs/the_man_who_returned_the_wallet_40s.txt"
         type: string
       duration:
         description: "Total duration in seconds (TXT scripts only; leave blank for timed JSON)"
         required: false
-        default: ""
+        default: "40"
         type: string
       format:
         description: "Video aspect ratio"
@@ -44,7 +44,7 @@ jobs:
     env:
       SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_man_who_had_only_one_chair.txt' }}
       DURATION: ${{ github.event.inputs.duration || '210' }}
-      HINT_PATH: test_inputs/tom_one_chair_director_notes.txt
+      HINT_PATH: test_inputs/wallet_story_director_notes.txt
       VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
       AUDIO_PATH: ${{ github.event.inputs.audio_path || '' }}
     steps:
