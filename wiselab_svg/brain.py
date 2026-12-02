@@ -1,0 +1,300 @@
+"""LLM 'intelligence head'. Gemini (or any callable) reads the narration and writes the scene plan;
+the deterministic engine renders it. The brain can never break the video: its output is repaired,
+checked by really rendering sample frames, retried with the error text, and finally replaced by the
+rule-based director if it still fails. Narration timing is authoritative and never modified."""
+import copy
+import json
+import os
+import re
+import urllib.error
+import urllib.request
+
+from .backgrounds import BACKGROUNDS
+from .catalog import CAMERAS, TRANSITIONS, prompt_catalog
+from .character import HOLD, pose_dict
+from .director import _segments, plan_from_narration
+from .palette import LOOKS, MOODS
+from .props import PROPS
+from .scene import Project
+from .validate import validate_svg
+
+SYSTEM = """You are the creative director and motion-design brain of WISE-LAB, an English psychology and
+human-behaviour education channel for US viewers. You turn narration into a SCENE PLAN (JSON) that a
+deterministic SVG engine renders. You never write SVG. You only choose from the catalog below.
+
+CREATIVE RULES
+1. For each phrase: name the psychological idea, the feeling to convey, then pick the visual that explains it.
+   Visuals must explain the narration, not decorate it. Use a metaphor only if it makes the concept clearer
+   (spotlight=attention/self-consciousness, mirror=self-perception, door/corridor=memory, thought_bubble=inner
+   thinking, split screen=imagined vs real, chain=cause and effect, compare_orbs=perceived vs actual size).
+2. One consistent host: actor id 'leo', look 'leo' in every scene where a person is needed. Add secondary
+   characters (ava, sam, mia, ben, kai) only when the story needs them.
+3. Vary environments, camera and mood. Never use the same background in three consecutive scenes; avoid
+   repeating the same prop layout. Match mood to emotion.
+4. Show emotion with poses (worry, think, surprised, smile, confident, embarrassed, sad) and change pose when
+   the narration's feeling changes. Never use 'talk' (narration is voice-over).
+5. Key terms: at most 2 per scene, 1-4 words each, only genuine psychology terms or the scene's core idea.
+   Never paste whole sentences on screen. Captions are handled elsewhere.
+6. Props appear when the narration reaches them: use show:[from,to] in scene-local seconds.
+
+TECHNICAL RULES
+- Output ONE JSON object, no markdown, no commentary.
+- Scenes must follow the SEGMENT TIMINGS exactly: start/end are absolute seconds and must sit on segment
+  boundaries. Scenes are contiguous from 0 to TOTAL. Group short segments, never split mid-segment.
+- Every time inside a scene (poses, show, keyframes, terms, camera keys) is scene-local seconds (0 = scene start).
+- World coordinates: x centred on 0 (keep people within -380..380 so 9:16 also works), y: floor=720, top=0.
+  A standing person is ~390 tall (head near y=330). Bubbles/terms go above heads (y 120-300).
+- Any numeric prop param may be constant or keyframes [[t,value],[t,value]].
+- Actors: {"id","look","x","y":720,"flip":1|-1,"poses":[[t,"pose",blend_seconds?],...],"hold"?}. x may be keyframes
+  (e.g. walking in: [[0,-500],[3,-100]] with pose 'walk' until arrival then 'stand'). flip=-1 faces left.
+- Scene: {"id","start","end","text","background","mood","actors":[],"props":[{"type",...params,"show"?,"z"?}],
+  "terms":[{"text","at","until","pos":"top|upper|mid","color"?,"sub"?}],"camera":{"preset"},"transition":{"type","duration"}}
+- Split screen: omit actors/props at top level and give "split":{"a":{...child scene...,"label"},"b":{...}}.
+- A "portrait":{...} object inside an actor/prop overrides fields in 9:16.
+
+CATALOG
+%s
+
+EXAMPLE (abridged)
+{"scenes":[{"id":"s1","start":0,"end":4.2,"text":"...","background":"social","mood":"dusk",
+ "actors":[{"id":"leo","look":"leo","x":0,"y":720,"poses":[[0,"stand"],[0.8,"worry",0.6]]}],
+ "props":[{"type":"spotlight","target":[0,720],"radius":170,"intensity":[[0,0],[1,1]]},
+          {"type":"spotlight_dim","target":[0,720],"radius":170,"dim":[[0,0],[1.5,0.55]],"hole":[210,330]},
+          {"type":"eyes_watching","target":[0,520],"area":[-780,90,780,400],"count":14,"show":[0.9,null]}],
+ "terms":[{"text":"Spotlight Effect","at":1.5,"until":4,"pos":"top"}],
+ "camera":{"preset":"push_in"},"transition":{"type":"iris","duration":0.5}}]}
+""" % prompt_catalog()
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+class GeminiLLM:
+    """Minimal Gemini REST client (stdlib only). Needs GEMINI_API_KEY; model via GEMINI_MODEL."""
+
+    def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
+        self.key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        self.temperature, self.timeout = temperature, timeout
+        if not self.key:
+            raise LLMError("set GEMINI_API_KEY (or pass api_key) to use the Gemini brain")
+
+    def __call__(self, system, user):
+        url = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent" % self.model
+        body = {"systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": [{"text": user}]}],
+                "generationConfig": {"temperature": self.temperature, "responseMimeType": "application/json"}}
+        req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
+                                     headers={"Content-Type": "application/json", "x-goog-api-key": self.key})
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                data = json.load(r)
+        except urllib.error.HTTPError as e:
+            raise LLMError("Gemini HTTP %s: %s" % (e.code, e.read().decode("utf-8", "replace")[:300]))
+        except Exception as e:  # network, timeout, bad JSON
+            raise LLMError("Gemini request failed: %s" % type(e).__name__)
+        try:
+            return "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
+        except (KeyError, IndexError, TypeError):
+            raise LLMError("Gemini returned no text (blocked or empty response)")
+
+
+def extract_json(raw):
+    s = raw.strip()
+    s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s)
+    a, b = s.find("{"), s.rfind("}")
+    if a < 0 or b <= a:
+        raise ValueError("no JSON object found in model output")
+    try:
+        return json.loads(s[a:b + 1])
+    except json.JSONDecodeError as e:
+        raise ValueError("invalid JSON: %s" % e)
+
+
+# ------------------------------------------------------------------ repair
+def _num(v, default):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else default
+
+
+def _keys_ok(v):
+    return isinstance(v, list) and v and all(isinstance(k, list) and len(k) >= 2 and isinstance(k[0], (int, float)) for k in v)
+
+
+def _repair_scene(sc, d, warns, top=True):
+    sid = sc.get("id", "?")
+    if sc.get("background") not in BACKGROUNDS and not sc.get("split"):
+        warns.append("%s: unknown background %r -> abstract" % (sid, sc.get("background")))
+        sc["background"] = "abstract"
+    sc.setdefault("background", "abstract")
+    if sc.get("mood") not in MOODS:
+        sc["mood"] = "day"
+    cam = sc.get("camera")
+    if not isinstance(cam, dict) or cam.get("preset") not in CAMERAS and "keys" not in cam:
+        sc["camera"] = {"preset": "push_in"}
+    tr = sc.get("transition")
+    if not isinstance(tr, dict) or tr.get("type") not in TRANSITIONS:
+        tr = {"type": "fade", "duration": 0.5}
+    tr["duration"] = min(1.0, max(0.15, _num(tr.get("duration"), 0.5)))
+    sc["transition"] = tr
+    acts = []
+    for a in sc.get("actors") or []:
+        if not isinstance(a, dict):
+            continue
+        a.setdefault("id", "leo")
+        if a["id"] == "leo":
+            a["look"] = "leo"  # the host never changes appearance
+        elif a.get("look") not in LOOKS:
+            a["look"] = "ava"
+        a["y"] = a["y"] if isinstance(a.get("y"), (int, float)) or _keys_ok(a.get("y")) else 720
+        if not (isinstance(a.get("x"), (int, float)) or _keys_ok(a.get("x"))):
+            a["x"] = 0
+        if a.get("hold") not in HOLD:
+            a.pop("hold", None)
+        keys = []
+        for k in a.get("poses") or [[0, "stand"]]:
+            try:
+                spec = k[1]
+                if isinstance(spec, str) and "talk" in spec.split("+"):
+                    spec = "+".join(p for p in spec.split("+") if p != "talk") or "stand"
+                pose_dict(spec, 0.0)
+                keys.append([min(max(_num(k[0], 0.0), 0.0), d), spec] + ([max(0.05, _num(k[2], 0.5))] if len(k) > 2 else []))
+            except Exception:
+                warns.append("%s: bad pose %r -> stand" % (sid, k))
+                keys.append([min(max(_num(k[0] if k else 0, 0.0), 0.0), d), "stand"])
+        keys.sort(key=lambda k: k[0])
+        if keys[0][0] > 0:
+            keys.insert(0, [0.0, "stand"])
+        a["poses"] = keys
+        acts.append(a)
+    sc["actors"] = acts
+    props = []
+    for p in sc.get("props") or []:
+        if not isinstance(p, dict):
+            continue
+        if isinstance(p.get("params"), dict):
+            p.update(p.pop("params"))
+        if p.get("type") not in PROPS:
+            warns.append("%s: dropped unknown prop %r" % (sid, p.get("type")))
+            continue
+        if "show" in p:
+            sh = p["show"]
+            if isinstance(sh, list) and sh:
+                a0 = min(max(_num(sh[0], 0.0), 0.0), d)
+                b0 = None if len(sh) < 2 or sh[1] is None else min(max(_num(sh[1], d), a0), d)
+                p["show"] = [a0, b0]
+            else:
+                p.pop("show")
+        props.append(p)
+    sc["props"] = props
+    terms = []
+    for t in (sc.get("terms") or [])[:2]:
+        if isinstance(t, dict) and t.get("text"):
+            at = min(max(_num(t.get("at"), 0.5), 0.0), max(0.0, d - 0.4))
+            terms.append(dict(t, text=str(t["text"])[:40], at=at, until=min(d, max(at + 0.8, _num(t.get("until"), at + 2.5)))))
+    sc["terms"] = terms
+    if sc.get("split"):
+        sp = sc["split"]
+        if not (isinstance(sp, dict) and "a" in sp and "b" in sp):
+            sc.pop("split")
+            warns.append("%s: malformed split removed" % sid)
+        else:
+            sc["split"] = {k: _repair_scene(dict(sp[k], id=sid + k), d, warns, False) for k in ("a", "b")}
+            sc.pop("actors", None), sc.pop("props", None)
+            sc["actors"], sc["props"] = [], []
+    return sc
+
+
+def repair_plan(plan, segs, fmt="16:9", fps=30, tol=0.75):
+    """Make an LLM plan safe: snap to narration boundaries, close gaps, clamp, drop unknowns. -> (plan, warnings)."""
+    warns = []
+    if not isinstance(plan, dict) or not isinstance(plan.get("scenes"), list) or not plan["scenes"]:
+        raise ValueError("plan must be an object with a non-empty 'scenes' list")
+    plan = copy.deepcopy(plan)
+    total = segs[-1]["end"]
+    bounds = sorted({s["start"] for s in segs} | {total})
+    snap = lambda x: min(bounds, key=lambda b: abs(b - x)) if min(abs(b - x) for b in bounds) <= tol else x
+    scenes = sorted([s for s in plan["scenes"] if isinstance(s, dict)], key=lambda s: _num(s.get("start"), 0.0))
+    for s in scenes:
+        s["start"] = snap(_num(s.get("start"), 0.0))
+    scenes[0]["start"] = 0.0
+    out = []
+    for s in scenes:
+        if out and s["start"] - out[-1]["start"] < 0.3:
+            warns.append("merged too-short scene %s" % s.get("id"))
+            continue
+        out.append(s)
+    for i, s in enumerate(out):
+        s["end"] = out[i + 1]["start"] if i + 1 < len(out) else total
+        s.setdefault("id", "s%d" % (i + 1))
+        s["id"] = "s%d" % (i + 1) if not re.match(r"^[A-Za-z0-9_\-]+$", str(s["id"])) else s["id"]
+        _repair_scene(s, s["end"] - s["start"], warns)
+    bgs = [s["background"] for s in out if not s.get("split")]
+    for i in range(2, len(bgs)):
+        if bgs[i] == bgs[i - 1] == bgs[i - 2]:
+            warns.append("variety: 3 consecutive '%s' scenes" % bgs[i])
+    plan.update(scenes=out, format=fmt, fps=fps, duration=total, cues=segs)
+    return plan, warns
+
+
+def check_plan(plan, samples=24):
+    """Really render sampled frames (incl. transition midpoints) and validate them. Returns list of problems."""
+    try:
+        pr = Project(copy.deepcopy(plan))
+        times = {pr.duration * i / max(1, samples - 1) for i in range(samples)}
+        for a, b in zip(pr.scenes, pr.scenes[1:]):
+            times.update({a.end, a.end - 0.1, (a.start + a.end) / 2})
+        times.add((pr.scenes[0].start + pr.scenes[0].end) / 2)
+        for t in sorted(x for x in times if 0 <= x <= pr.duration):
+            validate_svg(pr.svg_at(t))
+        return []
+    except Exception as e:
+        return ["%s: %s" % (type(e).__name__, str(e)[:400])]
+
+
+def _user_prompt(segs, fmt, hint, errors, prev):
+    lines = ["FORMAT: %s" % fmt, "TOTAL: %.2f seconds" % segs[-1]["end"], "SEGMENT TIMINGS (immutable):"]
+    lines += ["[%d] %.2f-%.2f | %s" % (i, s["start"], s["end"], s["text"]) for i, s in enumerate(segs)]
+    if hint:
+        lines += ["", "SCENE PLAN HINT FROM THE WRITER (follow where sensible):", hint]
+    if errors:
+        lines += ["", "YOUR PREVIOUS PLAN FAILED. Fix these problems and return the full corrected JSON:", errors if isinstance(errors, str) else "\n".join(errors)]
+        if prev:
+            lines += ["PREVIOUS OUTPUT (truncated):", prev[:3000]]
+    lines += ["", "Return the scene plan JSON now."]
+    return "\n".join(lines)
+
+
+class Brain:
+    """llm: callable(system:str, user:str)->str. Pass GeminiLLM() for Gemini; any callable works (tests use a fake)."""
+
+    def __init__(self, llm=None, max_tries=3, fallback=True):
+        self.llm, self.max_tries, self.fallback = llm, max_tries, fallback
+
+    def plan(self, narration, fmt="16:9", fps=30, total=None, hint=None):
+        segs = _segments(narration, total)
+        report = {"source": None, "tries": 0, "warnings": [], "errors": []}
+        errors = prev = None
+        for attempt in range(1, self.max_tries + 1 if self.llm else 1):
+            report["tries"] = attempt
+            try:
+                prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
+                plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
+            except LLMError as e:
+                report["errors"].append(str(e))
+                break  # network/key problems will not fix themselves
+            except ValueError as e:
+                errors = str(e)
+                report["errors"].append(errors)
+                continue
+            problems = check_plan(plan)
+            if not problems:
+                report.update(source="llm", warnings=warns)
+                return plan, report
+            errors = problems
+            report["errors"].extend(problems)
+        if not self.fallback:
+            raise RuntimeError("LLM plan failed: %s" % "; ".join(map(str, report["errors"][-3:])))
+        plan = plan_from_narration(segs, fmt=fmt, fps=fps)
+        report.update(source="rules-fallback")
+        return plan, report

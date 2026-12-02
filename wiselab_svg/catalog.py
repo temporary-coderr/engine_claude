@@ -1,0 +1,100 @@
+"""Machine-readable capability catalog. The LLM prompt is generated from this, so the brain can only
+ask for things the renderer really has (a unit test fails if a prop lacks docs or an example)."""
+from .backgrounds import BACKGROUNDS
+from .character import POSES, HOLD
+from .palette import MOODS, LOOKS
+from .props import PROPS
+
+CAMERAS = ["push_in", "pull_out", "pan_left", "pan_right", "hold", "focus"]
+TRANSITIONS = ["fade", "slide", "iris", "wipe", "zoom"]
+DYNAMIC_POSES = ["walk", "wave", "talk", "gesture"]
+ICONS = ["question", "exclaim", "heart", "warning", "clock", "bulb", "eye", "x", "check", "people", "brain",
+         "magnifier", "star", "phone", "tshirt", "spark"]
+
+BACKGROUND_DOCS = {
+    "bedroom": "home, night, alone, sleep, self-reflection (window, bed, lamp)",
+    "office": "work, meetings, productivity, pressure (desks, skyline window, whiteboard)",
+    "classroom": "learning, school, being judged (chalkboard, desks)",
+    "cafe": "social talk, relaxed conversation, warmth (brick wall, counter)",
+    "park": "calm, walking, outdoors, change of pace (trees, path, sky)",
+    "street": "commute, city, strangers, public transport (skyline, road, cars)",
+    "social": "party, crowd, audience, being watched (string lights, silhouettes)",
+    "abstract": "pure concepts, diagrams, cause and effect (grid, orbs) - no real place",
+    "corridor": "memory, past, transition, doors (one-point perspective hallway)",
+}
+
+PROP_DOCS = {
+    "chair": "x,y,dir(1|-1). Seat top is 80 above y; seat an actor with x equal to chair x and pose 'sit...'.",
+    "workstation": "x,y,w,glow. Desk + laptop + mug. Pair with a chair ~300 left of x; actor pose 'sit+type'.",
+    "cafe_table": "x,y. Round table with two steaming cups. Use z=55 to put it in front of legs.",
+    "plant": "x,y,scale.", "lamp": "x,y,on(0-1).", "tree": "x,y,scale,leaf,leaf2.", "bench": "x,y.",
+    "bookshelf": "x,y.", "clock": "x,y,r,speed. speed>1 = time passing quickly.",
+    "board": "x,y,w,h,title,pts[[0-1,0-1]...],progress(0-1, keyframes) - whiteboard chart that draws itself.",
+    "bus": "x(keyframes to drive past),y(~900),color.", "car": "x,y,color.",
+    "spotlight": "Attention/self-consciousness beam drawn UNDER actors. target[x,y],source[x,y],radius,intensity(0-1 keyframes),sway.",
+    "spotlight_dim": "Darkens everything except an oval hole. target,radius,dim(0-0.7 keyframes),hole[rx,ry]. Always pair with spotlight.",
+    "eyes_watching": "Many eyes turned to target = perceived scrutiny. target[x,y],area[x0,y0,x1,y1],count,size,stagger.",
+    "watchers": "Bystanders (secondary characters). xs[x...],looks['ava','sam','mia','ben','kai'],phone(true=busy with phone),toward,focus,scale.",
+    "mirror": "Self-perception. x,y,w,h,look,pose_a,pose_b,morph(0-1 keyframes),distort[sx,sy keyframes],tint(css colour). Reflection morphs pose_a->pose_b.",
+    "door": "Memory/transition. x,y,w,h,open(0-1 keyframes),glow(css colour).",
+    "thought_bubble": "Internal thought. x,y,w,h,icon(see icons),text,from[dx,dy] tail towards the head. Auto pops in.",
+    "speech_bubble": "Dialogue. x,y,text,tail[dx,dy],wrap(chars/line). Auto pops in.",
+    "icon_badge": "Floating icon. x,y,size,icon,color. Auto pops in.",
+    "ripple": "Expanding rings (attention/impact). x,y,count,color,radius.",
+    "arrow": "Animated pointer. from[x,y],to[x,y],color,t0,dur,curve.",
+    "chain": "Cause->effect sequence. x,y,nodes[{label(<=3 words),icon,color}],t0,step,gap. Vertical on 9:16.",
+    "compare_orbs": "Scale change: how big it feels vs is. x,y,a{label,color},b{label,color},a_r(keyframes),b_r. Auto pops in.",
+    "particles": "Ambient floating dots. x,y,count,color,w,h,seed.",
+}
+
+# Minimal valid configuration for each prop (used by tests and as prompt examples).
+PROP_EXAMPLES = {
+    "chair": {"x": 0, "y": 720}, "workstation": {"x": 200, "y": 720}, "cafe_table": {"x": 200, "y": 740},
+    "plant": {"x": 100, "y": 720}, "lamp": {"x": 100, "y": 720}, "tree": {"x": 100, "y": 730}, "bench": {"x": 100, "y": 740},
+    "bookshelf": {"x": 100, "y": 720}, "clock": {"x": 100, "y": 200}, "board": {"x": 100, "y": 450, "progress": [[0, 0], [2, 1]]},
+    "bus": {"x": [[0, 600], [4, -600]], "y": 900}, "car": {"x": 100, "y": 850},
+    "spotlight": {"target": [0, 720], "radius": 160, "intensity": [[0, 0], [1, 1]]},
+    "spotlight_dim": {"target": [0, 720], "radius": 160, "dim": [[0, 0], [1, 0.5]], "hole": [200, 320]},
+    "eyes_watching": {"target": [0, 500], "area": [-400, 100, 400, 400], "count": 8},
+    "watchers": {"xs": [-300, 300], "phone": True},
+    "mirror": {"x": 250, "y": 720, "pose_a": "stand", "pose_b": "worry", "morph": [[0, 0], [2, 1]], "distort": [[0, [1, 1]], [2, [1.1, 1.05]]]},
+    "door": {"x": 100, "y": 720, "open": [[0, 0], [2, 1]]},
+    "thought_bubble": {"x": 150, "y": 270, "icon": "question", "from": [-100, 110]},
+    "speech_bubble": {"x": 150, "y": 250, "text": "Hello there"},
+    "icon_badge": {"x": 100, "y": 250, "icon": "heart"}, "ripple": {"x": 0, "y": 500},
+    "arrow": {"from": [-200, 300], "to": [100, 450]},
+    "chain": {"x": 0, "y": 480, "nodes": [{"label": "Trigger", "icon": "bulb"}, {"label": "Worry", "icon": "warning"}, {"label": "Avoid", "icon": "x"}]},
+    "compare_orbs": {"x": 0, "y": 470, "a": {"label": "Feels"}, "b": {"label": "Is"}, "a_r": 120, "b_r": 50},
+    "particles": {"x": 0, "y": 400, "count": 12},
+}
+
+
+def capabilities():
+    return {
+        "backgrounds": {k: BACKGROUND_DOCS.get(k, "") for k in BACKGROUNDS},
+        "moods": list(MOODS),
+        "looks": list(LOOKS),
+        "poses_static": sorted(POSES),
+        "poses_dynamic": DYNAMIC_POSES,
+        "pose_syntax": "Combine with '+', e.g. 'sit+type', 'sit+worry', 'stand+think'. Walk speed: 'walk:0.8'.",
+        "hold_items": sorted(HOLD),
+        "cameras": CAMERAS,
+        "transitions": TRANSITIONS,
+        "icons": ICONS,
+        "props": {k: PROP_DOCS.get(k, "") for k in PROPS},
+    }
+
+
+def prompt_catalog():
+    c = capabilities()
+    lines = ["BACKGROUNDS:"] + ["  %s: %s" % kv for kv in c["backgrounds"].items()]
+    lines += ["MOODS: " + ", ".join(c["moods"]) + "  (anxious = tense/uneasy, dusk/night = introspective, warm = comfort, cool = clinical/analytic)",
+              "LOOKS (characters): leo (HOST, the only main character, always id 'leo'), ava, sam, mia, ben, kai (secondary only)",
+              "POSES: " + ", ".join(c["poses_static"]) + " | dynamic: " + ", ".join(c["poses_dynamic"]),
+              "POSE SYNTAX: " + c["pose_syntax"],
+              "HOLD ITEMS (actor.hold): " + ", ".join(c["hold_items"]),
+              "CAMERAS: " + ", ".join(c["cameras"]) + "  (focus needs camera.actor and optional camera.zoom)",
+              "TRANSITIONS: " + ", ".join(c["transitions"]),
+              "ICONS: " + ", ".join(c["icons"]), "PROPS:"]
+    lines += ["  %s: %s" % kv for kv in c["props"].items()]
+    return "\n".join(lines)

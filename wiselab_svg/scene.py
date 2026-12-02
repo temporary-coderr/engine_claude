@@ -1,0 +1,380 @@
+"""Project / Scene model, camera, layering, transitions and the frame renderer."""
+import copy
+import json
+import math
+from dataclasses import dataclass
+
+from . import overlay
+from .backgrounds import BACKGROUNDS
+from .character import draw_character, pose_dict, blend
+from .gfx import rad
+from .palette import LOOKS, mood as get_mood
+from .props import PROPS
+from .util import f, g, T, S, EASE, Track, Params, clamp, is_keyframes, resolve, rng
+
+FORMATS = {"16:9": (1920, 1080), "9:16": (1080, 1920)}
+SPREAD_SCALAR_KEYS = ("target_x", "source_x")
+SPREAD_POINT_KEYS = ("target", "source", "from", "to")
+
+
+@dataclass
+class Viewport:
+    x: float
+    y: float
+    w: float
+    h: float
+
+    @property
+    def base(self):
+        return self.h / 1000.0
+
+    @property
+    def portrait(self):
+        return self.w < self.h
+
+    @property
+    def spread(self):
+        """Horizontal compression of authored x positions: 1.0 landscape, ~0.56 on 9:16."""
+        return min(1.0, (self.w / self.base / 2) / 500.0)
+
+
+class Ctx:
+    """Per-frame context: unique ids, collected <defs>, viewport flags."""
+
+    def __init__(self):
+        self.defs, self.n, self.portrait = [], 0, False
+
+    def uid(self, p):
+        self.n += 1
+        return "wl%s%d" % (p, self.n)
+
+
+class PlanError(ValueError):
+    pass
+
+
+def _sx(v, s):
+    if is_keyframes(v):
+        return [[k[0], (k[1] * s if isinstance(k[1], (int, float)) else k[1])] + list(k[2:]) for k in v]
+    return v * s if isinstance(v, (int, float)) else v
+
+
+def spread_params(d, s):
+    if s == 1.0:
+        return d
+    d = dict(d)
+    for k in ("x",) + SPREAD_SCALAR_KEYS:
+        if k in d:
+            d[k] = _sx(d[k], s)
+    for k in SPREAD_POINT_KEYS:
+        if k in d and isinstance(d[k], (list, tuple)) and len(d[k]) == 2 and not is_keyframes(d[k]):
+            d[k] = [d[k][0] * s, d[k][1]]
+    if "xs" in d:
+        d["xs"] = [x * s for x in d["xs"]]
+    if "area" in d:
+        a = d["area"]
+        d["area"] = [a[0] * s, a[1], a[2] * s, a[3]]
+    if "focus" in d:
+        d["focus"] = d["focus"] * s
+    return d
+
+
+class Actor:
+    def __init__(self, d):
+        self.d = d
+        self.id = d.get("id", "actor")
+        self.look = d.get("look", "leo")
+        if isinstance(self.look, str) and self.look not in LOOKS:
+            raise PlanError("unknown look %r" % self.look)
+        self.keys = sorted(([float(k[0]), k[1], float(k[2]) if len(k) > 2 else 0.5] for k in d.get("poses", [[0, "stand"]])), key=lambda k: k[0])
+        for k in self.keys:
+            pose_dict(k[1], 0.0)  # validates the spec
+
+    def for_portrait(self, portrait):
+        """Actor with the optional "portrait": {...} overrides applied (cached)."""
+        if not portrait or "portrait" not in self.d:
+            return self
+        if not hasattr(self, "_pv"):
+            self._pv = Actor({**{k: v for k, v in self.d.items() if k != "portrait"}, **self.d["portrait"]})
+        return self._pv
+
+    def pose(self, t):
+        ks = self.keys
+        cur = None
+        for i, k in enumerate(ks):
+            if k[0] <= t:
+                cur = i
+        if cur is None:
+            return pose_dict(ks[0][1], t)
+        k = ks[cur]
+        now = pose_dict(k[1], t)
+        if cur == 0:
+            return now
+        u = (t - k[0]) / max(k[2], 1e-6)
+        if u >= 1:
+            return now
+        return blend(pose_dict(ks[cur - 1][1], t), now, EASE["inout"](clamp(u)))
+
+    def x_at(self, t, s):
+        return resolve(_sx(self.d.get("x", 0), s), t)
+
+    def flip_at(self, t):
+        x = self.d.get("x", 0)
+        base = resolve(self.d.get("flip", 1), t)
+        if not (is_keyframes(x) and self.d.get("auto_face", True)):
+            return base
+        direction = base
+        for k0, k1 in zip(x, x[1:]):
+            if k0[0] <= t and abs(k1[1] - k0[1]) > 1e-6:
+                direction = 1 if k1[1] > k0[1] else -1
+        return direction
+
+
+def _fade(show, t, default_dur=0.25):
+    if not show:
+        return 1.0, t, 1e9
+    a = show[0]
+    b = show[1] if len(show) > 1 and show[1] is not None else None
+    if t < a - 1e-9 or (b is not None and t > b + 1e-9):
+        return 0.0, t - a, 0.0
+    age = t - a
+    rem = (b - t) if b is not None else 1e9
+    return clamp(age / default_dur) * clamp(rem / default_dur), age, rem
+
+
+class Scene:
+    def __init__(self, d, index=0):
+        self.d = d
+        self.id = d.get("id", "scene%d" % index)
+        self.start = float(d["start"])
+        self.end = float(d["end"]) if "end" in d else self.start + float(d["duration"])
+        if self.end <= self.start:
+            raise PlanError("scene %s has non-positive duration" % self.id)
+        self.bg = d.get("background", "abstract")
+        if self.bg not in BACKGROUNDS:
+            raise PlanError("unknown background %r" % self.bg)
+        self.mood = d.get("mood", "day")
+        self.actors = [Actor(a) for a in d.get("actors", [])]
+        self.props = d.get("props", [])
+        for p in self.props:
+            if p.get("type") not in PROPS:
+                raise PlanError("unknown prop type %r" % p.get("type"))
+        self.terms = d.get("terms", [])
+        self.transition = d.get("transition", {"type": "fade", "duration": 0.5})
+        self.split = d.get("split")
+        self.children = [Scene(dict(c, start=self.start, end=self.end, id=self.id + "_" + k), index)
+                         for k, c in sorted((self.split or {}).items()) if k in ("a", "b")]
+
+    @property
+    def duration(self):
+        return self.end - self.start
+
+    def camera(self, t, vp):
+        s = vp.spread
+        c = self.d.get("camera", {"preset": "push_in"})
+        dur = self.duration
+        if "keys" in c:
+            keys = [[k[0], (k[1][0] * s, k[1][1], k[1][2])] + list(k[2:]) for k in c["keys"]]
+            cx, cy, z = Track(keys, "sine").at(t)
+        else:
+            p = c.get("preset", "push_in")
+            u = EASE["sine"](clamp(t / dur))
+            cx, cy, z = 0.0, 500.0, 1.0
+            if p == "push_in":
+                z = 1.0 + 0.09 * u
+            elif p == "pull_out":
+                z = 1.14 - 0.14 * u
+            elif p == "pan_left":
+                cx = (110 - 220 * u) * s
+            elif p == "pan_right":
+                cx = (-110 + 220 * u) * s
+            elif p == "focus":
+                act = next((a for a in self.actors if a.id == c.get("actor")), None)
+                ax = act.for_portrait(vp.portrait).x_at(t, s) if act else 0
+                zz = c.get("zoom", 1.3)
+                k = EASE["sine"](clamp(t / min(1.2, dur)))
+                z = 1.0 + (zz - 1.0) * k
+                cx, cy = ax * 0.85 * k, 500 - 120 * k
+            elif p != "hold":
+                raise PlanError("unknown camera preset %r" % p)
+        if c.get("shake", True):
+            cx += math.sin(t * 0.37) * 3 * s
+            cy += math.cos(t * 0.29) * 2
+        return cx, cy, z
+
+    def _layer_tf(self, d, cam, vp):
+        cx, cy, z = cam
+        return "%s %s %s" % (T(vp.x + vp.w / 2, vp.y + vp.h / 2), S(vp.base * z), T(-cx * d, -(500 + (cy - 500) * d)))
+
+    def render(self, ctx, t, vp):
+        """Scene-local time t -> svg fragment filling viewport vp."""
+        if self.children:
+            return self._render_split(ctx, t, vp)
+        prev_portrait, ctx.portrait = ctx.portrait, vp.portrait
+        m = get_mood(self.mood)
+        s = vp.spread
+        cam = self.camera(t, vp)
+        layers = sorted(BACKGROUNDS[self.bg](ctx, t, m), key=lambda l: l[0])
+        out = "".join(g(svg, self._layer_tf(d, cam, vp)) for d, svg in layers if d < 1.0)
+        ents = []
+        for i, p in enumerate(self.props):
+            fn, defaults = PROPS[p["type"]]
+            ents.append((p.get("z", defaults.get("z", 40)), i, "prop", p, fn, defaults))
+        for i, a in enumerate(self.actors):
+            ents.append((a.d.get("z", 50), 100 + i, "actor", a, None, {}))
+        ents.sort(key=lambda e: (e[0], e[1]))
+        world = "".join(svg for d, svg in layers if d == 1.0)
+        for z, _, kind, obj, fn, defaults in ents:
+            if kind == "prop":
+                if vp.portrait and "portrait" in obj:
+                    obj = {**{k: v for k, v in obj.items() if k != "portrait"}, **obj["portrait"]}
+                world += self._render_prop(ctx, t, obj, fn, defaults, s)
+            else:
+                world += self._render_actor(ctx, t, obj.for_portrait(vp.portrait), s)
+        out += g(world, self._layer_tf(1.0, cam, vp))
+        out += "".join(g(svg, self._layer_tf(d, cam, vp)) for d, svg in layers if d > 1.0)
+        out += self._grade(ctx, m, vp)
+        for tm in self.terms:
+            out += overlay.term(tm, t, vp)
+        ctx.portrait = prev_portrait
+        return out
+
+    def _render_prop(self, ctx, t, p, fn, defaults, s):
+        fade, age, rem = _fade(p.get("show"), t)
+        if fade <= 0:
+            return ""
+        params = Params(spread_params({k: v for k, v in p.items() if k not in ("type", "show", "z", "pop")}, s))
+        svg = fn(ctx, t, params, age, rem)
+        if p.get("pop", defaults.get("pop", False)):
+            u = EASE["back"](clamp(age / 0.4))
+            x, y = params.get("x", t, 0), params.get("y", t, 720)
+            svg = g(svg, T(x, y) + " " + S(max(u, 0.001)) + " " + T(-x, -y))
+        return g(svg, opacity=None if fade >= 0.999 else f(fade))
+
+    def _render_actor(self, ctx, t, a, s):
+        fade, age, rem = _fade(a.d.get("show"), t)
+        if fade <= 0:
+            return ""
+        seed = a.d.get("seed", int(rng(a.id).random() * 100))
+        return draw_character(a.look, a.pose(t), t, x=a.x_at(t, s), y=resolve(a.d.get("y", 720), t), flip=a.flip_at(t),
+                              scale=resolve(a.d.get("scale", 1.0), t), seed=seed, alpha=fade, hold=a.d.get("hold"))
+
+    def _grade(self, ctx, m, vp):
+        out = ""
+        if m["tint_op"] > 0:
+            out += '<rect x="%s" y="%s" width="%s" height="%s" fill="%s" opacity="%s"/>' % (f(vp.x), f(vp.y), f(vp.w), f(vp.h), m["tint"], f(m["tint_op"]))
+        v = rad(ctx, [(0.55, "#000", 0), (1, "#000", 0.38)], 0.5, 0.5, 0.75)
+        return out + '<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>' % (f(vp.x), f(vp.y), f(vp.w), f(vp.h), v)
+
+    def _render_split(self, ctx, t, vp):
+        wide = vp.w >= vp.h
+        a_vp = Viewport(vp.x, vp.y, vp.w / 2, vp.h) if wide else Viewport(vp.x, vp.y, vp.w, vp.h / 2)
+        b_vp = Viewport(vp.x + vp.w / 2, vp.y, vp.w / 2, vp.h) if wide else Viewport(vp.x, vp.y + vp.h / 2, vp.w, vp.h / 2)
+        out = ""
+        for ch, sub in zip(self.children, (a_vp, b_vp)):
+            cid = ctx.uid("clip")
+            ctx.defs.append('<clipPath id="%s"><rect x="%s" y="%s" width="%s" height="%s"/></clipPath>' % (cid, f(sub.x), f(sub.y), f(sub.w), f(sub.h)))
+            inner = ch.render(ctx, t, sub)
+            if ch.d.get("label"):
+                inner += overlay.label(ch.d["label"], sub)
+            out += g(inner, clip_path="url(#%s)" % cid)
+        if wide:
+            out += '<rect x="%s" y="%s" width="8" height="%s" fill="#fff"/>' % (f(vp.x + vp.w / 2 - 4), f(vp.y), f(vp.h))
+        else:
+            out += '<rect x="%s" y="%s" width="%s" height="8" fill="#fff"/>' % (f(vp.x), f(vp.y + vp.h / 2 - 4), f(vp.w))
+        return out
+
+
+class Project:
+    def __init__(self, plan):
+        plan = copy.deepcopy(plan)
+        self.plan = plan
+        fmt = plan.get("format", "16:9")
+        if fmt not in FORMATS:
+            raise PlanError("format must be one of %s" % list(FORMATS))
+        self.format = fmt
+        self.w, self.h = FORMATS[fmt]
+        self.fps = int(plan.get("fps", 30))
+        self.cues = plan.get("cues", [])
+        raw = sorted(plan.get("scenes", []), key=lambda s: s["start"])
+        if not raw:
+            raise PlanError("plan has no scenes")
+        # close timing gaps so no frame is ever blank: each scene extends to the next one's start
+        for a, b in zip(raw, raw[1:]):
+            if "end" not in a or a["end"] < b["start"]:
+                a["end"] = b["start"]
+            a.pop("duration", None)
+        self.scenes = [Scene(s, i) for i, s in enumerate(raw)]
+        for a, b in zip(self.scenes, self.scenes[1:]):
+            if a.end > b.start + 1e-6:
+                raise PlanError("scenes %s and %s overlap" % (a.id, b.id))
+        self.duration = float(plan.get("duration", self.scenes[-1].end))
+        self.vp = Viewport(0, 0, self.w, self.h)
+
+    @classmethod
+    def from_file(cls, path):
+        with open(path, "r", encoding="utf-8") as fh:
+            return cls(json.load(fh))
+
+    @property
+    def safe_zone(self):
+        """Rectangle (x, y, w, h) clear of platform UI; captions live below it."""
+        if self.format == "9:16":
+            return (self.w * 0.06, self.h * 0.08, self.w * 0.78, self.h * 0.60)
+        return (self.w * 0.05, self.h * 0.06, self.w * 0.90, self.h * 0.74)
+
+    def frame_count(self, fps=None):
+        return int(math.ceil(self.duration * (fps or self.fps)))
+
+    def _scene_at(self, T_):
+        for i, s in enumerate(self.scenes):
+            if T_ < s.end:
+                return i
+        return len(self.scenes) - 1
+
+    def svg_at(self, T_, captions=False):
+        """Deterministic SVG document for absolute time T_ (seconds)."""
+        T_ = max(0.0, T_)
+        ctx = Ctx()
+        vp = self.vp
+        i = self._scene_at(T_)
+        a = self.scenes[i]
+        nxt = self.scenes[i + 1] if i + 1 < len(self.scenes) else None
+        prv = self.scenes[i - 1] if i > 0 else None
+        d_n = float(a.transition.get("duration", 0.5)) if nxt else 0.0
+        d_p = float(prv.transition.get("duration", 0.5)) if prv else 0.0
+        if nxt and d_n > 0 and T_ >= a.end - d_n / 2:
+            body = self._transition(ctx, a, nxt, T_, a.end, d_n, a.transition)
+        elif prv and d_p > 0 and T_ < a.start + d_p / 2:
+            body = self._transition(ctx, prv, a, T_, a.start, d_p, prv.transition)
+        else:
+            body = a.render(ctx, T_ - a.start, vp)
+        if captions and self.cues:
+            body += overlay.captions(self.cues, T_, vp)
+        return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">'
+                '<defs>%s</defs><rect width="%d" height="%d" fill="#0E1424"/>%s</svg>'
+                % (self.w, self.h, self.w, self.h, "".join(ctx.defs), self.w, self.h, body))
+
+    def svg_for_frame(self, n, fps=None, captions=False):
+        return self.svg_at(n / float(fps or self.fps), captions)
+
+    def _transition(self, ctx, A, B, T_, boundary, dur, tr):
+        u = EASE["inout"](clamp((T_ - (boundary - dur / 2)) / dur))
+        vp = self.vp
+        kind = tr.get("type", "fade")
+        a = A.render(ctx, T_ - A.start, vp)
+        b = B.render(ctx, T_ - B.start, vp)
+        if kind == "slide":
+            return g(a, T(-u * vp.w, 0)) + g(b, T((1 - u) * vp.w, 0))
+        if kind == "zoom":
+            return b + g(a, T(vp.w / 2, vp.h / 2) + " " + S(1 + u * 0.5) + " " + T(-vp.w / 2, -vp.h / 2), opacity=f(1 - u))
+        if kind in ("iris", "wipe"):
+            cid = ctx.uid("tr")
+            if kind == "iris":
+                cx, cy = tr.get("center", [0.5, 0.55])
+                shape = '<circle cx="%s" cy="%s" r="%s"/>' % (f(cx * vp.w), f(cy * vp.h), f(max(u * math.hypot(vp.w, vp.h), 0.01)))
+            else:
+                shape = '<rect x="0" y="0" width="%s" height="%s"/>' % (f(max(u * vp.w, 0.01)), f(vp.h))
+            ctx.defs.append('<clipPath id="%s">%s</clipPath>' % (cid, shape))
+            return a + g(b, clip_path="url(#%s)" % cid)
+        return a + g(b, opacity=f(u))  # fade

@@ -1,0 +1,382 @@
+{
+ "format": "16:9",
+ "fps": 30,
+ "duration": 20.0,
+ "cues": [
+  {
+   "text": "Ever walked into a room and felt like everyone was staring at you?",
+   "start": 0.0,
+   "end": 4.2
+  },
+  {
+   "text": "That feeling has a name: the spotlight effect.",
+   "start": 4.2,
+   "end": 8.0
+  },
+  {
+   "text": "We think strangers notice every tiny flaw, but in reality, most people are busy with their own thoughts.",
+   "start": 8.0,
+   "end": 14.5
+  },
+  {
+   "text": "Because we overestimate how big our mistakes look, we start to overthink and worry.",
+   "start": 14.5,
+   "end": 20.0
+  }
+ ],
+ "scenes": [
+  {
+   "id": "s1",
+   "start": 0.0,
+   "end": 4.2,
+   "text": "Ever walked into a room and felt like everyone was staring at you?",
+   "camera": {
+    "preset": "push_in"
+   },
+   "terms": [],
+   "transition": {
+    "type": "fade",
+    "duration": 0.45
+   },
+   "background": "social",
+   "mood": "dusk",
+   "actors": [
+    {
+     "id": "leo",
+     "look": "leo",
+     "x": 0,
+     "y": 720,
+     "poses": [
+      [
+       0,
+       "stand"
+      ],
+      [
+       0.8,
+       "worry",
+       0.6
+      ]
+     ]
+    }
+   ],
+   "props": [
+    {
+     "type": "spotlight",
+     "target": [
+      0,
+      720
+     ],
+     "source": [
+      0,
+      -60
+     ],
+     "radius": 170,
+     "intensity": [
+      [
+       0,
+       0
+      ],
+      [
+       1.0,
+       1
+      ]
+     ]
+    },
+    {
+     "type": "spotlight_dim",
+     "target": [
+      0,
+      720
+     ],
+     "radius": 170,
+     "dim": [
+      [
+       0,
+       0
+      ],
+      [
+       1.6,
+       0.55
+      ]
+     ],
+     "hole": [
+      210,
+      330
+     ]
+    },
+    {
+     "type": "eyes_watching",
+     "target": [
+      0,
+      520
+     ],
+     "area": [
+      -780,
+      90,
+      780,
+      400
+     ],
+     "count": 14,
+     "show": [
+      0.9,
+      null
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "start": 4.2,
+   "end": 8.0,
+   "text": "That feeling has a name: the spotlight effect.",
+   "camera": {
+    "preset": "pan_right"
+   },
+   "terms": [
+    {
+     "text": "Spotlight Effect",
+     "at": 2.2,
+     "until": 3.8,
+     "color": "#FFB703",
+     "pos": "top"
+    }
+   ],
+   "transition": {
+    "type": "slide",
+    "duration": 0.45
+   },
+   "background": "social",
+   "mood": "dusk",
+   "actors": [
+    {
+     "id": "leo",
+     "look": "leo",
+     "x": 0,
+     "y": 720,
+     "poses": [
+      [
+       0,
+       "stand"
+      ],
+      [
+       0.8,
+       "worry",
+       0.6
+      ]
+     ]
+    }
+   ],
+   "props": [
+    {
+     "type": "spotlight",
+     "target": [
+      0,
+      720
+     ],
+     "source": [
+      0,
+      -60
+     ],
+     "radius": 170,
+     "intensity": [
+      [
+       0,
+       0
+      ],
+      [
+       1.0,
+       1
+      ]
+     ]
+    },
+    {
+     "type": "spotlight_dim",
+     "target": [
+      0,
+      720
+     ],
+     "radius": 170,
+     "dim": [
+      [
+       0,
+       0
+      ],
+      [
+       1.6,
+       0.55
+      ]
+     ],
+     "hole": [
+      210,
+      330
+     ]
+    },
+    {
+     "type": "eyes_watching",
+     "target": [
+      0,
+      520
+     ],
+     "area": [
+      -780,
+      90,
+      780,
+      400
+     ],
+     "count": 14,
+     "show": [
+      0.9,
+      null
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "start": 8.0,
+   "end": 14.5,
+   "text": "We think strangers notice every tiny flaw, but in reality, most people are busy with their own thoughts.",
+   "terms": [],
+   "transition": {
+    "type": "iris",
+    "duration": 0.45
+   },
+   "background": "social",
+   "mood": "day",
+   "split": {
+    "a": {
+     "background": "social",
+     "mood": "anxious",
+     "label": "What we imagine",
+     "actors": [
+      {
+       "id": "leo",
+       "look": "leo",
+       "x": 0,
+       "y": 720,
+       "poses": [
+        [
+         0,
+         "stand"
+        ],
+        [
+         0.6,
+         "worry",
+         0.6
+        ]
+       ]
+      }
+     ],
+     "props": [
+      {
+       "type": "eyes_watching",
+       "target": [
+        0,
+        520
+       ],
+       "area": [
+        -700,
+        100,
+        700,
+        420
+       ],
+       "count": 10,
+       "show": [
+        0.8,
+        null
+       ]
+      }
+     ],
+     "camera": {
+      "preset": "hold"
+     }
+    },
+    "b": {
+     "background": "social",
+     "mood": "warm",
+     "label": "What's real",
+     "actors": [
+      {
+       "id": "leo",
+       "look": "leo",
+       "x": 0,
+       "y": 720,
+       "poses": [
+        [
+         0,
+         "stand"
+        ],
+        [
+         0.6,
+         "smile",
+         0.6
+        ]
+       ]
+      }
+     ],
+     "props": [
+      {
+       "type": "watchers",
+       "xs": [
+        -420,
+        420
+       ],
+       "focus": 0,
+       "phone": true,
+       "scale": 0.9
+      }
+     ],
+     "camera": {
+      "preset": "hold"
+     }
+    }
+   }
+  },
+  {
+   "id": "s4",
+   "start": 14.5,
+   "end": 20.0,
+   "text": "Because we overestimate how big our mistakes look, we start to overthink and worry.",
+   "camera": {
+    "preset": "pan_left"
+   },
+   "terms": [],
+   "transition": {
+    "type": "wipe",
+    "duration": 0.45
+   },
+   "background": "abstract",
+   "mood": "anxious",
+   "actors": [],
+   "props": [
+    {
+     "type": "compare_orbs",
+     "x": 0,
+     "y": 470,
+     "a": {
+      "label": "How big it feels",
+      "color": "#FF6B6B"
+     },
+     "b": {
+      "label": "How big it is",
+      "color": "#16A3A0"
+     },
+     "a_r": [
+      [
+       0,
+       40
+      ],
+      [
+       2.75,
+       150
+      ]
+     ],
+     "b_r": 54,
+     "portrait": {
+      "y": 620
+     }
+    }
+   ]
+  }
+ ]
+}

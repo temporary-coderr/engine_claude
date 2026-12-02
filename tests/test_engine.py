@@ -1,0 +1,275 @@
+import copy, json, math, os, shutil, sys, tempfile, unittest
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+import wiselab_svg as w
+from wiselab_svg import brain as brainmod
+from wiselab_svg.backgrounds import BACKGROUNDS
+from wiselab_svg.catalog import PROP_DOCS, PROP_EXAMPLES, capabilities
+from wiselab_svg.character import POSES, pose_dict, foot_drop
+from wiselab_svg.palette import MOODS
+from wiselab_svg.props import PROPS
+from wiselab_svg.util import Track, f
+
+HERE = os.path.dirname(__file__)
+SEGS = [{"text": "Ever walked into a room and felt like everyone was staring at you?", "start": 0, "end": 4.2},
+        {"text": "That feeling has a name: the spotlight effect.", "start": 4.2, "end": 8.0},
+        {"text": "We think strangers notice every tiny flaw, but in reality most people are busy.", "start": 8.0, "end": 14.5},
+        {"text": "Because we overestimate our mistakes, we overthink and worry.", "start": 14.5, "end": 20.0}]
+
+
+def one_scene(bg="abstract", fmt="16:9", mood="day", actors=None, props=None, dur=4, **kw):
+    sc = dict(id="t", start=0, end=dur, background=bg, mood=mood, actors=actors or [], props=props or [], **kw)
+    return w.Project({"format": fmt, "scenes": [sc]})
+
+
+class Util(unittest.TestCase):
+    def test_track_clamps_and_eases(self):
+        t = Track([[0, 0], [2, 10]], "linear")
+        self.assertEqual(t.at(-1), 0); self.assertEqual(t.at(5), 10); self.assertAlmostEqual(t.at(1), 5)
+        self.assertEqual(Track([[0, [0, 0]], [1, [2, 4]]], "linear").at(0.5), (1.0, 2.0))
+
+    def test_number_format_rejects_nan(self):
+        for bad in (float("nan"), float("inf")):
+            with self.assertRaises(ValueError):
+                f(bad)
+
+
+class Character(unittest.TestCase):
+    def test_every_pose_valid_and_grounded(self):
+        for name in list(POSES) + ["walk", "wave", "gesture", "talk", "sit+type", "sit+worry", "stand+think"]:
+            p = pose_dict(name, 0.7)
+            self.assertTrue(all(math.isfinite(v) for v in p.values()), name)
+            self.assertGreater(foot_drop(p), 60, name)
+
+    def test_unknown_pose_rejected(self):
+        with self.assertRaises(ValueError):
+            pose_dict("moonwalk", 0)
+
+    def test_walk_is_periodic_and_moves_limbs(self):
+        a, b = pose_dict("walk", 0.0), pose_dict("walk", 0.26)
+        self.assertNotAlmostEqual(a["r_hip"], b["r_hip"], places=1)
+        self.assertAlmostEqual(pose_dict("walk", 0.0)["r_hip"], pose_dict("walk", 1 / 0.95)["r_hip"], places=4)
+
+
+class Rendering(unittest.TestCase):
+    def test_all_backgrounds_moods_formats_valid(self):
+        for fmt in ("16:9", "9:16"):
+            for bg in BACKGROUNDS:
+                for mood in MOODS:
+                    pr = one_scene(bg, fmt, mood, actors=[{"id": "leo", "x": 0, "poses": [[0, "stand"]]}])
+                    for t in (0.0, 1.7, 3.9):
+                        w.validate_svg(pr.svg_at(t))
+
+    def test_every_prop_has_docs_example_and_renders(self):
+        self.assertEqual(set(PROPS), set(PROP_DOCS), "docs out of sync with registry")
+        self.assertEqual(set(PROPS), set(PROP_EXAMPLES), "examples out of sync with registry")
+        for fmt in ("16:9", "9:16"):
+            for name, ex in PROP_EXAMPLES.items():
+                pr = one_scene("office", fmt, props=[dict(type=name, **ex)])
+                for t in (0.0, 0.5, 2.0):
+                    w.validate_svg(pr.svg_at(t))
+
+    def test_deterministic_frames(self):
+        pl = json.load(open(os.path.join(HERE, "..", "examples", "showcase_plan.json")))
+        a, b = w.Project(copy.deepcopy(pl)), w.Project(copy.deepcopy(pl))
+        for t in (0.0, 7.3, 21.77, 38.0):
+            self.assertEqual(a.svg_at(t), b.svg_at(t))
+            self.assertEqual(a.svg_at(t), a.svg_at(t))
+
+    def test_animation_actually_changes_over_time(self):
+        pr = one_scene("park", actors=[{"id": "leo", "x": [[0, -400], [3, 0]], "poses": [[0, "walk"]]}])
+        self.assertNotEqual(pr.svg_at(0.5), pr.svg_at(0.6))
+
+    def test_actor_faces_travel_direction(self):
+        pr = one_scene("park", actors=[{"id": "leo", "x": [[0, 400], [3, -400]], "poses": [[0, "walk"]]}])
+        self.assertIn("scale(-1", pr.svg_at(1.0).replace(" 1)", " 1)"))
+
+    def test_transitions_never_blank_or_duplicate_ids(self):
+        for kind in ("fade", "slide", "iris", "wipe", "zoom"):
+            sc = [dict(id="a", start=0, end=2, background="office", transition={"type": kind, "duration": 0.8}, actors=[{"id": "leo", "poses": [[0, "stand"]]}]),
+                  dict(id="b", start=2, end=4, background="park", actors=[{"id": "leo", "poses": [[0, "smile"]]}])]
+            pr = w.Project({"format": "16:9", "scenes": sc})
+            for t in [x / 20 for x in range(0, 80)]:
+                w.validate_svg(pr.svg_at(t))
+
+    def test_split_screen_both_formats(self):
+        child = lambda bg: dict(background=bg, label="x", actors=[{"id": "leo", "poses": [[0, "stand"]]}])
+        for fmt in ("16:9", "9:16"):
+            pr = w.Project({"format": fmt, "scenes": [dict(id="s", start=0, end=3, split={"a": child("office"), "b": child("park")})]})
+            w.validate_svg(pr.svg_at(1.0))
+
+    def test_portrait_override_applies(self):
+        pr = lambda fmt: one_scene("abstract", fmt, props=[{"type": "icon_badge", "x": 100, "y": 300, "icon": "star", "portrait": {"y": 500}}])
+        self.assertNotEqual(pr("16:9").svg_at(1.0), pr("9:16").svg_at(1.0))
+
+    def test_timing_gap_never_blank(self):
+        pr = w.Project({"scenes": [dict(id="a", start=0, end=2, background="park"), dict(id="b", start=3, end=5, background="cafe")]})
+        for t in (2.4, 2.9, 5.5, 99):
+            w.validate_svg(pr.svg_at(t))
+
+    def test_bad_plans_raise(self):
+        with self.assertRaises(w.PlanError):
+            one_scene("narnia")
+        with self.assertRaises(w.PlanError):
+            w.Project({"scenes": [dict(id="a", start=0, end=2, background="park", props=[{"type": "nope"}])]})
+        with self.assertRaises(w.PlanError):
+            w.Project({"scenes": [dict(id="a", start=0, end=3, background="park"), dict(id="b", start=2, end=4, background="park")]})
+
+    def test_caption_layer_is_opt_in(self):
+        pl = json.load(open(os.path.join(HERE, "..", "examples", "sample_plan.json")))
+        pr = w.Project(pl)
+        self.assertNotIn("stroke-linejoin=\"round\" paint-order", pr.svg_at(1.0).split("</defs>")[0])
+        self.assertGreater(len(pr.svg_at(1.0, captions=True)), len(pr.svg_at(1.0)))
+
+
+class Validator(unittest.TestCase):
+    OK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">%s</svg>'
+    FILL = '<rect width="100" height="100" fill="#fff"/>' + "".join('<circle cx="%d" cy="5" r="2"/>' % i for i in range(30))
+
+    def bad(self, body, msg):
+        with self.assertRaises(w.SVGValidationError) as c:
+            w.validate_svg(self.OK % (self.FILL + body))
+        self.assertIn(msg, str(c.exception))
+
+    def test_good(self):
+        self.assertGreater(w.validate_svg(self.OK % self.FILL)["elements"], 25)
+
+    def test_problems(self):
+        self.bad('<circle id="a" r="1"/><circle id="a" r="1"/>', "duplicate id")
+        self.bad('<rect fill="url(#nope)" width="1" height="1"/>', "unresolved")
+        self.bad('<image href="http://x/y.png"/>', "not allowed")
+        self.bad('<circle r="nan"/>', "NaN")
+        self.bad('<script>1</script>', "not allowed")
+        with self.assertRaises(w.SVGValidationError):
+            w.validate_svg("<svg")
+        with self.assertRaises(w.SVGValidationError):
+            w.validate_svg(self.OK % '<rect width="100" height="100" fill="#0E1424"/>')
+
+
+class Director(unittest.TestCase):
+    def test_rules_plan_valid_covers_and_keeps_timing(self):
+        for fmt in ("16:9", "9:16"):
+            plan = w.plan_from_narration(SEGS, fmt=fmt)
+            self.assertEqual(w.check_plan(plan), [])
+            self.assertEqual(plan["cues"], SEGS)
+            self.assertAlmostEqual(plan["scenes"][-1]["end"], 20.0)
+            bgs = [s.get("background") for s in plan["scenes"]]
+            self.assertTrue(any(s.get("split") for s in plan["scenes"]) or len(set(bgs)) > 1)
+
+    def test_plain_text_uses_estimated_timing(self):
+        plan = w.plan_from_narration("One short idea. Another short idea here.", total=10)
+        self.assertAlmostEqual(plan["duration"], 10, places=3)
+
+
+class BrainTests(unittest.TestCase):
+    def good_plan(self):
+        return {"scenes": [
+            {"start": 0, "background": "social", "mood": "dusk", "actors": [{"id": "leo", "look": "leo", "x": 0, "poses": [[0, "stand"], [1, "worry", 0.5]]}],
+             "props": [{"type": "spotlight", "target": [0, 720]}, {"type": "spotlight_dim", "target": [0, 720], "dim": 0.5}],
+             "terms": [{"text": "Spotlight Effect", "at": 1, "until": 3}], "camera": {"preset": "push_in"}},
+            {"start": 8.0, "background": "park", "actors": [{"id": "leo", "x": 0, "poses": [[0, "smile"]]}]}]}
+
+    def test_good_llm_plan_is_used(self):
+        plan, rep = w.Brain(lambda s, u: json.dumps(self.good_plan())).plan(SEGS)
+        self.assertEqual(rep["source"], "llm"); self.assertEqual(rep["tries"], 1)
+        self.assertEqual(plan["cues"], SEGS)
+
+    def test_prompt_contains_catalog_timings_and_rules(self):
+        seen = {}
+        def llm(s, u):
+            seen["s"], seen["u"] = s, u
+            return json.dumps(self.good_plan())
+        w.Brain(llm).plan(SEGS, fmt="9:16", hint="open on the room")
+        for k in PROPS:
+            self.assertIn(k, seen["s"])
+        for k in BACKGROUNDS:
+            self.assertIn(k, seen["s"])
+        self.assertIn("0.00-4.20", seen["u"]); self.assertIn("9:16", seen["u"]); self.assertIn("open on the room", seen["u"])
+
+    def test_junk_then_good_retries_with_error_feedback(self):
+        outs = ["not json at all", json.dumps(self.good_plan())]; users = []
+        def llm(s, u):
+            users.append(u); return outs[len(users) - 1]
+        plan, rep = w.Brain(llm).plan(SEGS)
+        self.assertEqual((rep["source"], rep["tries"]), ("llm", 2))
+        self.assertIn("PREVIOUS PLAN FAILED", users[1])
+
+    def test_hallucinations_are_repaired_not_fatal(self):
+        bad = {"scenes": [{"start": 0.3, "background": "narnia", "mood": "spooky",
+                           "actors": [{"id": "leo", "look": "bob", "poses": [[0, "flying"], [1, "worry+talk"]]}],
+                           "props": [{"type": "unicorn"}], "terms": [{"text": "x" * 80, "at": 99}] * 5}]}
+        plan, rep = w.Brain(lambda s, u: "```json\n" + json.dumps(bad) + "\n```").plan(SEGS)
+        self.assertEqual(rep["source"], "llm")
+        sc = plan["scenes"][0]
+        self.assertEqual((sc["start"], sc["end"], sc["background"], sc["mood"]), (0.0, 20.0, "abstract", "day"))
+        self.assertEqual(sc["actors"][0]["look"], "leo")
+        self.assertNotIn("talk", json.dumps(sc["actors"]))
+        self.assertEqual(sc["props"], []); self.assertLessEqual(len(sc["terms"]), 2)
+        self.assertLessEqual(len(sc["terms"][0]["text"]), 40)
+        self.assertTrue(rep["warnings"])
+
+    def test_timings_snap_to_narration_boundaries(self):
+        p = self.good_plan(); p["scenes"][1]["start"] = 8.4
+        plan, _ = w.Brain(lambda s, u: json.dumps(p)).plan(SEGS)
+        self.assertEqual(plan["scenes"][1]["start"], 8.0)
+
+    def test_never_alters_narration(self):
+        p = self.good_plan(); p["cues"] = [{"text": "HACKED", "start": 0, "end": 1}]
+        plan, _ = w.Brain(lambda s, u: json.dumps(p)).plan(SEGS)
+        self.assertEqual(plan["cues"], SEGS)
+
+    def test_always_failing_llm_falls_back_to_rules(self):
+        plan, rep = w.Brain(lambda s, u: "nope", max_tries=2).plan(SEGS)
+        self.assertEqual(rep["source"], "rules-fallback"); self.assertEqual(w.check_plan(plan), [])
+
+    def test_llm_error_falls_back_immediately(self):
+        def llm(s, u):
+            raise w.LLMError("no network")
+        plan, rep = w.Brain(llm).plan(SEGS)
+        self.assertEqual((rep["source"], rep["tries"]), ("rules-fallback", 1))
+
+    def test_no_fallback_raises(self):
+        with self.assertRaises(RuntimeError):
+            w.Brain(lambda s, u: "nope", max_tries=1, fallback=False).plan(SEGS)
+
+    def test_missing_api_key(self):
+        old = {k: os.environ.pop(k, None) for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
+        try:
+            with self.assertRaises(w.LLMError):
+                w.GeminiLLM()
+        finally:
+            for k, v in old.items():
+                if v: os.environ[k] = v
+
+    def test_catalog_lists_everything(self):
+        c = capabilities()
+        self.assertEqual(set(c["props"]), set(PROPS)); self.assertEqual(set(c["backgrounds"]), set(BACKGROUNDS))
+
+
+class Output(unittest.TestCase):
+    def test_render_frames_and_preview(self):
+        pr = w.Project.from_file(os.path.join(HERE, "..", "examples", "showcase_plan.json"))
+        d = tempfile.mkdtemp()
+        try:
+            paths = w.render_frames(pr, d, fps=5, end=2, validate=True)
+            self.assertEqual(len(paths), 10)
+            self.assertEqual(open(paths[3], encoding="utf-8").read(), pr.svg_for_frame(3, 5))
+            html = w.write_preview_html(pr, os.path.join(d, "p.html"), fps=4, end=1)
+            self.assertIn("application/json", open(html, encoding="utf-8").read())
+            self.assertEqual(len(w.render_frames(pr, d + "/par", fps=5, end=2, workers=2)), 10)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and w.rasterize_available(), "ffmpeg/rasterizer unavailable")
+    def test_make_video(self):
+        pr = w.Project(w.plan_from_narration(SEGS[:1]))
+        d = tempfile.mkdtemp()
+        try:
+            out = w.make_video(pr, os.path.join(d, "o.mp4"), fps=6)
+            self.assertGreater(os.path.getsize(out), 5000)
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
