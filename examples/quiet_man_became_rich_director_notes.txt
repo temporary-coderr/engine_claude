@@ -1,6 +1,6 @@
 WISE-LAB VISUAL DIRECTOR NOTES — THE QUIET MAN WHO BECAME RICH
 
-FORMAT: 9:16 vertical story video. Duration follows the narration timing (~264.9 seconds). Keep the story chronological and emotionally coherent.
+FORMAT: 16:9 horizontal story video. Compose scenes for the wide frame; do not leave the sides empty. Duration follows the narration timing (~264.9 seconds). Keep the story chronological and emotionally coherent.
 
 CORE CAST / CONTINUITY
 - Use the same recurring host rig id "leo", look "leo" as David in every scene. Keep his screen position and visual identity consistent. Do not randomly change the main character.
@@ -24,9 +24,9 @@ VISUAL STORY ARC
 
 MOTION / EDITING
 - Every scene should communicate a new beat. Use push-ins on David's observations, pans across show-off coworkers, pull-outs for financial comparisons, and purposeful transitions for time jumps.
-- Use varied backgrounds: classroom, office, social, cafe, street, bedroom, park, abstract. Avoid the same background three scenes in a row.
+- Use varied backgrounds: classroom, office, social, cafe, street, bedroom, park, abstract. When narration says cooking or preparing food, show active cooking with repeated arm movement and a meal/table context. When it says sleeping, show David resting with closed eyes and sleep cues, never standing. Avoid the same background three scenes in a row.
 - Animate actors with walk, sit+type, sit+think, phone, think, confident, smile, worry and gesture where appropriate. Use prop show timings so objects enter when mentioned.
-- Use supported props only. Useful props: workstation, chair, cafe_table, car, clock, board, chain, arrow, icon_badge, thought_bubble, watchers, particles, bookshelf, lamp, tree, bench. Do not invent unsupported prop types.
+- Use supported props only. Use multiple distinct, relevant visual explainers across the story: icons, arrows, clocks, savings labels, diagrams and animated particles. Avoid repeating the same single badge; aim for 3-5 purposeful visual elements in richer scenes without clutter. Useful props: workstation, chair, cafe_table, car, clock, board, chain, arrow, icon_badge, thought_bubble, watchers, particles, bookshelf, lamp, tree, bench. Do not invent unsupported prop types.
 - Keep scenes readable in vertical framing: no more than 2-3 focal elements at once; keep key terms to short labels; leave lower safe area for captions.
 - No dialogue mouth animation; narration is voice-over. Captions are handled by the workflow.
 - Mood progression: observational/cool -> anxious contrast -> warm discipline -> tense layoff -> warm freedom.
