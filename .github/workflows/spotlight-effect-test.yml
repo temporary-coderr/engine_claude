@@ -30,6 +30,7 @@ on:
     branches: [main]
     paths:
       - "examples/**"
+      - "test_inputs/**"
       - "wiselab_svg/**"
       - ".github/workflows/spotlight-effect-test.yml"
 
@@ -41,9 +42,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'examples/quiet_man_became_rich.json' }}
-      DURATION: ${{ github.event.inputs.duration || '' }}
-      HINT_PATH: examples/quiet_man_became_rich_director_notes.txt
+      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_man_who_had_only_one_chair.txt' }}
+      DURATION: ${{ github.event.inputs.duration || '210' }}
+      HINT_PATH: test_inputs/tom_one_chair_director_notes.txt
       VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
       AUDIO_PATH: ${{ github.event.inputs.audio_path || '' }}
     steps:
