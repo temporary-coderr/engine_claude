@@ -100,6 +100,36 @@ class GeminiLLM:
             raise LLMError("Gemini returned no text (blocked or empty response)")
 
 
+
+class GroqLLM:
+    """Groq OpenAI-compatible chat-completions client. Needs GROQ_API_KEY."""
+    def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
+        self.key = api_key or os.environ.get("GROQ_API_KEY")
+        self.model = model or os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+        self.temperature, self.timeout = temperature, timeout
+        if not self.key:
+            raise LLMError("set GROQ_API_KEY to use the Groq brain")
+
+    def __call__(self, system, user):
+        url = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
+        body = {"model": self.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": self.temperature, "response_format": {"type": "json_object"}}
+        req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.key})
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as response:
+                data = json.load(response)
+        except urllib.error.HTTPError as e:
+            raise LLMError("Groq HTTP %s: %s" % (e.code, e.read().decode("utf-8", "replace")[:500]))
+        except Exception as e:
+            raise LLMError("Groq request failed: %s" % type(e).__name__)
+        try:
+            content = data["choices"][0]["message"]["content"]
+            if isinstance(content, str) and content.strip():
+                return content
+        except (KeyError, IndexError, TypeError):
+            pass
+        raise LLMError("Groq returned empty or missing chat completion text")
+
+
 def extract_json(raw):
     s = raw.strip()
     s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s)
