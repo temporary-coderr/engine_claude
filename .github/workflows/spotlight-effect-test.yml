@@ -16,7 +16,7 @@ on:
       format:
         description: "Video aspect ratio"
         required: true
-        default: "9:16"
+        default: "16:9"
         type: choice
         options:
           - "9:16"
@@ -44,7 +44,7 @@ jobs:
       SCRIPT_PATH: ${{ github.event.inputs.script_path || 'examples/quiet_man_became_rich.json' }}
       DURATION: ${{ github.event.inputs.duration || '' }}
       HINT_PATH: examples/quiet_man_became_rich_director_notes.txt
-      VIDEO_FORMAT: ${{ github.event.inputs.format || '9:16' }}
+      VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
       AUDIO_PATH: ${{ github.event.inputs.audio_path || '' }}
     steps:
       - name: Check out repository
