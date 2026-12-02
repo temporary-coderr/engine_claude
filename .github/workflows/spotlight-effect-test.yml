@@ -6,7 +6,7 @@ on:
       script_path:
         description: "Path to narration .json or .txt file in the repository"
         required: true
-        default: "examples/spotlight_effect_test.json"
+        default: "examples/five_second_pause_test.json"
         type: string
       duration:
         description: "Total duration in seconds (TXT scripts only; leave blank for timed JSON)"
@@ -29,7 +29,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "examples/spotlight_effect_test.json"
+      - "examples/**"
       - "wiselab_svg/**"
       - ".github/workflows/spotlight-effect-test.yml"
 
