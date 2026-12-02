@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'examples/spotlight_effect_test.json' }}
+      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'examples/quiet_man_became_rich.json' }}
       DURATION: ${{ github.event.inputs.duration || '' }}
       HINT_PATH: examples/quiet_man_became_rich_director_notes.txt
       VIDEO_FORMAT: ${{ github.event.inputs.format || '9:16' }}
