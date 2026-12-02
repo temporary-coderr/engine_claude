@@ -112,13 +112,13 @@ class GroqLLM:
 
     def __call__(self, system, user):
         url = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
-        body = {"model": self.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": self.temperature, "reasoning_format": "hidden", "response_format": {"type": "json_object"}}
+        body = {"model": self.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": self.temperature, "max_completion_tokens": 8192}
         req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.key, "User-Agent": "WISE-LAB-VideoEngine/1.0"})
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as response:
                 data = json.load(response)
         except urllib.error.HTTPError as e:
-            raise LLMError("Groq HTTP %s: %s" % (e.code, e.read().decode("utf-8", "replace")[:500]))
+            raise LLMError("Groq HTTP %s: %s" % (e.code, e.read().decode("utf-8", "replace")[:3000]))
         except Exception as e:
             raise LLMError("Groq request failed: %s" % type(e).__name__)
         try:
