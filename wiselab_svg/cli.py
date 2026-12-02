@@ -29,7 +29,7 @@ def main(argv=None):
     def common(p):
         p.add_argument("narration", help="segments .json ({text,start,end}) or plain .txt script")
         p.add_argument("--format", default="16:9", choices=["16:9", "9:16"]); p.add_argument("--fps", type=int, default=30)
-        p.add_argument("--brain", default="gemini", choices=["gemini", "rules"], help="gemini needs GEMINI_API_KEY, else falls back to rules")
+        p.add_argument("--brain", default="groq", choices=["groq", "gemini", "rules"], help="groq needs GROQ_API_KEY; gemini needs GEMINI_API_KEY; otherwise rules fallback")
         p.add_argument("--model"); p.add_argument("--hint", help="text file with the writer's scene plan notes")
         p.add_argument("--duration", type=float, help="total seconds for a plain .txt script")
 
