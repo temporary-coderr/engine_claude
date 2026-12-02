@@ -105,7 +105,7 @@ class GroqLLM:
     """Groq OpenAI-compatible chat-completions client. Needs GROQ_API_KEY."""
     def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
         self.key = api_key or os.environ.get("GROQ_API_KEY")
-        self.model = model or os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+        self.model = model or os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
         self.temperature, self.timeout = temperature, timeout
         if not self.key:
             raise LLMError("set GROQ_API_KEY to use the Groq brain")
