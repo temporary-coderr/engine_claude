@@ -86,14 +86,14 @@ def _group(segs, lo=3.0, hi=7.5):
 def _terms(text, d):
     low = text.lower()
     callouts = [
-        (r"\\$\\s*900|nine hundred", "$900 SAVED"),
-        (r"\\$\\s*3,?600|three thousand six hundred", "$3,600/YEAR"),
-        (r"\\$\\s*6,?000|six thousand", "$6,000/YEAR"),
-        (r"\\$\\s*210\\s*k|210,?000|two hundred ten thousand", "$210K BY 35"),
+        (r"\$\s*900|nine hundred", "$900 SAVED"),
+        (r"\$\s*3,?600|three thousand six hundred", "$3,600/YEAR"),
+        (r"\$\s*6,?000|six thousand", "$6,000/YEAR"),
+        (r"\$\s*210\s*k|210,?000|two hundred ten thousand", "$210K BY 35"),
         (r"five years|5 years", "5 YEARS LATER"),
-        (r"30\\s*%", "30% SAVED"),
-        (r"\\$\\s*45,?000|45k", "$45K SALARY"),
-        (r"\\$\\s*70,?000|70k", "$70K SALARY"),
+        (r"30\s*%", "30% SAVED"),
+        (r"\$\s*45,?000|45k", "$45K SALARY"),
+        (r"\$\s*70,?000|70k", "$70K SALARY"),
     ]
     for rx, label in callouts:
         m = re.search(rx, low)
@@ -131,16 +131,16 @@ def build_scene(text, start, end, idx, prev_bg):
     # Story-specific finance direction: deliberate actions, props and supporting visuals.
     low = text.lower()
     finance = None
-    if re.search(r"\\b(sav(e|es|ed|ing)|money|rich|wealth|salary|paycheck|spend|spending|budget|cash|dollar)\\b|\\$", low):
+    if re.search(r"\b(sav(e|es|ed|ing)|money|rich|wealth|salary|paycheck|spend|spending|budget|cash|dollar)\b|\$", low):
         if re.search(r"phone|mobile|upgrade|device", low):
             finance = "phone"
         elif re.search(r"car|loan|payment|vehicle", low):
             finance = "car"
-        elif re.search(r"lunch|food|cook|restaurant|\\$15|fifteen dollars", low):
+        elif re.search(r"lunch|food|cook|restaurant|\$15|fifteen dollars", low):
             finance = "food"
-        elif re.search(r"promot|boss|lay.?off|meeting|work|cowork|colleague|\\$45|\\$70", low):
+        elif re.search(r"promot|boss|lay.?off|meeting|work|cowork|colleague|\$45|\$70", low):
             finance = "work"
-        elif re.search(r"year|month|age|paid off|house|retire|35|45|\\$210", low):
+        elif re.search(r"year|month|age|paid off|house|retire|35|45|\$210", low):
             finance = "time"
         else:
             finance = "saving"
