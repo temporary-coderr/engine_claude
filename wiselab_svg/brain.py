@@ -113,7 +113,7 @@ class GroqLLM:
     def __call__(self, system, user):
         url = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
         body = {"model": self.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": self.temperature, "response_format": {"type": "json_object"}}
-        req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.key})
+        req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.key, "User-Agent": "WISE-LAB-VideoEngine/1.0"})
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as response:
                 data = json.load(response)
