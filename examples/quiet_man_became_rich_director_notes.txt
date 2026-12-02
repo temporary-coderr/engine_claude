@@ -1,0 +1,36 @@
+WISE-LAB VISUAL DIRECTOR NOTES — THE QUIET MAN WHO BECAME RICH
+
+FORMAT: 9:16 vertical story video. Duration follows the narration timing (~264.9 seconds). Keep the story chronological and emotionally coherent.
+
+CORE CAST / CONTINUITY
+- Use the same recurring host rig id "leo", look "leo" as David in every scene. Keep his screen position and visual identity consistent. Do not randomly change the main character.
+- Use secondary looks ava, sam, mia, ben, kai only as coworkers, classmates, friends, or the boss when a crowd is genuinely needed.
+- David's visual signature is restraint: same modest jacket/look, calm posture, home lunch, old phone, used car. Do not make him look like a flashy millionaire at the end.
+- Coworkers should contrast through energetic group poses, phones, conspicuous consumption, and anxious reactions. Avoid crowd clutter.
+
+VISUAL STORY ARC
+1. Establish Texas: warm suburban/city street, then school classroom. David stays quiet at the edge while classmates raise hands; office meeting and party scenes repeat the visual idea of him listening.
+2. Show other people's judgement: coworkers whisper, boss overlooks David, friends show off. David remains observant, not helpless or crying.
+3. Reveal the secret: move camera toward David's attentive face; use thought/observation imagery and calm office scenes. Show him noticing spending patterns rather than simply staring into space.
+4. Contrast spending styles: split-screen or alternating scenes between flashy coworkers (new car, watch/phone, shoes, restaurant lunch) and David (packed lunch, same jacket, careful choices). Make the contrast instantly readable.
+5. Savings habit: show payday, a clear $900 transfer into a separate savings account, and the money kept out of reach. Use the board/diagram/arrow/icon_badge props for readable financial concepts; avoid inventing detailed bank UI text.
+6. Annual savings comparisons: visually dramatize $15/day -> $300/month -> $3,600/year; $1,200 annual phone replacement vs keeping one phone four years -> $3,600 retained; $500/month car loan -> $6,000/year vs used car paid in cash. Keep numbers legible and use one number cluster at a time.
+7. Five years: use clock/time-passage and repeated visual motifs (same jacket, home lunch, old phone). Avoid a static montage; change camera and character action.
+8. Layoff tension: office lights dim / colleagues anxious / boss calls David. Build suspense, then reveal promotion. David should be calm but visibly relieved/proud, not boastful.
+9. Quiet strength concept: portray anxiety as an internal storm that David calmly sits with; contrast inner tension with outward composure. Do not present a research citation as an on-screen fact beyond the narration.
+10. Raise salary to $70,000 and show 30% savings first. Time jump to age 35, accumulated $210,000, modest home, then paid-off home. Keep wealth understated.
+11. At 45: peaceful morning, reading, walking, listening; no luxury mansion or sports car. End on the question about buying for ten minutes of status versus saving for ten years of freedom.
+12. Close with clean WISE-LAB branded end card and the exact spoken sign-off: "Stay wise. Stay quiet. Stay rich."
+
+MOTION / EDITING
+- Every scene should communicate a new beat. Use push-ins on David's observations, pans across show-off coworkers, pull-outs for financial comparisons, and purposeful transitions for time jumps.
+- Use varied backgrounds: classroom, office, social, cafe, street, bedroom, park, abstract. Avoid the same background three scenes in a row.
+- Animate actors with walk, sit+type, sit+think, phone, think, confident, smile, worry and gesture where appropriate. Use prop show timings so objects enter when mentioned.
+- Use supported props only. Useful props: workstation, chair, cafe_table, car, clock, board, chain, arrow, icon_badge, thought_bubble, watchers, particles, bookshelf, lamp, tree, bench. Do not invent unsupported prop types.
+- Keep scenes readable in vertical framing: no more than 2-3 focal elements at once; keep key terms to short labels; leave lower safe area for captions.
+- No dialogue mouth animation; narration is voice-over. Captions are handled by the workflow.
+- Mood progression: observational/cool -> anxious contrast -> warm discipline -> tense layoff -> warm freedom.
+- End on a calm, memorable image rather than a loud celebratory montage.
+
+IMPORTANT FACT-CHECK NOTE
+- The script's sentence attributing a 2023 finding to Stanford needs a precise source. The currently discoverable Stanford-linked 2023 work on peace of mind/emotion regulation does not substantiate the exact claim that mentally strong people feel more anxiety than average. Do not add a citation graphic or expand that claim; preserve narration verbatim for this render. Recommend verifying or revising it before public upload.
