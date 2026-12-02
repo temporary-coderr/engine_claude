@@ -84,7 +84,24 @@ def _group(segs, lo=3.0, hi=7.5):
 
 
 def _terms(text, d):
-    out, low = [], text.lower()
+    low = text.lower()
+    callouts = [
+        (r"\\$\\s*900|nine hundred", "$900 SAVED"),
+        (r"\\$\\s*3,?600|three thousand six hundred", "$3,600/YEAR"),
+        (r"\\$\\s*6,?000|six thousand", "$6,000/YEAR"),
+        (r"\\$\\s*210\\s*k|210,?000|two hundred ten thousand", "$210K BY 35"),
+        (r"five years|5 years", "5 YEARS LATER"),
+        (r"30\\s*%", "30% SAVED"),
+        (r"\\$\\s*45,?000|45k", "$45K SALARY"),
+        (r"\\$\\s*70,?000|70k", "$70K SALARY"),
+    ]
+    for rx, label in callouts:
+        m = re.search(rx, low)
+        if m:
+            at = max(0.2, min(max(0.2, d - 0.5), m.start() / max(1, len(low)) * d))
+            return [{"text": label, "at": round(at, 2), "until": round(min(d, at + 2.6), 2),
+                     "color": "#FFB703", "pos": "top"}]
+    out = []
     for term in TERMS:
         i = low.find(term)
         if i >= 0 and not any(term in o["text"].lower() or o["text"].lower() in term for o in out):
@@ -111,7 +128,60 @@ def build_scene(text, start, end, idx, prev_bg):
          "transition": {"type": TRANSITIONS[idx % len(TRANSITIONS)], "duration": 0.45 if d > 1.5 else 0.25}}
     emo_pose = emo if emo != "stand" else "think" if concept in ("thinking", "mirror") else "stand"
 
-    if concept == "spotlight":
+    # Story-specific finance direction: deliberate actions, props and supporting visuals.
+    low = text.lower()
+    finance = None
+    if re.search(r"\\b(sav(e|es|ed|ing)|money|rich|wealth|salary|paycheck|spend|spending|budget|cash|dollar)\\b|\\$", low):
+        if re.search(r"phone|mobile|upgrade|device", low):
+            finance = "phone"
+        elif re.search(r"car|loan|payment|vehicle", low):
+            finance = "car"
+        elif re.search(r"lunch|food|cook|restaurant|\\$15|fifteen dollars", low):
+            finance = "food"
+        elif re.search(r"promot|boss|lay.?off|meeting|work|cowork|colleague|\\$45|\\$70", low):
+            finance = "work"
+        elif re.search(r"year|month|age|paid off|house|retire|35|45|\\$210", low):
+            finance = "time"
+        else:
+            finance = "saving"
+
+    if finance:
+        bg = {"phone": "bedroom", "car": "street", "food": "cafe", "work": "office",
+              "time": "abstract", "saving": "bedroom"}[finance]
+        s.update(background=bg, mood="warm" if finance in ("saving", "time") else "day")
+        if finance == "work":
+            s["actors"] = [_leo(-250, [[0, "sit+type"], [d * .36, "sit+think", .45], [d * .70, "confident", .5]]),
+                           {"id": "coworkers", "look": "sam", "x": 280, "y": 720, "scale": .82,
+                            "poses": [[0, "stand"], [d * .55, "shrug", .4]]}]
+            s["props"] = [{"type": "workstation", "x": -80, "y": 720, "z": 30},
+                          {"type": "chair", "x": -250, "y": 720, "z": 28},
+                          {"type": "board", "x": 440, "y": 390, "title": "PAYDAY", "progress": [[0, .12], [d * .8, .9]]},
+                          {"type": "icon_badge", "x": 300, "y": 245, "icon": "people", "color": "#FFB703", "show": [.35, None]}]
+        elif finance == "phone":
+            s["actors"] = [_leo(-120, [[0, "stand+think"], [d * .22, "phone", .45], [d * .70, "confident", .5]], hold="phone")]
+            s["props"] = [{"type": "icon_badge", "x": 230, "y": 300, "icon": "phone", "color": "#8ECAE6", "show": [.25, None]},
+                          {"type": "clock", "x": 340, "y": 160, "speed": 1.5}]
+        elif finance == "car":
+            s["actors"] = [_leo(-250, [[0, "walk"], [d * .30, "point", .4], [d * .72, "confident", .5]])]
+            s["props"] = [{"type": "car", "x": 260, "y": 850, "color": "#16A3A0"},
+                          {"type": "icon_badge", "x": 230, "y": 250, "icon": "warning", "color": "#FF6B6B", "show": [.3, None]},
+                          {"type": "arrow", "from": [100, 400], "to": [300, 560], "color": "#FFB703", "t0": .4, "dur": .8}]
+        elif finance == "food":
+            s["actors"] = [_leo(-160, [[0, "stand"], [d * .30, "think", .4], [d * .72, "confident", .5]], hold="cup")]
+            s["props"] = [{"type": "cafe_table", "x": 280, "y": 740, "z": 55},
+                          {"type": "icon_badge", "x": 300, "y": 270, "icon": "star", "color": "#FFB703", "show": [.3, None]}]
+        elif finance == "time":
+            s["actors"] = [_leo(-260, [[0, "walk"], [d * .28, "think", .45], [d * .68, "confident", .5]])]
+            s["props"] = [{"type": "clock", "x": 300, "y": 230, "speed": 3},
+                          {"type": "board", "x": 180, "y": 520, "title": "TIME", "progress": [[0, 0], [d * .8, 1]]},
+                          {"type": "icon_badge", "x": -20, "y": 270, "icon": "check", "color": "#7BDFB5", "show": [.5, None]}]
+        else:
+            s["actors"] = [_leo(-220, [[0, "sit+think"], [d * .32, "point", .45], [d * .68, "confident", .5]])]
+            s["props"] = [{"type": "workstation", "x": 220, "y": 720, "z": 30},
+                          {"type": "chair", "x": -220, "y": 720, "z": 28},
+                          {"type": "icon_badge", "x": 250, "y": 250, "icon": "star", "color": "#FFB703", "show": [.3, None]},
+                          {"type": "particles", "x": 0, "y": 400, "count": 10, "color": "#FFB703"}]
+    elif concept == "spotlight":
         s.update(background=loc if loc in ("social", "office", "classroom", "street") else "social", mood="dusk")
         s["actors"] = [_leo(0, [[0, "stand"], [min(0.8, d / 3), "worry", 0.6]])]
         s["props"] = [{"type": "spotlight", "target": [0, 720], "source": [0, -60], "radius": 170,
