@@ -1,0 +1,1 @@
+Trigger a fresh WISE-LAB render after fixing the workflow push fallback. The intended script is examples/quiet_man_became_rich.json.
