@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .brain import Brain, GeminiLLM, LLMError
+from .brain import Brain, GeminiLLM, GroqLLM, LLMError
 from .output import render_frames, rasterize_available
 from .scene import Project
 
@@ -25,9 +25,13 @@ def get_brain(kind="gemini", model=None, api_key=None):
     if kind == "rules":
         return Brain(llm=None)
     try:
-        return Brain(llm=GeminiLLM(api_key=api_key, model=model))
+        if kind == "groq":
+            return Brain(llm=GroqLLM(api_key=api_key, model=model))
+        if kind == "gemini":
+            return Brain(llm=GeminiLLM(api_key=api_key, model=model))
+        raise ValueError("unknown brain provider: %s" % kind)
     except LLMError:
-        return Brain(llm=None)  # no key: rule-based director keeps the pipeline working
+        return Brain(llm=None)  # missing key: rule-based director keeps the pipeline working
 
 
 def make_video(project, out_path, audio=None, fps=None, crf=20, workers=1, captions=False, keep_frames=None):
