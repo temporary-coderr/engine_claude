@@ -6,7 +6,7 @@ on:
       script_path:
         description: "Path to narration .json or .txt file in the repository"
         required: true
-        default: "examples/five_second_pause_test.json"
+        default: "examples/quiet_man_became_rich.json"
         type: string
       duration:
         description: "Total duration in seconds (TXT scripts only; leave blank for timed JSON)"
@@ -43,6 +43,7 @@ jobs:
     env:
       SCRIPT_PATH: ${{ github.event.inputs.script_path || 'examples/spotlight_effect_test.json' }}
       DURATION: ${{ github.event.inputs.duration || '' }}
+      HINT_PATH: examples/quiet_man_became_rich_director_notes.txt
       VIDEO_FORMAT: ${{ github.event.inputs.format || '9:16' }}
       AUDIO_PATH: ${{ github.event.inputs.audio_path || '' }}
     steps:
@@ -74,7 +75,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --format "$VIDEO_FORMAT" --workers 2)
+          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --format "$VIDEO_FORMAT" --workers 2 --hint "$HINT_PATH" --captions)
           if [[ -n "$DURATION" ]]; then
             args+=(--duration "$DURATION")
           fi
