@@ -61,14 +61,21 @@ def captions(cues, T_abs, vp, accent=BRAND["amber"]):
     pages = [lines[i:i + 2] for i in range(0, len(lines), 2)]
     prog = (T_abs - cue["start"]) / max(1e-6, cue["end"] - cue["start"])
     page = pages[min(len(pages) - 1, int(prog * len(pages)))]
-    y0 = vp.y + vp.h * (0.72 if vp.w < vp.h else 0.88) - (len(page) - 1) * size * 0.6
-    out = ""
+    line_h = size * 1.22
+    panel_h = len(page) * line_h + size * 0.72
+    panel_w = vp.w * (0.90 if vp.w < vp.h else 0.86)
+    cx = vp.x + vp.w / 2
+    y0 = vp.y + vp.h * (0.765 if vp.w < vp.h else 0.875) - (len(page) - 1) * line_h * 0.5
+    out = ('<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="#07111F" opacity=".78" '
+           'stroke="#FFFFFF" stroke-opacity=".12" stroke-width="2"/>'
+           % (f(cx - panel_w / 2), f(y0 - size * 0.82), f(panel_w), f(panel_h), f(size * 0.28)))
     for li, ln in enumerate(page):
-        spans = ""
-        for w in ln:
+        spans = []
+        for wi, w in enumerate(ln):
             on = w["s"] is not None and w["s"] <= T_abs < (w["e"] or w["s"] + 0.3)
-            spans += '<tspan fill="%s">%s </tspan>' % (accent if on else "#FFFFFF", esc(w["w"]))
+            prefix = "&#160;" if wi else ""
+            spans.append('%s<tspan fill="%s">%s</tspan>' % (prefix, accent if on else "#FFFFFF", esc(w["w"])))
         out += ('<text x="%s" y="%s" font-family="%s" font-size="%s" font-weight="800" text-anchor="middle" '
                 'stroke="#0B1020" stroke-width="%s" stroke-linejoin="round" paint-order="stroke">%s</text>'
-                % (f(vp.x + vp.w / 2), f(y0 + li * size * 1.25), FONT, f(size), f(size * 0.2), spans))
+                % (f(cx), f(y0 + li * line_h), FONT, f(size), f(size * 0.12), "".join(spans)))
     return out
