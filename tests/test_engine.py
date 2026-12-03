@@ -263,6 +263,26 @@ class BrainTests(unittest.TestCase):
         for t in (0.2, 1.5, 2.8):
             w.validate_svg(pr.svg_at(t))
 
+    def test_non_movement_narration_cannot_use_generic_walk_cycle(self):
+        segs = [{"text": "David sat quietly and worried about his future.", "start": 0, "end": 4}]
+        raw = {"scenes": [{"start": 0, "end": 4, "background": "office",
+                           "actors": [{"id": "leo", "x": 0, "poses": [[0, "walk"], [2, "walk"]]}]}]}
+        plan, warnings = brainmod.repair_plan(raw, segs)
+        poses = plan["scenes"][0]["actors"][0]["poses"]
+        self.assertTrue(all(p[1] != "walk" for p in poses))
+        self.assertTrue(any("removed generic walking" in x for x in warnings))
+
+    def test_car_is_rendered_at_prominent_default_scale(self):
+        pr = one_scene("street", props=[{"type": "car", "x": 260, "y": 850}])
+        svg = pr.svg_at(1.0)
+        self.assertIn("scale(1.8)", svg)
+
+    def test_key_term_overlay_uses_upper_safe_band(self):
+        pr = one_scene("social", actors=[{"id": "leo", "x": 0, "poses": [[0, "stand"]]}],
+                       terms=[{"text": "Self Awareness", "at": 0, "until": 3, "pos": "top"}])
+        svg = pr.svg_at(1.0)
+        self.assertIn("translate(960 91.8)", svg)
+
     def test_catalog_lists_everything(self):
         c = capabilities()
         self.assertEqual(set(c["props"]), set(PROPS)); self.assertEqual(set(c["backgrounds"]), set(BACKGROUNDS))
