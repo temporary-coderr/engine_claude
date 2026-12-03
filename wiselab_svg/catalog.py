@@ -12,7 +12,7 @@ ICONS = ["question", "exclaim", "heart", "warning", "clock", "bulb", "eye", "x",
          "magnifier", "star", "phone", "tshirt", "spark"]
 
 BACKGROUND_DOCS = {
-    "bedroom": "home, night, alone, sleep, self-reflection (window, bed, lamp)",
+    "bedroom": "home or apartment, night, alone, sleep, self-reflection (window, bed, lamp)",
     "office": "work, meetings, productivity, pressure (desks, skyline window, whiteboard)",
     "classroom": "learning, school, being judged (chalkboard, desks)",
     "cafe": "social talk, relaxed conversation, warmth (brick wall, counter)",
