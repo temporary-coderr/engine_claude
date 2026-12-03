@@ -69,6 +69,16 @@ class Rendering(unittest.TestCase):
                 for t in (0.0, 0.5, 2.0):
                     w.validate_svg(pr.svg_at(t))
 
+    def test_character_views_render_distinct_front_side_and_back(self):
+        frames = {}
+        for view in ("front", "three_quarter", "side", "back"):
+            pr = one_scene("office", actors=[{"id": "leo", "view": view, "poses": [[0, "stand"]]}])
+            frames[view] = pr.svg_at(1.0)
+            w.validate_svg(frames[view])
+        self.assertEqual(len(set(frames.values())), 4)
+        self.assertIn("translate(0 -130)", frames["back"])
+        self.assertNotEqual(frames["front"], frames["side"])
+
     def test_deterministic_frames(self):
         pl = json.load(open(os.path.join(HERE, "..", "examples", "showcase_plan.json")))
         a, b = w.Project(copy.deepcopy(pl)), w.Project(copy.deepcopy(pl))
