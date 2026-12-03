@@ -295,7 +295,9 @@ def _head_back(L):
 def draw_character(look, pose, t, x=0, y=0, flip=1, scale=1.0, seed=0, alpha=1.0, shadow=True, hold=None, view='front'):
     """Render one character. `look` is a LOOKS key or a dict; `pose` a merged param dict."""
     L = dict(LOOKS[look]) if isinstance(look, str) else dict(look)
-    p = pose
+    p = dict(pose) if view == "three_quarter" else pose
+    if view == "three_quarter":
+        p["head_turn"] = max(p.get("head_turn", 0.35), 0.85)
     hip_y = -foot_drop(p) + p["bob"]
     breath = 0.012 * math.sin(t * 2.1 + seed)
     sway = 0.8 * math.sin(t * 0.8 + seed)
