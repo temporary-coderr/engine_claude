@@ -6,6 +6,7 @@ import copy
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -112,15 +113,41 @@ class GroqLLM:
 
     def __call__(self, system, user):
         url = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
-        body = {"model": self.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": self.temperature, "max_completion_tokens": 8192}
-        req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.key, "User-Agent": "WISE-LAB-VideoEngine/1.0"})
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as response:
-                data = json.load(response)
-        except urllib.error.HTTPError as e:
-            raise LLMError("Groq HTTP %s: %s" % (e.code, e.read().decode("utf-8", "replace")[:3000]))
-        except Exception as e:
-            raise LLMError("Groq request failed: %s" % type(e).__name__)
+        # Keep the completion budget below Groq's common free-tier TPM ceiling.
+        body = {"model": self.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": self.temperature, "max_completion_tokens": 4096}
+        headers = {"Content-Type": "application/json", "Authorization": "Bearer " + self.key, "User-Agent": "WISE-LAB-VideoEngine/1.0"}
+        for attempt in range(3):
+            req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as response:
+                    data = json.load(response)
+                break
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", "replace")[:3000]
+                retry_after = e.headers.get("Retry-After")
+                limits = "rate_headers=%s" % {k: e.headers.get(k) for k in (
+                    "x-ratelimit-limit-requests", "x-ratelimit-remaining-requests",
+                    "x-ratelimit-reset-requests", "x-ratelimit-limit-tokens",
+                    "x-ratelimit-remaining-tokens", "x-ratelimit-reset-tokens")}
+                # Only retry a 429 when Groq explicitly provides a short reset delay.
+                # A missing/long Retry-After often means a daily quota; hammering it cannot help.
+                if e.code == 429 and retry_after:
+                    try:
+                        delay = float(retry_after)
+                    except ValueError:
+                        delay = 999999.0
+                    if attempt < 2 and 0 < delay <= 45:
+                        time.sleep(delay + 1.0)
+                        continue
+                # Briefly retry transient service errors, never auth/validation/quota errors.
+                if e.code in (500, 502, 503, 504) and attempt < 2:
+                    time.sleep(2 ** (attempt + 1))
+                    continue
+                raise LLMError("Groq HTTP %s: %s; %s; retry_after=%s" % (e.code, detail, limits, retry_after))
+            except Exception as e:
+                raise LLMError("Groq request failed: %s" % type(e).__name__)
+        else:
+            raise LLMError("Groq request exhausted retry attempts")
         try:
             content = data["choices"][0]["message"]["content"]
             if isinstance(content, str) and content.strip():
