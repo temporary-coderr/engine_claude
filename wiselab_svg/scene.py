@@ -257,7 +257,8 @@ class Scene:
             return ""
         seed = a.d.get("seed", int(rng(a.id).random() * 100))
         return draw_character(a.look, a.pose(t), t, x=a.x_at(t, s), y=resolve(a.d.get("y", 720), t), flip=a.flip_at(t),
-                              scale=resolve(a.d.get("scale", 1.0), t), seed=seed, alpha=fade, hold=a.d.get("hold"),\n                              view=resolve(a.d.get("view", "front"), t))
+                              scale=resolve(a.d.get("scale", 1.0), t), seed=seed, alpha=fade, hold=a.d.get("hold"),
+                              view=resolve(a.d.get("view", "front"), t))
 
     def _grade(self, ctx, m, vp):
         out = ""
