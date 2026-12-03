@@ -327,7 +327,7 @@ def _repair_scene(sc, d, warns, top=True):
 
 def _enforce_motion_semantics(scene, warns):
     """Prevent the model from using a generic walk cycle when the narration is not about movement."""
-    movement = re.compile(r"\\b(walk(?:ed|ing)?|run(?:ning)?|enter(?:ed|ing)?|leave|left|approach(?:ed|ing)?|cross(?:ed|ing)?|commut(?:e|ed|ing)|travel(?:ed|ling)?|drive|drove|driving|ride|rode|riding|rush(?:ed|ing)?|stroll(?:ed|ing)?)\\b", re.I)
+    movement = re.compile(r"\b(walk(?:ed|ing)?|run(?:ning)?|enter(?:ed|ing)?|leave|left|approach(?:ed|ing)?|cross(?:ed|ing)?|commut(?:e|ed|ing)|travel(?:ed|ling)?|drive|drove|driving|ride|rode|riding|rush(?:ed|ing)?|stroll(?:ed|ing)?)\b", re.I)
     text = scene.get("text", "")
     if movement.search(text):
         return
@@ -336,7 +336,7 @@ def _enforce_motion_semantics(scene, warns):
         poses = actor.get("poses") or []
         for key in poses:
             if len(key) > 1 and isinstance(key[1], str) and key[1].split(":")[0] == "walk":
-                key[1] = "think" if re.search(r"\\b(think|thought|wonder|consider|realiz|believ|mind)\\b", text, re.I) else "stand"
+                key[1] = "think" if re.search(r"\b(think|thought|wonder|consider|realiz|believ|mind)\b", text, re.I) else "stand"
                 changed = True
     if changed:
         warns.append("%s: removed generic walking; narration does not describe movement" % scene.get("id", "?"))
