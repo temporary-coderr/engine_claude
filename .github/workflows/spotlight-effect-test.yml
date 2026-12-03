@@ -32,6 +32,7 @@ on:
       - "examples/**"
       - "test_inputs/**"
       - "wiselab_svg/**"
+      - "tests/**"
       - ".github/workflows/spotlight-effect-test.yml"
 
 permissions:
@@ -73,6 +74,9 @@ jobs:
           if [[ -n "$AUDIO_PATH" ]]; then
             test -f "$AUDIO_PATH" || { echo "Audio not found: $AUDIO_PATH"; exit 1; }
           fi
+
+      - name: Run engine tests
+        run: python -m unittest discover -s tests -v
 
       - name: Render MP4
         env:
