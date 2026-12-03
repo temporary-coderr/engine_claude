@@ -254,6 +254,15 @@ class BrainTests(unittest.TestCase):
         self.assertNotIn('"glow": ""', json.dumps(plan))
         self.assertTrue(any("invalid color" in warning for warning in rep["warnings"]))
 
+    def test_story_props_accept_animated_numeric_params(self):
+        pr = one_scene("street", props=[
+            {"type": "wallet", "x": -120, "y": 650, "opened": [[0, 0], [3, 1]]},
+            {"type": "photo", "x": 180, "y": 350, "people": [[0, 1], [3, 2]]},
+            {"type": "rain", "x": 0, "y": 400, "count": [[0, 20], [3, 60]]},
+        ])
+        for t in (0.2, 1.5, 2.8):
+            w.validate_svg(pr.svg_at(t))
+
     def test_catalog_lists_everything(self):
         c = capabilities()
         self.assertEqual(set(c["props"]), set(PROPS)); self.assertEqual(set(c["backgrounds"]), set(BACKGROUNDS))
