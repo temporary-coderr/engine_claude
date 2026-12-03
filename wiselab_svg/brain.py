@@ -114,7 +114,20 @@ class GroqLLM:
     def __call__(self, system, user):
         url = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
         # Keep the completion budget below Groq's common free-tier TPM ceiling.
-        body = {"model": self.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": self.temperature, "max_completion_tokens": 8192, "reasoning_effort": "low", "include_reasoning": False}
+        # GPT-OSS can spend a large share of its completion budget on reasoning. Keep
+        # reasoning low, exclude it from the returned payload, and force JSON mode so
+        # the renderer receives a parseable scene-plan object rather than prose.
+        # Groq's reasoning-model guidance also recommends putting instructions in the
+        # user message instead of relying on a system role.
+        body = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": system + "\n\n" + user}],
+            "temperature": self.temperature,
+            "max_completion_tokens": 6144,
+            "reasoning_effort": "low",
+            "include_reasoning": False,
+            "response_format": {"type": "json_object"},
+        }
         headers = {"Content-Type": "application/json", "Authorization": "Bearer " + self.key, "User-Agent": "WISE-LAB-VideoEngine/1.0"}
         for attempt in range(3):
             req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
