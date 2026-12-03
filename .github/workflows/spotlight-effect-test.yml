@@ -6,7 +6,7 @@ on:
       script_path:
         description: "Path to narration .json or .txt file in the repository"
         required: true
-        default: "test_inputs/the_last_seat_on_the_bus_40s.txt"
+        default: "test_inputs/the_photograph_on_the_bench_40s.txt"
         type: string
       duration:
         description: "Total duration in seconds (TXT scripts only; leave blank for timed JSON)"
