@@ -115,8 +115,8 @@ class GroqLLM:
         url = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
         # Keep the completion budget below Groq's common free-tier TPM ceiling.
         # GPT-OSS can spend a large share of its completion budget on reasoning. Keep
-        # reasoning low, exclude it from the returned payload, and force JSON mode so
-        # the renderer receives a parseable scene-plan object rather than prose.
+        # reasoning low and exclude it from the returned payload. The prompt requests
+        # one JSON object; extract_json() validates and extracts it without JSON mode.
         # Groq's reasoning-model guidance also recommends putting instructions in the
         # user message instead of relying on a system role.
         body = {
@@ -126,7 +126,6 @@ class GroqLLM:
             "max_completion_tokens": 6144,
             "reasoning_effort": "low",
             "include_reasoning": False,
-            "response_format": {"type": "json_object"},
         }
         headers = {"Content-Type": "application/json", "Authorization": "Bearer " + self.key, "User-Agent": "WISE-LAB-VideoEngine/1.0"}
         last_empty = None
