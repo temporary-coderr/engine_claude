@@ -114,7 +114,7 @@ class GroqLLM:
     def __call__(self, system, user):
         url = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
         # Keep the completion budget below Groq's common free-tier TPM ceiling.
-        body = {"model": self.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": self.temperature, "max_completion_tokens": 4096}
+        body = {"model": self.model, "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], "temperature": self.temperature, "max_completion_tokens": 8192, "reasoning_effort": "low", "include_reasoning": False}
         headers = {"Content-Type": "application/json", "Authorization": "Bearer " + self.key, "User-Agent": "WISE-LAB-VideoEngine/1.0"}
         for attempt in range(3):
             req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
@@ -149,12 +149,26 @@ class GroqLLM:
         else:
             raise LLMError("Groq request exhausted retry attempts")
         try:
-            content = data["choices"][0]["message"]["content"]
+            choice = data["choices"][0]
+            message = choice.get("message") or {}
+            content = message.get("content")
+            if isinstance(content, list):
+                content = "".join(
+                    part.get("text", "") for part in content
+                    if isinstance(part, dict) and part.get("type") in ("text", "output_text")
+                )
             if isinstance(content, str) and content.strip():
                 return content
+            finish = choice.get("finish_reason")
+            usage = data.get("usage") or {}
+            reasoning_present = bool(message.get("reasoning"))
+            raise LLMError(
+                "Groq completion has no usable content "
+                "(finish_reason=%r, reasoning_present=%s, usage=%s, response_keys=%s)"
+                % (finish, reasoning_present, usage, sorted(data.keys()))
+            )
         except (KeyError, IndexError, TypeError):
-            pass
-        raise LLMError("Groq returned empty or missing chat completion text")
+            raise LLMError("Groq response missing choices/message structure (top_level_keys=%s)" % sorted(data.keys()))
 
 
 def extract_json(raw):
