@@ -1,4 +1,4 @@
-"""Machine-readable capability catalog. The LLM prompt is generated from this, so the brain can only
+""""Machine-readable capability catalog. The LLM prompt is generated from this, so the brain can only
 ask for things the renderer really has (a unit test fails if a prop lacks docs or an example)."""
 from .backgrounds import BACKGROUNDS
 from .character import POSES, HOLD
@@ -107,5 +107,4 @@ def prompt_catalog():
               "TRANSITIONS: " + ", ".join(c["transitions"]),
               "ICONS: " + ", ".join(c["icons"]), "PROPS:"]
     lines += ["  %s: %s" % kv for kv in c["props"].items()]
-    return "
-".join(lines)
+    return "\\n".join(lines)
