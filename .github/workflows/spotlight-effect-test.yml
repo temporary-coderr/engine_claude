@@ -6,7 +6,7 @@ on:
       script_path:
         description: "Path to narration .json or .txt file in the repository"
         required: true
-        default: "test_inputs/the_man_who_returned_the_wallet_40s.txt"
+        default: "test_inputs/the_last_seat_on_the_bus_40s.txt"
         type: string
       duration:
         description: "Total duration in seconds (TXT scripts only; leave blank for timed JSON)"
@@ -38,7 +38,6 @@ on:
 permissions:
   contents: read
 
-# Prevent multiple manual/push renders from consuming the same Groq organization quota.
 concurrency:
   group: wise-lab-video-render
   cancel-in-progress: true
@@ -48,9 +47,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_man_who_returned_the_wallet_40s.txt' }}
+      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_last_seat_on_the_bus_40s.txt' }}
       DURATION: ${{ github.event.inputs.duration || '40' }}
-      HINT_PATH: test_inputs/wallet_story_director_notes.txt
+      HINT_PATH: ""
       VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
       AUDIO_PATH: ${{ github.event.inputs.audio_path || '' }}
     steps:
@@ -85,9 +84,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --brain groq --format "$VIDEO_FORMAT" --workers 2 --hint "$HINT_PATH" --captions)
+          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --brain groq --format "$VIDEO_FORMAT" --workers 2 --captions)
           if [[ -n "$DURATION" ]]; then
             args+=(--duration "$DURATION")
+          fi
+          if [[ -n "$HINT_PATH" ]]; then
+            args+=(--hint "$HINT_PATH")
           fi
           if [[ -n "$AUDIO_PATH" ]]; then
             args+=(--audio "$AUDIO_PATH")
