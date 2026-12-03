@@ -16,7 +16,7 @@ def _plan_from_args(a):
     brain = get_brain(a.brain, a.model)
     plan, rep = brain.plan(seg, fmt=a.format, fps=a.fps, total=dur, hint=hint)
     print("brain=%s tries=%d warnings=%d%s" % (rep["source"], rep["tries"], len(rep["warnings"]),
-          (" errors=%s" % rep["errors"][-1][:1000]) if rep["errors"] else ""), file=sys.stderr)
+          (" errors=%s" % "; ".join(map(str, rep["errors"][-3:]))[:1800]) if rep["errors"] else ""), file=sys.stderr)
     for w in rep["warnings"]:
         print("  warn:", w, file=sys.stderr)
     return plan
