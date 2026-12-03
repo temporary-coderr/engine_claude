@@ -84,7 +84,8 @@ def capabilities():
         "looks": list(LOOKS),
         "poses_static": sorted(POSES),
         "poses_dynamic": DYNAMIC_POSES,
-        "character_views": ["front", "three_quarter", "side", "back"],\n        "pose_syntax": "Combine with '+', e.g. 'sit+type', 'sit+worry', 'stand+think'. Walk speed: 'walk:0.8'.",
+        "character_views": ["front", "three_quarter", "side", "back"],
+        "pose_syntax": "Combine with '+', e.g. 'sit+type', 'sit+worry', 'stand+think'. Walk speed: 'walk:0.8'.",
         "hold_items": sorted(HOLD),
         "cameras": CAMERAS,
         "transitions": TRANSITIONS,
@@ -99,10 +100,12 @@ def prompt_catalog():
     lines += ["MOODS: " + ", ".join(c["moods"]) + "  (anxious = tense/uneasy, dusk/night = introspective, warm = comfort, cool = clinical/analytic)",
               "LOOKS (characters): leo (HOST, the only main character, always id 'leo'), ava, sam, mia, ben, kai (secondary only)",
               "POSES: " + ", ".join(c["poses_static"]) + " | dynamic: " + ", ".join(c["poses_dynamic"]),
-              "POSE SYNTAX: " + c["pose_syntax"],\n              "CHARACTER VIEWS: actor.view = front | three_quarter | side | back. Use side for profile scenes and back when facing away; vary views across scenes.",
+              "POSE SYNTAX: " + c["pose_syntax"],
+              "CHARACTER VIEWS: actor.view = front | three_quarter | side | back. Use side for profile scenes and back when facing away; vary views across scenes.",
               "HOLD ITEMS (actor.hold): " + ", ".join(c["hold_items"]),
               "CAMERAS: " + ", ".join(c["cameras"]) + "  (focus needs camera.actor and optional camera.zoom)",
               "TRANSITIONS: " + ", ".join(c["transitions"]),
               "ICONS: " + ", ".join(c["icons"]), "PROPS:"]
     lines += ["  %s: %s" % kv for kv in c["props"].items()]
-    return "\n".join(lines)
+    return "
+".join(lines)
