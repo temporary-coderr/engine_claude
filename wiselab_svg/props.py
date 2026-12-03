@@ -214,7 +214,7 @@ def eyes_watching(ctx, t, P, age, rem):
     """Many eyes turned toward a target (perceived scrutiny). P: target, area[x0,y0,x1,y1], count, size, stagger."""
     tx, ty = P.raw("target", [0, 500])
     x0, y0, x1, y1 = P.raw("area", [-700, 60, 700, 420])
-    n = int(P.raw("count", 14))
+    n = int(P.get("count", t, 14))
     size = P.raw("size", 34)
     stagger = P.raw("stagger", 0.12)
     r = rng("eyes", n, x0, y0)
@@ -338,7 +338,7 @@ def icon_badge(ctx, t, P, age, rem):
 
 def ripple(ctx, t, P, age, rem):
     x, y = _xy(P, t)
-    n, col, r = int(P.raw("count", 3)), P.raw("color", BRAND["amber"]), P.get("radius", t, 220)
+    n, col, r = int(P.get("count", t, 3)), P.raw("color", BRAND["amber"]), P.get("radius", t, 220)
     out = ""
     for i in range(n):
         ph = ((t * 0.45) + i / n) % 1.0
@@ -349,7 +349,7 @@ def ripple(ctx, t, P, age, rem):
 def arrow(ctx, t, P, age, rem):
     """Animated pointer arrow drawn with a dashed path. P: from, to, color, t0, dur."""
     (x0, y0), (x1, y1) = P.raw("from", [0, 0]), P.raw("to", [200, 0])
-    prog = EASE["inout"](clamp((age - P.raw("t0", 0.0)) / P.raw("dur", 0.8)))
+    prog = EASE["inout"](clamp((age - P.get("t0", t, 0.0)) / max(0.05, P.get("dur", t, 0.8))))
     mx, my = (x0 + x1) / 2, (y0 + y1) / 2 - P.raw("curve", 60)
     col = P.raw("color", BRAND["coral"])
     ang = math.degrees(math.atan2(y1 - my, x1 - mx))
@@ -364,7 +364,7 @@ def chain(ctx, t, P, age, rem):
     nodes = P.raw("nodes", [])
     n = len(nodes)
     gap = P.raw("gap", 210 if not ctx.portrait else 170)
-    t0, step = P.raw("t0", 0.0), P.raw("step", 0.9)
+    t0, step = P.get("t0", t, 0.0), P.get("step", t, 0.9)
     out, pos = "", []
     for i in range(n):
         o = (i - (n - 1) / 2) * gap
@@ -411,7 +411,7 @@ def compare_orbs(ctx, t, P, age, rem):
 
 def particles(ctx, t, P, age, rem):
     x, y = _xy(P, t)
-    n = int(P.raw("count", 26))
+    n = int(P.get("count", t, 26))
     r = rng("part", P.raw("seed", 1))
     col, H = P.raw("color", "#FFFFFF"), P.raw("h", 700)
     out = ""
@@ -428,7 +428,7 @@ def wallet(ctx, t, P, age, rem):
     x, y = _xy(P, t)
     w, h = P.get("w", t, 190), P.get("h", t, 125)
     col = P.raw("color", "#6B4632")
-    opened = clamp(P.raw("opened", 0.0))
+    opened = clamp(P.get("opened", t, 0.0))
     flap_y = -h * (0.42 + 0.28 * opened)
     cash = ""
     if P.raw("cash", False):
@@ -449,7 +449,7 @@ def photo(ctx, t, P, age, rem):
     x, y = _xy(P, t)
     w, h = P.get("w", t, 180), P.get("h", t, 145)
     frame = P.raw("color", "#8A6A52")
-    people = max(1, min(3, int(P.raw("people", 2))))
+    people = max(1, min(3, int(P.get("people", t, 2))))
     art = '<rect x="%s" y="%s" width="%s" height="%s" rx="5" fill="#DCEBF7"/>' % (f(-w/2+12), f(-h/2+12), f(w-24), f(h-24))
     for i in range(people):
         px = (i - (people - 1)/2) * min(48, w/(people+1))
@@ -465,7 +465,7 @@ def rain(ctx, t, P, age, rem):
     """Animated rain overlay. P: x,y,w,h,count,color,speed,seed."""
     x, y = _xy(P, t)
     w, h = P.raw("w", 1900), P.raw("h", 1100)
-    n = max(1, min(220, int(P.raw("count", 85))))
+    n = max(1, min(220, int(P.get("count", t, 85))))
     speed = P.raw("speed", 520)
     col = P.raw("color", "#BFE6FF")
     r = rng("rain", P.raw("seed", 7))
