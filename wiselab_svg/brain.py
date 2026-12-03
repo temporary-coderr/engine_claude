@@ -229,6 +229,9 @@ def _clean_colors(value, warns, sid):
 def _repair_scene(sc, d, warns, top=True):
     sid = sc.get("id", "?")
     _clean_colors(sc, warns, sid)
+    bg_aliases = {"apartment": "bedroom", "home": "bedroom", "bus_stop": "street", "bus stop": "street"}
+    if sc.get("background") in bg_aliases:
+        sc["background"] = bg_aliases[sc["background"]]
     if sc.get("background") not in BACKGROUNDS and not sc.get("split"):
         warns.append("%s: unknown background %r -> abstract" % (sid, sc.get("background")))
         sc["background"] = "abstract"
