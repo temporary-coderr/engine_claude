@@ -303,6 +303,22 @@ class BrainTests(unittest.TestCase):
         svg = pr.svg_at(1.0)
         self.assertIn("#C7C9CC", svg)
 
+    def test_story_action_enforcement_adds_doctor_and_phone_charger(self):
+        from wiselab_svg.brain import _enforce_story_actions
+        plan = {"cues": [
+            {"start": 0, "end": 4, "text": "Sara went to a doctor."},
+            {"start": 4, "end": 8, "text": "Her phone charges in the kitchen."}],
+            "scenes": [
+                {"id": "doctor_scene", "start": 0, "end": 4, "text": "Sara discussed sleep.", "actors": [], "props": []},
+                {"id": "charging_scene", "start": 4, "end": 8, "text": "A new bedtime rule.", "actors": [], "props": []}]}
+        _enforce_story_actions(plan)
+        doctor, charging = plan["scenes"]
+        self.assertIn("doctor", [a["id"] for a in doctor["actors"]])
+        self.assertIn("sara", [a["id"] for a in doctor["actors"]])
+        self.assertEqual(doctor["background"], "office")
+        self.assertIn("phone_charger", [p["type"] for p in charging["props"]])
+        self.assertEqual(charging["background"], "kitchen")
+
     def test_catalog_lists_everything(self):
         c = capabilities()
         self.assertEqual(set(c["props"]), set(PROPS)); self.assertEqual(set(c["backgrounds"]), set(BACKGROUNDS))

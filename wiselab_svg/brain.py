@@ -390,6 +390,33 @@ def check_plan(plan, samples=24):
         return ["%s: %s" % (type(e).__name__, str(e)[:400])]
 
 
+def _enforce_story_actions(plan):
+    """Add concrete visuals for critical narrated events that an LLM plan omitted."""
+    cues = plan.get("cues") or []
+    for sc in plan.get("scenes") or []:
+        start, end = sc.get("start", 0), sc.get("end", 0)
+        cue_text = " ".join(c.get("text", "") for c in cues
+                            if c.get("start", 0) < end and c.get("end", 0) > start)
+        low = (str(sc.get("text", "")) + " " + cue_text).lower()
+        actors, props = sc.setdefault("actors", []), sc.setdefault("props", [])
+        if re.search(r"\b(doctor|physician|medical appointment)\b", low):
+            if not any(a.get("id") == "sara" for a in actors):
+                actors.append({"id": "sara", "look": "ava", "x": -245, "y": 720,
+                               "poses": [[0, "sit+think"], [0.8, "worry", 0.4]]})
+            if not any(a.get("id") == "doctor" for a in actors):
+                actors.append({"id": "doctor", "look": "doctor", "x": 245, "y": 720,
+                               "poses": [[0, "sit+think"], [0.8, "think", 0.4]]})
+            if not any(p.get("type") == "chair" for p in props):
+                props.extend([{"type": "chair", "x": -245, "y": 720, "z": 28},
+                              {"type": "chair", "x": 245, "y": 720, "z": 28}])
+            sc["background"], sc["mood"] = "office", "cool"
+        if re.search(r"\b(phone charges|phone charging|charges in the kitchen|charging in the kitchen)\b", low):
+            sc["background"], sc["mood"] = "kitchen", "warm"
+            if not any(p.get("type") == "phone_charger" for p in props):
+                props.append({"type": "phone_charger", "x": 220, "y": 720, "show": [0, None]})
+    return plan
+
+
 def _user_prompt(segs, fmt, hint, errors, prev):
     lines = ["FORMAT: %s" % fmt, "TOTAL: %.2f seconds" % segs[-1]["end"], "SEGMENT TIMINGS (immutable):"]
     lines += ["[%d] %.2f-%.2f | %s" % (i, s["start"], s["end"], s["text"]) for i, s in enumerate(segs)]
@@ -418,6 +445,7 @@ class Brain:
             try:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
+                plan = _enforce_story_actions(plan)
             except LLMError as e:
                 report["errors"].append(str(e))
                 break  # network/key problems will not fix themselves

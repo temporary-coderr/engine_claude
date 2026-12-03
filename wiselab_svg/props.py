@@ -330,6 +330,20 @@ def speech_bubble(ctx, t, P, age, rem):
     return g(body + tx_, T(x, y))
 
 
+def phone_charger(ctx, t, P, age, rem):
+    """Phone connected by a visible cable to a wall plug, resting on a counter."""
+    x, y = _xy(P, t)
+    glow = 0.45 + 0.25 * math.sin(t * 3.0)
+    counter = '<rect x="-210" y="-18" width="420" height="18" rx="6" fill="#8A6A52"/><rect x="-194" y="0" width="388" height="72" rx="4" fill="#6B4A3A"/>'
+    phone = ('<rect x="-105" y="-92" width="72" height="112" rx="12" fill="#172033" stroke="#AAB7C8" stroke-width="5"/>'
+             '<rect x="-97" y="-82" width="56" height="90" rx="6" fill="#8ED8F0"/>'
+             '<circle cx="-69" cy="13" r="4" fill="#172033"/>'
+             '<circle cx="-69" cy="-38" r="22" fill="#7BDFB5" opacity="%s"/>' % f(glow))
+    cable = '<path d="M-33 -36 C10 -36 8 -112 70 -112 L112 -112" fill="none" stroke="#E9EDF2" stroke-width="7" stroke-linecap="round"/>'
+    plug = '<path d="M112 -112 h18 v-26 h-18 v26 M118 -138 v-12 M126 -138 v-12" fill="none" stroke="#E9EDF2" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+    return g(counter + phone + cable + plug, T(x, y))
+
+
 def icon_badge(ctx, t, P, age, rem):
     x, y = _xy(P, t)
     r = P.get("size", t, 90)
@@ -502,6 +516,7 @@ PROPS = {
     "bookshelf": (bookshelf, dict(z=20)), "clock": (clock, dict(z=20)), "board": (board, dict(z=20)),
     "bus": (bus, dict(z=25)), "car": (car, dict(z=25)),
     "wallet": (wallet, dict(z=65, pop=True)), "photo": (photo, dict(z=65, pop=True)),
+    "phone_charger": (phone_charger, dict(z=65, pop=True)),
     "rain": (rain, dict(z=82)), "bus_stop": (bus_stop, dict(z=28)),
     "spotlight": (spotlight, dict(z=45)),
     "spotlight_dim": (lambda c, t, P, a, r: spotlight(c, t, P, a, r, "dim"), dict(z=90)),

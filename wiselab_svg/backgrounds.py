@@ -149,6 +149,22 @@ def cafe(ctx, t, m):
     return [(0.88, wall), (1.0, floor), (1.2, plant(ctx, t, Params({"x": -840, "y": 950, "scale": 1.5}), 0, 0))]
 
 
+def kitchen(ctx, t, m):
+    """Warm apartment kitchen with cabinets, refrigerator and counter."""
+    w, fl = _wall_floor(ctx, m)
+    wall = w
+    for x in (-520, -120, 280):
+        wall += r_(x, 110, 340, 210, "#D9C7AE", 10, extra=' stroke="#8A6A52" stroke-width="8"')
+        wall += r_(x + 150, 126, 8, 178, "#8A6A52", 3)
+    wall += r_(-620, 350, 1280, 12, "#E9DCCB", 2)
+    wall += r_(650, 90, 260, 420, "#DCE5EC", 14, extra=' stroke="#65758B" stroke-width="10"')
+    wall += r_(670, 110, 220, 190, "#A9D4E8", 6) + r_(670, 310, 220, 180, "#A9D4E8", 6)
+    wall += r_(-930, 90, 250, 530, "#D9E1E8", 12, extra=' stroke="#65758B" stroke-width="10"')
+    wall += r_(-905, 120, 200, 220, "#EFF4F8", 8) + r_(-905, 365, 200, 230, "#EFF4F8", 8)
+    floor = fl + r_(-900, FLOOR - 170, 1800, 18, "#8A6A52", 5) + r_(-900, FLOOR - 152, 1800, 152, "#D9C7AE", 4)
+    return [(0.88, wall), (1.0, floor)]
+
+
 def park(ctx, t, m):
     sky = lin(ctx, [(0, m["sky_top"]), (1, m["sky_bot"])], 0, 0, 0, 1)
     s = r_(-3000, -900, 6000, 1900, sky) + c_(-380, 190, 60, "#FFE9A8", .95) + c_(-380, 190, 110, "#FFE9A8", .25)
@@ -242,5 +258,5 @@ def corridor(ctx, t, m):
     return [(0, s + floor + ceil + wallL + wallR + end), (1.0, doors)]
 
 
-BACKGROUNDS = {"bedroom": bedroom, "office": office, "classroom": classroom, "cafe": cafe, "park": park,
+BACKGROUNDS = {"bedroom": bedroom, "office": office, "kitchen": kitchen, "classroom": classroom, "cafe": cafe, "park": park,
                "street": street, "social": social, "abstract": abstract, "corridor": corridor}

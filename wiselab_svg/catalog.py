@@ -33,6 +33,7 @@ PROP_DOCS = {
     "bus": "x(keyframes to drive past),y(~900),color.", "car": "x,y,color,scale (default 1.8; use 1.8-2.2 for a prominent story vehicle).",
     "wallet": "Story prop: wallet close-up. x,y,w,h,color,opened(0-1),cash(bool),scale.",
     "photo": "Story prop: framed photograph of people. x,y,w,h,color,people(1-3),scale.",
+    "phone_charger": "Phone connected by a visible cable to a wall plug, resting on a counter. x,y.",
     "rain": "Animated weather overlay. x,y,w,h,count,color,speed,seed. Use count 40-120 for visible rain.",
     "bus_stop": "Roadside bus-stop sign and shelter. x,y,w,h,color.",
     "spotlight": "Attention/self-consciousness beam drawn UNDER actors. target[x,y],source[x,y],radius,intensity(0-1 keyframes),sway.",
@@ -58,6 +59,7 @@ PROP_EXAMPLES = {
     "bookshelf": {"x": 100, "y": 720}, "clock": {"x": 100, "y": 200}, "board": {"x": 100, "y": 450, "progress": [[0, 0], [2, 1]]},
     "bus": {"x": [[0, 600], [4, -600]], "y": 900}, "car": {"x": 100, "y": 850, "scale": 1.8},
     "wallet": {"x": 120, "y": 650, "opened": 0.5, "cash": True},
+    "phone_charger": {"x": 0, "y": 720},
     "photo": {"x": 220, "y": 340, "people": 2},
     "rain": {"x": 0, "y": 420, "count": 70, "speed": 520},
     "bus_stop": {"x": 350, "y": 740},
@@ -98,7 +100,7 @@ def prompt_catalog():
     c = capabilities()
     lines = ["BACKGROUNDS:"] + ["  %s: %s" % kv for kv in c["backgrounds"].items()]
     lines += ["MOODS: " + ", ".join(c["moods"]) + "  (anxious = tense/uneasy, dusk/night = introspective, warm = comfort, cool = clinical/analytic)",
-              "LOOKS (characters): leo (HOST, always id 'leo'); ava, sam, mia, ben, kai (secondary); elder_man (distinct elderly male: silver hair, moustache, age lines). Use look='elder_man' for every elderly man; do not substitute a female look.",
+              "LOOKS (characters): leo (HOST, always id 'leo'); ava, sam, mia, ben, kai (secondary); elder_man (silver hair, moustache, age lines); doctor (white-coat medical professional). Use look='elder_man' for every elderly man and look='doctor' for doctors.",
               "POSES: " + ", ".join(c["poses_static"]) + " | dynamic: " + ", ".join(c["poses_dynamic"]),
               "POSE SYNTAX: " + c["pose_syntax"],
               "CHARACTER VIEWS: actor.view = front | three_quarter | side | back. Use side for profile scenes and back when facing away; vary views across scenes.",
