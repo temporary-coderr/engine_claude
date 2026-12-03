@@ -293,6 +293,16 @@ class BrainTests(unittest.TestCase):
         svg = pr.svg_at(1.0)
         self.assertIn("translate(960 91.8)", svg)
 
+    def test_elderly_male_character_rig_is_available_and_distinct(self):
+        self.assertIn("elder_man", LOOKS)
+        look = LOOKS["elder_man"]
+        self.assertEqual(look.get("age"), "elderly")
+        self.assertEqual(look.get("facial_hair"), "moustache")
+        pr = one_scene("street", actors=[{"id": "arthur", "look": "elder_man", "x": 0,
+                                          "poses": [[0, "sit"]]}])
+        svg = pr.svg_at(1.0)
+        self.assertIn("#C7C9CC", svg)
+
     def test_catalog_lists_everything(self):
         c = capabilities()
         self.assertEqual(set(c["props"]), set(PROPS)); self.assertEqual(set(c["backgrounds"]), set(BACKGROUNDS))

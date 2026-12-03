@@ -259,7 +259,11 @@ def _head(L, p, t, seed):
         _hair_back(L) +
         '<ellipse cx="0" cy="0" rx="41" ry="45" fill="%s"/>' % L["skin"] +
         '<path d="M-30 30 Q0 52 30 30 Q0 46 -30 30 Z" fill="%s" opacity=".35"/>' % shade(L["skin"], -0.3) +
-        blush + eyes + brows + nose + mouth + _hair_front(L) + sweat)
+        blush + eyes + brows + nose + mouth + _hair_front(L) +
+        (('<path d="M-31 17 Q-20 10 -10 18 Q0 23 10 18 Q20 10 31 17 Q23 33 10 29 Q0 26 -10 29 Q-23 33 -31 17Z" fill="%s"/>' % shade(L["hair"], -0.08))
+         if L.get("facial_hair") == "moustache" else "") +
+        (('<path d="M-31 8 Q-23 14 -30 19 M31 8 Q23 14 30 19 M-26 28 Q-19 31 -13 28 M26 28 Q19 31 13 28" fill="none" stroke="%s" stroke-width="2.2" stroke-linecap="round"/>' % shade(L["skin"], -0.28))
+         if L.get("age") == "elderly" else "") + sweat)
 
 
 
@@ -277,7 +281,11 @@ def _head_side(L, p, t, seed):
             '<ellipse cx="0" cy="0" rx="39" ry="45" fill="%s"/>' % L["skin"] +
             '<path d="M25 -1 Q45 7 29 17 Q24 19 23 12" fill="%s"/>' % shade(L["skin"],-.15) +
             eye + '<path d="M29 2 Q47 9 33 14" fill="none" stroke="%s" stroke-width="3"/>' % shade(L["skin"],-.28) +
-            mouth + hair)
+            mouth + hair +
+            (('<path d="M-8 18 Q0 11 8 18 Q17 24 25 18" fill="none" stroke="%s" stroke-width="6" stroke-linecap="round"/>' % shade(L["hair"], -0.08))
+             if L.get("facial_hair") == "moustache" else "") +
+            (('<path d="M-28 10 L-19 15 M-27 20 L-18 23" stroke="%s" stroke-width="2" opacity=".8"/>' % shade(L["skin"], -0.28))
+             if L.get("age") == "elderly" else ""))
 
 
 def _head_back(L):

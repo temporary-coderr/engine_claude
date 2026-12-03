@@ -98,7 +98,7 @@ def prompt_catalog():
     c = capabilities()
     lines = ["BACKGROUNDS:"] + ["  %s: %s" % kv for kv in c["backgrounds"].items()]
     lines += ["MOODS: " + ", ".join(c["moods"]) + "  (anxious = tense/uneasy, dusk/night = introspective, warm = comfort, cool = clinical/analytic)",
-              "LOOKS (characters): leo (HOST, the only main character, always id 'leo'), ava, sam, mia, ben, kai (secondary only)",
+              "LOOKS (characters): leo (HOST, always id 'leo'); ava, sam, mia, ben, kai (secondary); elder_man (distinct elderly male: silver hair, moustache, age lines). Use look='elder_man' for every elderly man; do not substitute a female look.",
               "POSES: " + ", ".join(c["poses_static"]) + " | dynamic: " + ", ".join(c["poses_dynamic"]),
               "POSE SYNTAX: " + c["pose_syntax"],
               "CHARACTER VIEWS: actor.view = front | three_quarter | side | back. Use side for profile scenes and back when facing away; vary views across scenes.",

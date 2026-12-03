@@ -29,7 +29,7 @@ CREATIVE RULES
    (spotlight=attention/self-consciousness, mirror=self-perception, door/corridor=memory, thought_bubble=inner
    thinking, split screen=imagined vs real, chain=cause and effect, compare_orbs=perceived vs actual size).
 2. One consistent host: actor id 'leo', look 'leo' in every scene where a person is needed. Add secondary
-   characters (ava, sam, mia, ben, kai) only when the story needs them.
+   characters (ava, sam, mia, ben, kai, elder_man) only when the story needs them. For any elderly/old man, you MUST use look "elder_man" (silver-haired man with moustache and age lines); never use ava, mia, or another female look for a male character.
 3. Vary environments, camera and mood. Never use the same background in three consecutive scenes; avoid
    repeating the same prop layout. Match mood to emotion. Do NOT use walking as a default idle animation:
    a character walks only when the narration explicitly describes physical movement (walk, run, enter, leave,

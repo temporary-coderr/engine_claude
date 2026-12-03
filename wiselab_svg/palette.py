@@ -41,5 +41,8 @@ LOOKS = {
                 shoe="#DAD7CD", glasses=False, scale=1.05),
     "kai": dict(skin="#F6D3B3", hair="#3A3A3A", hair_style="short", shirt="#2A9D8F", pants="#264653",
                 shoe="#EDEDED", glasses=False, scale=1.0),
+    # Dedicated elderly male rig: silver hair, age lines and moustache are drawn by character.py.
+    "elder_man": dict(skin="#D6A77F", hair="#C7C9CC", hair_style="short", shirt="#64748B", pants="#334155",
+                      shoe="#3B3B42", glasses=False, scale=1.0, age="elderly", facial_hair="moustache"),
 }
 CROWD = ["ava", "sam", "mia", "ben", "kai"]
