@@ -164,11 +164,12 @@ def bus(ctx, t, P, age, rem):
 def car(ctx, t, P, age, rem):
     x, y = _xy(P, t)
     col = P.raw("color", BRAND["coral"])
-    return g('<path d="M-110 -34 L-96 -78 Q-90 -92 -72 -92 L40 -92 Q62 -92 74 -72 L96 -52 L110 -50 L110 -34 Z" fill="%s"/>' % col +
-             '<path d="M-74 -82 L-60 -82 L-60 -56 L-86 -56 Z M-42 -82 L36 -82 L56 -56 L-42 -56 Z" fill="#BFE6FF"/>'
-             '<circle cx="-62" cy="-30" r="24" fill="#232A36"/><circle cx="62" cy="-30" r="24" fill="#232A36"/>'
-             '<circle cx="-62" cy="-30" r="10" fill="#9AA7B5"/><circle cx="62" cy="-30" r="10" fill="#9AA7B5"/>',
-             T(x, y + math.sin(t * 17 + x) * 0.6))
+    scale = P.get("scale", t, 1.8)
+    body = ('<path d="M-110 -34 L-96 -78 Q-90 -92 -72 -92 L40 -92 Q62 -92 74 -72 L96 -52 L110 -50 L110 -34 Z" fill="%s"/>' % col +
+            '<path d="M-74 -82 L-60 -82 L-60 -56 L-86 -56 Z M-42 -82 L36 -82 L56 -56 L-42 -56 Z" fill="#BFE6FF"/>'
+            '<circle cx="-62" cy="-30" r="24" fill="#232A36"/><circle cx="62" cy="-30" r="24" fill="#232A36"/>'
+            '<circle cx="-62" cy="-30" r="10" fill="#9AA7B5"/><circle cx="62" cy="-30" r="10" fill="#9AA7B5"/>')
+    return g(body, T(x, y + math.sin(t * 17 + x) * 0.6) + " " + S(scale))
 
 
 # ------------------------------------------------------------------ psychology metaphors
