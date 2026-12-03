@@ -292,14 +292,15 @@ def _head_back(L):
             '<ellipse cx="41" cy="8" rx="8" ry="11" fill="%s"/>' % shade(L["skin"],-.18) +
             '<ellipse cx="0" cy="0" rx="41" ry="45" fill="%s"/>' % L["skin"] + hair)
 
-def draw_character(look, pose, t, x=0, y=0, flip=1, scale=1.0, seed=0, alpha=1.0, shadow=True, hold=None, view='front')
+def draw_character(look, pose, t, x=0, y=0, flip=1, scale=1.0, seed=0, alpha=1.0, shadow=True, hold=None, view='front'):
     """Render one character. `look` is a LOOKS key or a dict; `pose` a merged param dict."""
     L = dict(LOOKS[look]) if isinstance(look, str) else dict(look)
     p = pose
     hip_y = -foot_drop(p) + p["bob"]
     breath = 0.012 * math.sin(t * 2.1 + seed)
     sway = 0.8 * math.sin(t * 0.8 + seed)
-    head_fn = _head_side if view == "side" else _head_back if view == "back" else _head\n    head = g(head_fn(L, p, t, seed) if view != "back" else _head_back(L), T(0, -130) + " " + R(p["head_tilt"] + sway) + " " + T(0, -62) + " " + S(1.12))
+    head_fn = _head_side if view == "side" else _head_back if view == "back" else _head
+    head = g(head_fn(L, p, t, seed) if view != "back" else _head_back(L), T(0, -130) + " " + R(p["head_tilt"] + sway) + " " + T(0, -62) + " " + S(1.12))
     neck = '<rect x="-11" y="-146" width="22" height="26" rx="8" fill="%s"/>' % shade(L["skin"], -0.18)
     held = ""
     if hold:
