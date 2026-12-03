@@ -439,7 +439,7 @@ def wallet(ctx, t, P, age, rem):
             '<path d="M-%s -%s Q0 %s %s -%s L%s -%s Q0 %s -%s -%s Z" fill="%s" stroke="#2B1D16" stroke-width="6"/>'
             '<circle cx="0" cy="%s" r="10" fill="#E9C46A" stroke="#2B1D16" stroke-width="3"/>'
             % (f(-w/2), f(-h/2), f(w), f(h), col, f(-w/2+16), f(-h/2+18), f(-h/2+36), f(w/2-16), f(-h/2+18),
-               f(w*.34), f(h*.5), f(flap_y), f(w*.34), f(h*.5), f(w*.34), f(h*.5), f(flap_y), f(h*.5), col,
+               f(w*.34), f(h*.5), f(flap_y), f(w*.34), f(h*.5), f(w*.34), f(h*.5), f(flap_y), f(w*.34), f(h*.5), col,
                f(flap_y + 4)) + cash)
     return g(body, T(x, y) + " " + S(P.get("scale", t, 1.0)))
 
