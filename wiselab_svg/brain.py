@@ -34,9 +34,11 @@ CREATIVE RULES
    repeating the same prop layout. Match mood to emotion.
 4. Show emotion with poses (worry, think, surprised, smile, confident, embarrassed, sad) and change pose when
    the narration's feeling changes. Never use 'talk' (narration is voice-over).
-5. Key terms: at most 2 per scene, 1-4 words each, only genuine psychology terms or the scene's core idea.
+5. Keep the plan compact: usually 6-10 scenes for a 40-second story, 1-2 actors and no more than 3 props
+   per scene. Omit default values and unnecessary keyframes. Use only catalog prop/background names.
+6. Key terms: at most 2 per scene, 1-4 words each, only genuine psychology terms or the scene's core idea.
    Never paste whole sentences on screen. Captions are handled elsewhere.
-6. Props appear when the narration reaches them: use show:[from,to] in scene-local seconds.
+7. Props appear when the narration reaches them: use show:[from,to] in scene-local seconds.
 
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
@@ -123,7 +125,7 @@ class GroqLLM:
             "model": self.model,
             "messages": [{"role": "user", "content": system + "\n\n" + user}],
             "temperature": self.temperature,
-            "max_completion_tokens": 6144,
+            "max_completion_tokens": 3072,
             "reasoning_effort": "low",
             "include_reasoning": False,
         }
@@ -147,7 +149,7 @@ class GroqLLM:
                         delay = float(retry_after)
                     except ValueError:
                         delay = 999999.0
-                    if attempt < 2 and 0 < delay <= 45:
+                    if attempt < 2 and 0 < delay <= 90:
                         time.sleep(delay + 1.0)
                         continue
                 # Briefly retry transient service errors, never auth/validation/quota errors.
