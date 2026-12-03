@@ -3,7 +3,7 @@ from .gfx import text, tw, wrap, FONT
 from .palette import BRAND
 from .util import f, g, T, S, EASE, clamp, esc
 
-POS_Y = {"top": 0.13, "upper": 0.27, "mid": 0.46, "lower": 0.60}
+POS_Y = {"top": 0.085, "upper": 0.17, "mid": 0.46, "lower": 0.60}
 
 
 def term(spec, t, vp):
