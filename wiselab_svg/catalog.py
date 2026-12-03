@@ -107,4 +107,4 @@ def prompt_catalog():
               "TRANSITIONS: " + ", ".join(c["transitions"]),
               "ICONS: " + ", ".join(c["icons"]), "PROPS:"]
     lines += ["  %s: %s" % kv for kv in c["props"].items()]
-    return "\\n".join(lines)
+    return "\n".join(lines)
