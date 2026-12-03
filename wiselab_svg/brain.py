@@ -31,7 +31,11 @@ CREATIVE RULES
 2. One consistent host: actor id 'leo', look 'leo' in every scene where a person is needed. Add secondary
    characters (ava, sam, mia, ben, kai) only when the story needs them.
 3. Vary environments, camera and mood. Never use the same background in three consecutive scenes; avoid
-   repeating the same prop layout. Match mood to emotion.
+   repeating the same prop layout. Match mood to emotion. Do NOT use walking as a default idle animation:
+   a character walks only when the narration explicitly describes physical movement (walk, run, enter, leave,
+   approach, cross, commute, travel, or drive). For thinking, reacting, working, waiting, talking-without-speech,
+   or reflecting, use an appropriate stationary pose and meaningful hand/arm action. Never reuse the same
+   walking-in composition across unrelated scenes. Each scene must depict its specific narrated event.
 4. Show emotion with poses (worry, think, surprised, smile, confident, embarrassed, sad) and change pose when
    the narration's feeling changes. Never use 'talk' (narration is voice-over).
 5. Keep the plan compact: use about 7 scenes for a 40-second story; group related narration instead of making
@@ -39,7 +43,11 @@ CREATIVE RULES
    unnecessary keyframes. Use only catalog prop/background names.
 6. Key terms: at most 2 per scene, 1-4 words each, only genuine psychology terms or the scene's core idea.
    Never paste whole sentences on screen. Captions are handled elsewhere.
-7. Props appear when the narration reaches them: use show:[from,to] in scene-local seconds.
+7. Props appear when the narration reaches them: use show:[from,to] in scene-local seconds. If a car or bus
+   is important to the narrated event, make it a prominent foreground object (car scale 1.8-2.2, bus scale
+   1.2-1.5) and stage the character beside it, not in front of it. Never render an important vehicle as a tiny
+   distant decoration. Keep key-term text in the top safe band and never place text, bubbles, or labels over
+   a character's head or face.
 
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
@@ -317,6 +325,23 @@ def _repair_scene(sc, d, warns, top=True):
     return sc
 
 
+def _enforce_motion_semantics(scene, warns):
+    """Prevent the model from using a generic walk cycle when the narration is not about movement."""
+    movement = re.compile(r"\\b(walk(?:ed|ing)?|run(?:ning)?|enter(?:ed|ing)?|leave|left|approach(?:ed|ing)?|cross(?:ed|ing)?|commut(?:e|ed|ing)|travel(?:ed|ling)?|drive|drove|driving|ride|rode|riding|rush(?:ed|ing)?|stroll(?:ed|ing)?)\\b", re.I)
+    text = scene.get("text", "")
+    if movement.search(text):
+        return
+    changed = False
+    for actor in scene.get("actors") or []:
+        poses = actor.get("poses") or []
+        for key in poses:
+            if len(key) > 1 and isinstance(key[1], str) and key[1].split(":")[0] == "walk":
+                key[1] = "think" if re.search(r"\\b(think|thought|wonder|consider|realiz|believ|mind)\\b", text, re.I) else "stand"
+                changed = True
+    if changed:
+        warns.append("%s: removed generic walking; narration does not describe movement" % scene.get("id", "?"))
+
+
 def repair_plan(plan, segs, fmt="16:9", fps=30, tol=0.75):
     """Make an LLM plan safe: snap to narration boundaries, close gaps, clamp, drop unknowns. -> (plan, warnings)."""
     warns = []
@@ -341,6 +366,7 @@ def repair_plan(plan, segs, fmt="16:9", fps=30, tol=0.75):
         s.setdefault("id", "s%d" % (i + 1))
         s["id"] = "s%d" % (i + 1) if not re.match(r"^[A-Za-z0-9_\-]+$", str(s["id"])) else s["id"]
         _repair_scene(s, s["end"] - s["start"], warns)
+        _enforce_motion_semantics(s, warns)
     bgs = [s["background"] for s in out if not s.get("split")]
     for i in range(2, len(bgs)):
         if bgs[i] == bgs[i - 1] == bgs[i - 2]:
