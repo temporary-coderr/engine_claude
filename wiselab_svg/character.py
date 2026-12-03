@@ -262,14 +262,44 @@ def _head(L, p, t, seed):
         blush + eyes + brows + nose + mouth + _hair_front(L) + sweat)
 
 
-def draw_character(look, pose, t, x=0, y=0, flip=1, scale=1.0, seed=0, alpha=1.0, shadow=True, hold=None):
+
+def _head_side(L, p, t, seed):
+    """Right-facing profile with a single eye and projecting nose."""
+    h = L["hair"]
+    eye = ('<ellipse cx="13" cy="-5" rx="5.5" ry="7" fill="#fff"/><circle cx="15" cy="%s" r="3.2" fill="#1d1a22"/>' % f(-5 + p["py"] * 2))
+    mouth = '<path d="M8 26 Q18 31 27 25" fill="none" stroke="#5a2a2a" stroke-width="3.5" stroke-linecap="round"/>'
+    if p["open"] > .08:
+        mouth += '<ellipse cx="19" cy="27" rx="6" ry="%s" fill="#4a1c1c"/>' % f(3 + p["open"] * 7)
+    hair = "" if L["hair_style"] == "bald" else '<path d="M-39 8 Q-52 -48 -7 -54 Q37 -61 43 -14 Q25 -34 8 -34 Q-16 -36 -39 8Z" fill="%s"/>' % h
+    if L["hair_style"] == "curly":
+        hair += "".join('<circle cx="%s" cy="%s" r="13" fill="%s"/>' % (f(x), f(y), h) for x, y in [(-30,-28),(-14,-48),(8,-51),(29,-36)])
+    return ('<ellipse cx="-39" cy="6" rx="8" ry="10" fill="%s"/>' % shade(L["skin"],-.18) +
+            '<ellipse cx="0" cy="0" rx="39" ry="45" fill="%s"/>' % L["skin"] +
+            '<path d="M25 -1 Q45 7 29 17 Q24 19 23 12" fill="%s"/>' % shade(L["skin"],-.15) +
+            eye + '<path d="M29 2 Q47 9 33 14" fill="none" stroke="%s" stroke-width="3"/>' % shade(L["skin"],-.28) +
+            mouth + hair)
+
+
+def _head_back(L):
+    """Rear-facing head with hair silhouette and no visible face."""
+    h = L["hair"]
+    hair = "" if L["hair_style"] == "bald" else '<path d="M-42 20 Q-55 -49 -10 -55 Q42 -58 44 18 L35 39 Q0 53 -35 39Z" fill="%s"/>' % h
+    if L["hair_style"] == "long":
+        hair += '<path d="M-42 0 Q-50 42 -30 65 L30 65 Q50 42 42 0Z" fill="%s"/>' % h
+    if L["hair_style"] == "bun":
+        hair += '<circle cx="0" cy="-48" r="18" fill="%s"/>' % h
+    return ('<ellipse cx="-41" cy="8" rx="8" ry="11" fill="%s"/>' % shade(L["skin"],-.18) +
+            '<ellipse cx="41" cy="8" rx="8" ry="11" fill="%s"/>' % shade(L["skin"],-.18) +
+            '<ellipse cx="0" cy="0" rx="41" ry="45" fill="%s"/>' % L["skin"] + hair)
+
+def draw_character(look, pose, t, x=0, y=0, flip=1, scale=1.0, seed=0, alpha=1.0, shadow=True, hold=None, view='front')
     """Render one character. `look` is a LOOKS key or a dict; `pose` a merged param dict."""
     L = dict(LOOKS[look]) if isinstance(look, str) else dict(look)
     p = pose
     hip_y = -foot_drop(p) + p["bob"]
     breath = 0.012 * math.sin(t * 2.1 + seed)
     sway = 0.8 * math.sin(t * 0.8 + seed)
-    head = g(_head(L, p, t, seed), T(0, -130) + " " + R(p["head_tilt"] + sway) + " " + T(0, -62) + " " + S(1.12))
+    head_fn = _head_side if view == "side" else _head_back if view == "back" else _head\n    head = g(head_fn(L, p, t, seed) if view != "back" else _head_back(L), T(0, -130) + " " + R(p["head_tilt"] + sway) + " " + T(0, -62) + " " + S(1.12))
     neck = '<rect x="-11" y="-146" width="22" height="26" rx="8" fill="%s"/>' % shade(L["skin"], -0.18)
     held = ""
     if hold:
