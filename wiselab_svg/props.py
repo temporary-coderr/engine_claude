@@ -423,12 +423,85 @@ def particles(ctx, t, P, age, rem):
     return g(out, T(x, y))
 
 
+def wallet(ctx, t, P, age, rem):
+    """Story prop: leather wallet, with optional visible cash/card. P: x,y,w,h,color,opened,cash."""
+    x, y = _xy(P, t)
+    w, h = P.get("w", t, 190), P.get("h", t, 125)
+    col = P.raw("color", "#6B4632")
+    opened = clamp(P.raw("opened", 0.0))
+    flap_y = -h * (0.42 + 0.28 * opened)
+    cash = ""
+    if P.raw("cash", False):
+        cash = ('<rect x="-52" y="-100" width="104" height="35" rx="4" fill="#7BDFB5" stroke="#285943" stroke-width="3"/>'
+                '<path d="M-35 -83 H35" stroke="#285943" stroke-width="3"/>')
+    body = ('<rect x="%s" y="%s" width="%s" height="%s" rx="18" fill="%s" stroke="#2B1D16" stroke-width="7"/>'
+            '<path d="M%s %s Q0 %s %s %s" fill="none" stroke="#C99A6B" stroke-width="5" stroke-dasharray="8 8"/>'
+            '<path d="M-%s -%s Q0 %s %s -%s L%s -%s Q0 %s -%s -%s Z" fill="%s" stroke="#2B1D16" stroke-width="6"/>'
+            '<circle cx="0" cy="%s" r="10" fill="#E9C46A" stroke="#2B1D16" stroke-width="3"/>'
+            % (f(-w/2), f(-h/2), f(w), f(h), col, f(-w/2+16), f(-h/2+18), f(-h/2+36), f(w/2-16), f(-h/2+18),
+               f(w*.34), f(h*.5), f(flap_y), f(w*.34), f(h*.5), f(w*.34), f(h*.5), f(flap_y), f(h*.5), col,
+               f(flap_y + 4)) + cash)
+    return g(body, T(x, y) + " " + S(P.get("scale", t, 1.0)))
+
+
+def photo(ctx, t, P, age, rem):
+    """Story prop: framed photograph of people. P: x,y,w,h,color,people."""
+    x, y = _xy(P, t)
+    w, h = P.get("w", t, 180), P.get("h", t, 145)
+    frame = P.raw("color", "#8A6A52")
+    people = max(1, min(3, int(P.raw("people", 2))))
+    art = '<rect x="%s" y="%s" width="%s" height="%s" rx="5" fill="#DCEBF7"/>' % (f(-w/2+12), f(-h/2+12), f(w-24), f(h-24))
+    for i in range(people):
+        px = (i - (people - 1)/2) * min(48, w/(people+1))
+        art += '<circle cx="%s" cy="%s" r="16" fill="#D9A27A"/><path d="M%s %s Q%s %s %s %s Z" fill="%s"/>' % (
+            f(px), f(-h*.12), f(px-24), f(h*.34), f(px), f(-h*.02), f(px+24), f(h*.34),
+            ("#6C5CE7", "#16A3A0", "#FF6B6B")[i % 3])
+    frame_svg = ('<rect x="%s" y="%s" width="%s" height="%s" rx="10" fill="%s" stroke="#2B3A55" stroke-width="7"/>'
+                 % (f(-w/2), f(-h/2), f(w), f(h), frame))
+    return g(frame_svg + art, T(x, y) + " " + S(P.get("scale", t, 1.0)))
+
+
+def rain(ctx, t, P, age, rem):
+    """Animated rain overlay. P: x,y,w,h,count,color,speed,seed."""
+    x, y = _xy(P, t)
+    w, h = P.raw("w", 1900), P.raw("h", 1100)
+    n = max(1, min(220, int(P.raw("count", 85))))
+    speed = P.raw("speed", 520)
+    col = P.raw("color", "#BFE6FF")
+    r = rng("rain", P.raw("seed", 7))
+    out = ""
+    for i in range(n):
+        bx, by = (r.random() - .5) * w, ((r.random() * h + t * speed) % h) - h/2
+        ln = 18 + r.random() * 26
+        out += '<path d="M%s %s l-10 %s" stroke="%s" stroke-width="3" stroke-linecap="round" opacity=".58"/>' % (
+            f(bx), f(by), f(ln), col)
+    return g(out, T(x, y))
+
+
+def bus_stop(ctx, t, P, age, rem):
+    """Story prop: roadside bus-stop sign and shelter. P: x,y,w,h,color."""
+    x, y = _xy(P, t)
+    w, h = P.get("w", t, 250), P.get("h", t, 300)
+    col = P.raw("color", "#16A3A0")
+    sign = ('<rect x="-42" y="%s" width="84" height="62" rx="8" fill="%s" stroke="#14213D" stroke-width="5"/>'
+            '<rect x="-5" y="%s" width="10" height="%s" fill="#65758B"/>'
+            '<path d="M-%s 0 H%s" stroke="#65758B" stroke-width="8"/>'
+            % (f(-h), col, f(-h+62), f(h), f(w*.55), f(w*.55)))
+    shelter = ('<path d="M-%s -40 V0 M%s -40 V0 M-%s -40 H%s" stroke="#65758B" stroke-width="9" fill="none"/>'
+               '<path d="M-%s -40 L%s -92 H%s L%s -40 Z" fill="#BFE6FF" fill-opacity=".55" stroke="#65758B" stroke-width="7"/>'
+               % (f(w*.55), f(w*.55), f(w*.55), f(w*.55), f(w*.55), f(-w*.55), f(w*.55), f(w*.55)))
+    seat = '<rect x="-85" y="-92" width="170" height="12" rx="5" fill="#8A6A52"/><path d="M-70 -80 V0 M70 -80 V0" stroke="#65758B" stroke-width="8"/>'
+    return g(sign + shelter + seat, T(x, y))
+
+
 # name -> (fn, defaults)
 PROPS = {
     "chair": (chair, dict(z=30)), "workstation": (workstation, dict(z=30)), "cafe_table": (cafe_table, dict(z=45)),
     "plant": (plant, dict(z=30)), "lamp": (lamp, dict(z=30)), "tree": (tree, dict(z=20)), "bench": (bench, dict(z=30)),
     "bookshelf": (bookshelf, dict(z=20)), "clock": (clock, dict(z=20)), "board": (board, dict(z=20)),
     "bus": (bus, dict(z=25)), "car": (car, dict(z=25)),
+    "wallet": (wallet, dict(z=65, pop=True)), "photo": (photo, dict(z=65, pop=True)),
+    "rain": (rain, dict(z=82)), "bus_stop": (bus_stop, dict(z=28)),
     "spotlight": (spotlight, dict(z=45)),
     "spotlight_dim": (lambda c, t, P, a, r: spotlight(c, t, P, a, r, "dim"), dict(z=90)),
     "eyes_watching": (eyes_watching, dict(z=60)), "watchers": (watchers, dict(z=35)),
