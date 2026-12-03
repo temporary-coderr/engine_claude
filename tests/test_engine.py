@@ -285,7 +285,7 @@ class BrainTests(unittest.TestCase):
     def test_car_is_rendered_at_prominent_default_scale(self):
         pr = one_scene("street", props=[{"type": "car", "x": 260, "y": 850}])
         svg = pr.svg_at(1.0)
-        self.assertIn("scale(1.8)", svg)
+        self.assertIn("scale(1.8 1.8)", svg)
 
     def test_key_term_overlay_uses_upper_safe_band(self):
         pr = one_scene("social", actors=[{"id": "leo", "x": 0, "poses": [[0, "stand"]]}],
