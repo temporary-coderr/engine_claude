@@ -241,6 +241,19 @@ class BrainTests(unittest.TestCase):
             for k, v in old.items():
                 if v: os.environ[k] = v
 
+    def test_malformed_model_colors_use_renderer_defaults(self):
+        bad = {"scenes": [{"start": 0, "background": "office", "mood": "day",
+                           "actors": [{"id": "leo", "x": 0, "poses": [[0, "stand"]]}],
+                           "props": [{"type": "chair", "x": 0, "y": 720, "color": ""},
+                                     {"type": "door", "x": 160, "y": 720, "glow": ""}],
+                           "terms": [{"text": "A key idea", "at": 1, "until": 3, "color": ""}]}]}
+        plan, rep = w.Brain(lambda s, u: json.dumps(bad)).plan(SEGS)
+        self.assertEqual(rep["source"], "llm")
+        self.assertEqual(w.check_plan(plan), [])
+        self.assertNotIn('"color": ""', json.dumps(plan))
+        self.assertNotIn('"glow": ""', json.dumps(plan))
+        self.assertTrue(any("invalid color" in warning for warning in rep["warnings"]))
+
     def test_catalog_lists_everything(self):
         c = capabilities()
         self.assertEqual(set(c["props"]), set(PROPS)); self.assertEqual(set(c["backgrounds"]), set(BACKGROUNDS))
