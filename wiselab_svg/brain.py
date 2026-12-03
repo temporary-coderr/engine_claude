@@ -209,8 +209,27 @@ def _keys_ok(v):
     return isinstance(v, list) and v and all(isinstance(k, list) and len(k) >= 2 and isinstance(k[0], (int, float)) for k in v)
 
 
+COLOR_KEYS = {"color", "tint", "glow", "leaf", "leaf2", "icon_color", "accent"}
+
+
+def _clean_colors(value, warns, sid):
+    """Drop malformed model-supplied colors so renderer defaults are used safely."""
+    if isinstance(value, dict):
+        for key, item in list(value.items()):
+            if key.lower() in COLOR_KEYS and isinstance(item, str):
+                if not re.fullmatch(r"#[0-9a-fA-F]{6}", item.strip()):
+                    warns.append("%s: invalid %s color %r -> renderer default" % (sid, key, item))
+                    value.pop(key, None)
+                continue
+            _clean_colors(item, warns, sid)
+    elif isinstance(value, list):
+        for item in value:
+            _clean_colors(item, warns, sid)
+
+
 def _repair_scene(sc, d, warns, top=True):
     sid = sc.get("id", "?")
+    _clean_colors(sc, warns, sid)
     if sc.get("background") not in BACKGROUNDS and not sc.get("split"):
         warns.append("%s: unknown background %r -> abstract" % (sid, sc.get("background")))
         sc["background"] = "abstract"
