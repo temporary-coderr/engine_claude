@@ -6,7 +6,7 @@ from wiselab_svg import brain as brainmod
 from wiselab_svg.backgrounds import BACKGROUNDS
 from wiselab_svg.catalog import PROP_DOCS, PROP_EXAMPLES, capabilities
 from wiselab_svg.character import POSES, pose_dict, foot_drop
-from wiselab_svg.palette import MOODS
+from wiselab_svg.palette import LOOKS, MOODS
 from wiselab_svg.props import PROPS
 from wiselab_svg.util import Track, f
 
