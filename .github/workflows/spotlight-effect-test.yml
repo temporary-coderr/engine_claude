@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_last_seat_on_the_bus_40s.txt' }}
+      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_photograph_on_the_bench_40s.txt' }}
       DURATION: ${{ github.event.inputs.duration || '40' }}
       HINT_PATH: ""
       VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
