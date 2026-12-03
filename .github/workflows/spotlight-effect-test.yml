@@ -37,13 +37,18 @@ on:
 permissions:
   contents: read
 
+# Prevent multiple manual/push renders from consuming the same Groq organization quota.
+concurrency:
+  group: wise-lab-video-render
+  cancel-in-progress: true
+
 jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_man_who_had_only_one_chair.txt' }}
-      DURATION: ${{ github.event.inputs.duration || '210' }}
+      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_man_who_returned_the_wallet_40s.txt' }}
+      DURATION: ${{ github.event.inputs.duration || '40' }}
       HINT_PATH: test_inputs/wallet_story_director_notes.txt
       VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
       AUDIO_PATH: ${{ github.event.inputs.audio_path || '' }}
