@@ -26,7 +26,7 @@ def get_brain(kind="gemini", model=None, api_key=None):
         return Brain(llm=None)
     try:
         if kind == "groq":
-            return Brain(llm=GroqLLM(api_key=api_key, model=model), max_tries=2)
+            return Brain(llm=GroqLLM(api_key=api_key, model=model), max_tries=1)
         if kind == "gemini":
             return Brain(llm=GeminiLLM(api_key=api_key, model=model))
         raise ValueError("unknown brain provider: %s" % kind)
