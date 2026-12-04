@@ -68,7 +68,7 @@ TECHNICAL RULES
 - World coordinates: x centred on 0 (keep people within -380..380 so 9:16 also works), y: floor=720, top=0.
   A standing person is ~390 tall (head near y=330). Bubbles/terms go above heads (y 120-300).
 - Any numeric prop param may be constant or keyframes [[t,value],[t,value]].
-- Actors: {"id","look","x","y":720,"flip":1|-1,"poses":[[t,"pose",blend_seconds?],...],"hold"?}. x may be keyframes
+- Actors: {"id","look","x","y":720,"flip":1|-1,"view":"front|three_quarter|side|back","poses":[[t,"pose",blend_seconds?],...],"hold"?}. Use view="side" for walking profiles, sitting/reading in profile, looking at a phone from the side, and entering/leaving; use "three_quarter" for angled conversation/reaction and "back" for looking away. Do not reuse front view for every scene. Keep the same look and view consistent within a continuous action. x may be keyframes
   (e.g. walking in: [[0,-500],[3,-100]] with pose 'walk' until arrival then 'stand'). flip=-1 faces left.
 - Scene: {"id","start","end","text","background","mood","actors":[],"props":[{"type",...params,"show"?,"z"?}],
   "terms":[{"text","at","until","pos":"top|upper|mid","color"?,"sub"?}],"camera":{"preset"},"transition":{"type","duration"}}

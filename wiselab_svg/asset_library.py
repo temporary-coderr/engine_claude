@@ -30,7 +30,28 @@ def render_asset(ctx,t,P,age,rem):
     meta=ASSET_CATALOG.get(name,ASSET_CATALOG["idea_bulb"])
     c=P.raw("color",meta["color"]); ink="#26364A"
     family=meta["category"]
-    if family=="technology":
+    if name=="smartphone":
+        # Purpose-built handset: recognizable bezel, speaker, camera, screen UI and side buttons.
+        art=('<rect x="-73" y="-174" width="146" height="174" rx="24" fill="#17202D" stroke="#0B1018" stroke-width="8"/>'
+             '<rect x="-61" y="-151" width="122" height="126" rx="12" fill="#F4F8FC"/>'
+             '<rect x="-61" y="-151" width="122" height="25" rx="10" fill="%s"/>'
+             '<rect x="-18" y="-164" width="36" height="4" rx="2" fill="#8995A5"/>'
+             '<circle cx="27" cy="-162" r="3" fill="#6F8197"/>'
+             '<circle cx="-48" cy="-138" r="5" fill="#fff"/>'
+             '<rect x="-38" y="-143" width="70" height="5" rx="2" fill="#334155"/>'
+             '<rect x="-48" y="-119" width="96" height="30" rx="7" fill="#D9EAF7"/>'
+             '<circle cx="-35" cy="-104" r="7" fill="%s"/>'
+             '<rect x="-22" y="-111" width="62" height="5" rx="2" fill="#64748B"/>'
+             '<rect x="-22" y="-101" width="46" height="4" rx="2" fill="#A0AEC0"/>'
+             '<rect x="-48" y="-80" width="96" height="30" rx="7" fill="#FCE7EF"/>'
+             '<circle cx="-35" cy="-65" r="7" fill="#E76F51"/>'
+             '<rect x="-22" y="-72" width="62" height="5" rx="2" fill="#64748B"/>'
+             '<rect x="-22" y="-62" width="46" height="4" rx="2" fill="#A0AEC0"/>'
+             '<circle cy="-12" r="5" fill="#718096"/>'
+             '<rect x="72" y="-124" width="5" height="28" rx="2" fill="#64748B"/>'
+             '<rect x="72" y="-86" width="5" height="18" rx="2" fill="#64748B"/>'
+             '<path d="M-62 -10 L-50 0 H50 L62 -10" fill="none" stroke="#475569" stroke-width="3"/>')%(c,c)
+    elif family=="technology":
         art='<rect x="-76" y="-166" width="152" height="166" rx="22" fill="%s" stroke="%s" stroke-width="9"/><rect x="-62" y="-148" width="124" height="122" rx="12" fill="#BFE6FF"/><path d="M-50 -112 Q-8 -145 42 -108 T52 -56" fill="none" stroke="%s" stroke-width="9"/><circle cy="-12" r="6" fill="#fff"/>'%(c,ink,c)
     elif family=="kitchen":
         art='<path d="M-94 -150 H94 V0 H-94 Z" fill="%s" stroke="%s" stroke-width="8"/><rect x="-72" y="-132" width="144" height="70" rx="10" fill="#D9EEFA" stroke="%s" stroke-width="5"/><path d="M-70 -42 H70" stroke="#fff" stroke-width="7"/><circle cx="-44" cy="-18" r="9" fill="%s"/><circle cy="-18" r="9" fill="%s"/><circle cx="44" cy="-18" r="9" fill="%s"/>'%(c,ink,ink,c,c,c)
