@@ -1,6 +1,7 @@
 """Environments. Each fn(ctx, t, m) returns [(depth, svg), ...] in world coordinates
 (x centred on 0, floor at y=720, 1000 units tall). depth: 0 fixed sky .. 1 world .. >1 foreground."""
 import math
+import hashlib
 
 from .gfx import lin, rad, text
 from .palette import BRAND
@@ -260,3 +261,70 @@ def corridor(ctx, t, m):
 
 BACKGROUNDS = {"bedroom": bedroom, "office": office, "kitchen": kitchen, "classroom": classroom, "cafe": cafe, "park": park,
                "street": street, "social": social, "abstract": abstract, "corridor": corridor}
+
+# Story-aware environment combinations. The base location remains readable, while
+# each scene receives a stable palette + architectural detail kit derived from its
+# narration. This avoids identical-looking rooms across different videos without
+# making the same scene flicker between frames.
+_VARIANT_PALETTES = (
+    ("#E7B98A", "#6F8FA8", "#E8DCC8"),
+    ("#9AB7B0", "#536B7A", "#D5D0C4"),
+    ("#C5A5C8", "#5D5478", "#E4C9B5"),
+    ("#D6B56D", "#526B55", "#D7C3A3"),
+    ("#A9B9D0", "#394A68", "#C8D2DF"),
+    ("#D99A83", "#754E4A", "#E7C9B4"),
+)
+
+
+def _story_seed(name, key):
+    raw = (str(name) + "|" + str(key)).encode("utf-8", "replace")
+    return int.from_bytes(hashlib.blake2b(raw, digest_size=8).digest(), "big")
+
+
+def _environment_details(name, variant, m):
+    """Small background-only detail kits; kept behind actors and story props."""
+    warm, deep, pale = _VARIANT_PALETTES[variant % len(_VARIANT_PALETTES)]
+    out = ""
+    if name in ("bedroom", "office", "classroom", "cafe", "kitchen"):
+        # Different wall treatment and a small, location-neutral detail cluster.
+        if variant % 3 == 0:
+            out += r_(-1040, 190, 170, 220, pale, 8, op=.72, extra=' stroke="%s" stroke-width="10"' % deep)
+            out += r_(-1015, 215, 120, 170, warm, 4, op=.78)
+            out += p_("M-1000 350 L-950 255 L-900 350 Z", deep, .72)
+        elif variant % 3 == 1:
+            out += r_(900, 170, 240, 18, deep, 5, op=.72)
+            out += "".join(r_(920 + i * 62, 90 + (i % 2) * 12, 42, 78, c, 4, op=.82)
+                           for i, c in enumerate((warm, pale, BRAND["teal"])))
+        else:
+            out += "".join(r_(x, 80, 12, 470, deep, 5, op=.12) for x in (-1160, -760, 760, 1160))
+            out += r_(900, 205, 190, 125, warm, 8, op=.22)
+    elif name in ("park", "street"):
+        if variant % 3 == 0:
+            out += e_(-1120, 570, 220, 42, warm, .18) + e_(1120, 590, 260, 50, deep, .18)
+        elif variant % 3 == 1:
+            out += "".join(c_(x, 190 + (i % 2) * 85, 34 + i * 5, pale, .18)
+                           for i, x in enumerate((-1050, -520, 480, 1030)))
+        else:
+            out += p_("M-1500 620 Q-1000 480 -500 620 T500 600 T1500 620 L1500 720 L-1500 720 Z", deep, .12)
+    elif name == "social":
+        out += "".join(c_(x, 260 + (i % 2) * 90, 18 + (variant % 4) * 4, warm, .18)
+                       for i, x in enumerate((-1050, -700, 700, 1050)))
+    return out
+
+
+def render_background(ctx, t, mood_data, name, variation_key=""):
+    """Render a location with story-specific palette and decor combinations."""
+    seed = _story_seed(name, variation_key)
+    variant = seed % len(_VARIANT_PALETTES)
+    warm, deep, pale = _VARIANT_PALETTES[variant]
+    m = dict(mood_data)
+    # Blend rather than replace the story mood, preserving day/night/emotional tone.
+    m["wall"] = mix_color(m["wall"], pale, .16)
+    m["wall2"] = mix_color(m["wall2"], deep, .10)
+    m["floor"] = mix_color(m["floor"], warm, .10)
+    m["floor2"] = mix_color(m["floor2"], deep, .08)
+    m["sky_bot"] = mix_color(m["sky_bot"], pale, .08)
+    layers = list(BACKGROUNDS[name](ctx, t, m))
+    layers.append((0.94, _environment_details(name, variant, m)))
+    return layers
+
