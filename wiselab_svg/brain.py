@@ -93,6 +93,15 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    Use at most one custom_svg object per scene. Choose library assets first; custom SVG is only for specific
    story-critical visuals the library cannot represent, not ordinary decoration.
 
+ILLUSTRATED EXPLAINER GRAPHICS (IMPORTANT FOR WISE-LAB)
+- Do not make every scene a character standing in a background. Across a typical 2-5 minute story, include 2-4 purposeful visual-explainer moments when the narration contains a process, contrast, repeated behaviour, consequence, decision, or measurable change. Use fewer for a short story; never force graphics into a purely emotional beat.
+- Prefer a bold, readable vector diagram integrated into the scene: cause -> effect flow, habit/feedback loop, before-vs-after comparison, decision tree, 3-step framework, timeline, progress path, or a simple bar/line chart.
+- Build these as one custom_svg prop in the relevant scene when no suitable registered asset exists. Use simple flat 2D comic/editorial design, large icons, clear arrows, generous spacing, and only a few short labels. Keep all text large enough to read at 1920x1080 and avoid the character/caption safe zones. The graphic should occupy a deliberate side panel or full-frame explainer composition, not float randomly over the actor.
+- Example visual for burnout: "always available" -> "no recovery" -> "fatigue"; then a separate 3-step recovery path: "stop time" -> "real break" -> "protected day". Use icons such as laptop, clock, battery, calendar and brain. For a habit story, show a circular trigger -> action -> reward loop. For a decision story, show a clear branching path.
+- Charts must only use numerical values explicitly stated in the narration or supplied visual instructions. Never invent statistics, percentages, dates, or data points. If the story gives no numbers, use a qualitative diagram or timeline with honest labels instead of a fake quantitative chart.
+- Vary the visual grammar: do not repeat the same infographic layout in adjacent scenes. Alternate between cinematic character scenes, close-up object scenes, and diagram/explainer scenes. The diagram must explain the exact narration being spoken at that moment.
+- Keep one custom_svg per scene maximum, under 6000 characters and 80 SVG elements as specified below. Never put dense paragraphs inside diagrams.
+
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
 - Scenes must follow the SEGMENT TIMINGS exactly: start/end are absolute seconds and must sit on segment
