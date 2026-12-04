@@ -100,6 +100,52 @@ jobs:
       - name: Run engine tests
         run: python -m unittest discover -s tests -v
 
+      # Restore the WISE-LAB narrator. A supplied audio file takes precedence;
+      # otherwise synthesize the exact script with the established US voice.
+      - name: Generate narration voice
+        if: env.AUDIO_PATH == ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check edge-tts
+          python - <<'PY'
+          import json, os
+          path = os.environ["SCRIPT_PATH"]
+          with open(path, encoding="utf-8") as f:
+              raw = f.read()
+          if path.lower().endswith(".json"):
+              data = json.loads(raw)
+              segments = data.get("segments", []) if isinstance(data, dict) else data
+              text = " ".join(str(s.get("text", "")).strip() for s in segments if s.get("text"))
+          else:
+              text = raw.strip()
+          if not text:
+              raise SystemExit("Narration script is empty; refusing to render a silent video.")
+          with open("narration_for_tts.txt", "w", encoding="utf-8") as f:
+              f.write(text)
+          PY
+          generated=0
+          for attempt in 1 2 3; do
+            echo "Edge TTS attempt $attempt/3"
+            if edge-tts --voice en-US-AndrewNeural --rate=+5% --file narration_for_tts.txt --write-media wise-lab-narration.mp3; then
+              if [[ -s wise-lab-narration.mp3 ]]; then generated=1; break; fi
+            fi
+            rm -f wise-lab-narration.mp3
+            sleep $((attempt * 3))
+          done
+          if [[ "$generated" -ne 1 ]]; then
+            echo "::error::Narration generation failed after 3 attempts; refusing to publish a silent video."
+            exit 1
+          fi
+          voice_duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 wise-lab-narration.mp3)"
+          echo "Generated US narration: ${voice_duration}s"
+          # Plain-text scripts have estimated timings, so use the real spoken
+          # duration to prevent the video from cutting off the narration.
+          if [[ "$SCRIPT_PATH" != *.json ]]; then
+            echo "DURATION=${voice_duration}" >> "$GITHUB_ENV"
+          fi
+          echo "AUDIO_PATH=wise-lab-narration.mp3" >> "$GITHUB_ENV"
+
       - name: Render MP4
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -126,5 +172,6 @@ jobs:
           path: |
             wise-lab-video.mp4
             wise-lab-scene-plan.json
+            wise-lab-narration.mp3
           if-no-files-found: error
           retention-days: 14
