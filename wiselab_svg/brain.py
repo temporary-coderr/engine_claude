@@ -52,7 +52,7 @@ CREATIVE RULES
    do not overlap their silhouettes. For infographic rows, keep each card/icon in its own clear column and
    place large foreground objects (especially phones) beside or below the row, never on top of its cards or labels.
    Leave a visible gap between adjacent infographic elements; if space is limited, reduce scale or use fewer items.
-   LAYOUT IS NON-NEGOTIABLE: reserve the top 18% of the frame for key-term pills; do not put stickers,
+   LAYOUT IS NON-NEGOTIABLE: reserve the top 18%% of the frame for key-term pills; do not put stickers,
    asset illustrations, bubbles or icon badges in that band. Keep them below y=360. Treat each actor as a
    protected silhouette at least 300 world-units wide (including arms); keep every separate sticker/asset
    at least 50 world-units beyond that silhouette. For a single actor near x=-80, a right-side sticker
