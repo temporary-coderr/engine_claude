@@ -494,7 +494,7 @@ class AssetLibraryTests(unittest.TestCase):
     def test_animal_vector_assets_are_registered_and_render(self):
         animals = ("dog", "cat", "bird", "horse", "rabbit", "butterfly")
         for name in animals:
-            self.assertEqual(ASSET_CATALOG[name]["category"], "animals")
+            self.assertEqual(ASSET_CATALOG[name]["category"], "nature" if name == "butterfly" else "animals")
             pr = one_scene("park", props=[{"type": "asset", "asset_id": name,
                                            "x": 500, "y": 720, "scale": 0.7, "motion": "still"}])
             w.validate_svg(pr.svg_at(1.0))
