@@ -5,7 +5,7 @@ import math
 from dataclasses import dataclass
 
 from . import overlay
-from .backgrounds import BACKGROUNDS
+from .backgrounds import BACKGROUNDS, render_background
 from .character import draw_character, pose_dict, blend
 from .gfx import rad
 from .palette import LOOKS, mood as get_mood
@@ -214,7 +214,7 @@ class Scene:
         m = get_mood(self.mood)
         s = vp.spread
         cam = self.camera(t, vp)
-        layers = sorted(BACKGROUNDS[self.bg](ctx, t, m), key=lambda l: l[0])
+        layers = sorted(render_background(ctx, t, m, self.bg, self.id + "|" + self.d.get("text", "")), key=lambda l: l[0])
         out = "".join(g(svg, self._layer_tf(d, cam, vp)) for d, svg in layers if d < 1.0)
         ents = []
         for i, p in enumerate(self.props):
