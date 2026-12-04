@@ -32,7 +32,7 @@ on:
         default: ""
         type: string
   push:
-    branches: [main]
+    branches: [main, feature/ryan-boundaries-story]
     paths:
       - "examples/**"
       - "test_inputs/**"
@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_boy_who_stopped_chasing.txt' }}
+      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_man_who_learned_to_say_no.txt' }}
       DURATION: ${{ github.event.inputs.duration || '' }}
       HINT_PATH: ${{ github.event.inputs.hint_path || 'test_inputs/ryan_visual_instructions.txt' }}
       VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
