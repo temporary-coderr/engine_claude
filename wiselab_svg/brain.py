@@ -610,17 +610,17 @@ def _enforce_story_actions(plan):
         if re.search(r"\b(doctor|physician|medical appointment)\b", low):
             # Canonicalize the consultation as exactly two seated people. This also
             # corrects ERNIE actors that were already present but stacked or off-frame.
-            sara = next((a for a in actors if a.get("id") == "sara" or a.get("look") == "ava"), None)
+            protagonist = next((a for a in actors if a.get("id") not in ("doctor",) and a.get("look") != "doctor"), None)
             doctor = next((a for a in actors if a.get("id") == "doctor" or a.get("look") == "doctor"), None)
-            if sara is None:
-                sara = {"id": "sara", "look": "ava"}
+            if protagonist is None:
+                protagonist = {"id": "protagonist", "look": "ryan"}
             if doctor is None:
                 doctor = {"id": "doctor", "look": "doctor"}
-            sara.update({"id": "sara", "look": "ava", "x": -235, "y": 720, "scale": 0.88,
-                         "poses": [[0, "sit+think"], [0.8, "worry", 0.4]]})
+            protagonist.update({"x": -235, "y": 720, "scale": 0.88,
+                                "poses": [[0, "sit+think"], [0.8, "worry", 0.4]]})
             doctor.update({"id": "doctor", "look": "doctor", "x": 235, "y": 720, "scale": 0.88,
                            "poses": [[0, "sit+think"], [0.8, "think", 0.4]]})
-            actors[:] = [sara, doctor]
+            actors[:] = [protagonist, doctor]
             chairs = [p for p in props if p.get("type") == "chair"]
             for x, chair_prop in zip((-235, 235), chairs):
                 chair_prop.update({"x": x, "y": 720, "z": 28})
@@ -782,7 +782,9 @@ def _user_prompt(segs, fmt, hint, errors, prev):
               "A city/state name alone does NOT justify a road, taxi, bus or car. Add vehicles only when the narration names a vehicle or a driving/traffic event.",
               "Before finalizing, compare every scene with the whole video: do not reuse the same background + camera + actor pose/view + prop layout. Reuse a location only when the story stays there, and then change the action or shot composition."]
     if hint:
-        lines += ["", "SCENE PLAN HINT FROM THE WRITER (follow where sensible):", hint]
+        lines += ["", "AUTHORITATIVE CHARACTER AND VISUAL CONTINUITY RULES (must follow unless impossible):",
+                  "The following writer instructions define the cast, locations, visual style and exclusions. They are production metadata, never narration.",
+                  hint]
     if errors:
         lines += ["", "YOUR PREVIOUS PLAN FAILED. Fix these problems and return the full corrected JSON:", errors if isinstance(errors, str) else "\n".join(errors)]
         if prev:

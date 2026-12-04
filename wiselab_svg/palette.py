@@ -46,5 +46,14 @@ LOOKS = {
                       shoe="#3B3B42", glasses=False, scale=1.0, age="elderly", facial_hair="moustache"),
     "doctor": dict(skin="#D6A77F", hair="#4A3B32", hair_style="short", shirt="#F7F9FC", pants="#334155",
                    shoe="#3B3B42", glasses=True, scale=0.98),
+    # Story-specific reusable identities. IDs remain stable across every scene.
+    "ryan": dict(skin="#D6A27F", hair="#5A3828", hair_style="short", shirt="#737B86", pants="#263445",
+                 shoe="#F4F1EA", glasses=True, scale=1.0),
+    "coworker": dict(skin="#B87956", hair="#211B19", hair_style="short", shirt="#252B35", pants="#303744",
+                     shoe="#F4F1EA", glasses=False, scale=1.0),
+    "friend": dict(skin="#E0B18B", hair="#49352B", hair_style="short", shirt="#32658A", pants="#303744",
+                   shoe="#F4F1EA", glasses=False, scale=1.0),
+    "brother": dict(skin="#C88D69", hair="#342820", hair_style="short", shirt="#39704C", pants="#303744",
+                    shoe="#F4F1EA", glasses=False, scale=1.0),
 }
 CROWD = ["ava", "sam", "mia", "ben", "kai"]

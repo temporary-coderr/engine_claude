@@ -6,12 +6,12 @@ on:
       script_path:
         description: "Path to narration .json or .txt file in the repository"
         required: true
-        default: "test_inputs/the_boy_who_stopped_chasing.txt"
+        default: "test_inputs/the_man_who_learned_to_say_no.txt"
         type: string
       duration:
-        description: "Total duration in seconds (TXT scripts only; leave blank for timed JSON)"
+        description: "Total duration in seconds (leave blank to match generated narration)"
         required: false
-        default: "190"
+        default: ""
         type: string
       format:
         description: "Video aspect ratio"
@@ -21,6 +21,11 @@ on:
         options:
           - "9:16"
           - "16:9"
+      hint_path:
+        description: "Optional visual direction file (never narrated)"
+        required: false
+        default: "test_inputs/ryan_visual_instructions.txt"
+        type: string
       audio_path:
         description: "Optional narration audio path in repository (WAV/MP3/etc.)"
         required: false
@@ -40,7 +45,7 @@ permissions:
 
 concurrency:
   group: wise-lab-video-render
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   render:
@@ -48,8 +53,8 @@ jobs:
     timeout-minutes: 30
     env:
       SCRIPT_PATH: ${{ github.event.inputs.script_path || 'test_inputs/the_boy_who_stopped_chasing.txt' }}
-      DURATION: ${{ github.event.inputs.duration || '190' }}
-      HINT_PATH: ""
+      DURATION: ${{ github.event.inputs.duration || '' }}
+      HINT_PATH: ${{ github.event.inputs.hint_path || 'test_inputs/ryan_visual_instructions.txt' }}
       VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
       AUDIO_PATH: ${{ github.event.inputs.audio_path || '' }}
     steps:
@@ -127,7 +132,7 @@ jobs:
           generated=0
           for attempt in 1 2 3; do
             echo "Edge TTS attempt $attempt/3"
-            if edge-tts --voice en-US-AndrewNeural --rate=+5% --file narration_for_tts.txt --write-media wise-lab-narration.mp3; then
+            if edge-tts --voice en-US-AndrewNeural --rate=-10% --file narration_for_tts.txt --write-media wise-lab-narration.mp3; then
               if [[ -s wise-lab-narration.mp3 ]]; then generated=1; break; fi
             fi
             rm -f wise-lab-narration.mp3

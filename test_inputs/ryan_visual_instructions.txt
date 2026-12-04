@@ -1,0 +1,30 @@
+WISE-LAB STORY VISUAL DIRECTION — NOT NARRATION
+
+IDENTITY LOCKS
+- Ryan is the only protagonist: a 30-year-old American man with short brown hair, glasses, a grey hoodie, dark jeans and white sneakers. Use the reusable look ID "ryan" in every Ryan scene. Keep his face, hair, glasses, hoodie and body proportions identical.
+- Coworker: adult man, black shirt; use look ID "coworker".
+- Friend: adult man, blue jacket; use look ID "friend".
+- Brother: adult man, green shirt; use look ID "brother".
+- Doctor: adult male medical professional, distinct from Ryan; use look ID "doctor", white coat/light shirt and professional appearance.
+- Never substitute a woman, child, elderly person or random crowd member for Ryan or any named male character. Children are never shown; brother's request is conveyed through dialogue/props only.
+- Keep character IDs stable across scenes. Do not use the default WISE-LAB host Leo as Ryan.
+
+STYLE AND PLACES
+- Flat 2D vector / cinematic comic illustration, clean readable silhouettes, warm soft light, restrained palette. No photorealism, 3D, stock images or slideshow-like still sequence.
+- Use only Ryan's Seattle bedroom, a simple office, Ryan's living room, and a doctor's office. A home kitchen is allowed only if a narrated action needs it. No cafes, coffee bars, restaurants, buses, cars, rooftops, or generic city-road opening.
+- Keep every character grounded on the floor. Never place anyone on a roof, vehicle, table, sofa or other furniture.
+- Use story-supported props: calendar, phone, wallet/bank balance, unpaid loan notes, desk/work papers, clock and simple savings jar. No invented brands or extra characters.
+
+STORYBOARD BEHAVIOUR
+- Make the opening specific to Ryan's repeated requests and overfilled calendar, not a generic boy walking down a road.
+- Match each narrated event: coworker work request in office; $200 loan request with friend; brother's weekend request; calendar overload and $87 balance; exhaustion/headache/sleepless bedroom; doctor consultation; seven-day boundary practice; final calmer, focused life.
+- Show doctor and Ryan seated opposite each other in the doctor's office. Do not replace Ryan with another character in this scene.
+- Avoid repeating the same cafe/office/walking shot. Change camera framing, angle, pose and prop composition when a location must recur. Prefer meaningful actions: checking calendar, looking at bank balance, receiving a request, pausing before answering, calmly speaking, closing laptop, resting, saving money.
+- Use varied front, side and three-quarter views. Use sitting, thinking, phone, typing, pointing, shrugging, confident and walking poses only when the action supports them. Keep character size prominent (roughly 60–70% of frame height when a single character is featured).
+- No unsupported scenes or visual metaphors that contradict the words. City/state mention alone is not a reason to show roads or vehicles.
+
+CAPTIONS AND AUDIO
+- Captions must match the narration exactly, remain bottom-centred, white with a dark outline, maximum about 8 words per line, and never cover a face.
+- Narrate only the story text file. This instruction file is production metadata and must never be read aloud.
+- Calm US male narration at a slower bedtime-friendly pace. Preserve every word and the original story order.
+- Do not add music or sound effects unless the engine already supports them without obscuring narration.
