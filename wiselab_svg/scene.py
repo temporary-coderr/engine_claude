@@ -10,6 +10,7 @@ from .character import draw_character, pose_dict, blend
 from .gfx import rad
 from .palette import LOOKS, mood as get_mood
 from .props import PROPS
+from .asset_library import sanitize_custom_svg
 from .util import f, g, T, S, EASE, Track, Params, clamp, is_keyframes, resolve, rng
 
 FORMATS = {"16:9": (1920, 1080), "9:16": (1080, 1920)}
@@ -151,7 +152,12 @@ class Scene:
         if self.end <= self.start:
             raise PlanError("scene %s has non-positive duration" % self.id)
         self.bg = d.get("background", "abstract")
-        if self.bg not in BACKGROUNDS:
+        if self.bg == "custom":
+            try:
+                self.background_svg = sanitize_custom_svg(d.get("background_svg", ""))
+            except ValueError as exc:
+                raise PlanError("invalid custom background in %s: %s" % (self.id, exc))
+        elif self.bg not in BACKGROUNDS:
             raise PlanError("unknown background %r" % self.bg)
         self.mood = d.get("mood", "day")
         self.actors = [Actor(a) for a in d.get("actors", [])]
@@ -214,7 +220,11 @@ class Scene:
         m = get_mood(self.mood)
         s = vp.spread
         cam = self.camera(t, vp)
-        layers = sorted(render_background(ctx, t, m, self.bg, self.id + "|" + self.d.get("text", "")), key=lambda l: l[0])
+        if self.bg == "custom":
+            # AI-authored environment is a scene layer behind every actor and object.
+            layers = [(0.88, self.background_svg)]
+        else:
+            layers = sorted(render_background(ctx, t, m, self.bg, self.id + "|" + self.d.get("text", "")), key=lambda l: l[0])
         out = "".join(g(svg, self._layer_tf(d, cam, vp)) for d, svg in layers if d < 1.0)
         ents = []
         for i, p in enumerate(self.props):
