@@ -47,7 +47,10 @@ CREATIVE RULES
    is important to the narrated event, make it a prominent foreground object (car scale 1.8-2.2, bus scale
    1.2-1.5) and stage the character beside it, not in front of it. Never render an important vehicle as a tiny
    distant decoration. Keep key-term text in the top safe band and never place text, bubbles, or labels over
-   a character's head or face.
+   a character's head or face. Treat every major object, card, sticker and character as occupying real space:
+   do not overlap their silhouettes. For infographic rows, keep each card/icon in its own clear column and
+   place large foreground objects (especially phones) beside or below the row, never on top of its cards or labels.
+   Leave a visible gap between adjacent infographic elements; if space is limited, reduce scale or use fewer items.
 
 8. Use the ASSET LIBRARY for richer, specific objects. Select exact asset_id values such as smartphone,
    alarm_clock, open_book, coffee_mug, refrigerator, laptop, brain_network, habit_loop, credit_card or
@@ -497,15 +500,27 @@ def _enforce_story_actions(plan):
         low = (str(sc.get("text", "")) + " " + cue_text).lower()
         actors, props = sc.setdefault("actors", []), sc.setdefault("props", [])
         if re.search(r"\b(doctor|physician|medical appointment)\b", low):
-            if not any(a.get("id") == "sara" for a in actors):
-                actors.append({"id": "sara", "look": "ava", "x": -245, "y": 720,
-                               "poses": [[0, "sit+think"], [0.8, "worry", 0.4]]})
-            if not any(a.get("id") == "doctor" for a in actors):
-                actors.append({"id": "doctor", "look": "doctor", "x": 245, "y": 720,
-                               "poses": [[0, "sit+think"], [0.8, "think", 0.4]]})
-            if not any(p.get("type") == "chair" for p in props):
-                props.extend([{"type": "chair", "x": -245, "y": 720, "z": 28},
-                              {"type": "chair", "x": 245, "y": 720, "z": 28}])
+            # Canonicalize the consultation as exactly two seated people. This also
+            # corrects ERNIE actors that were already present but stacked or off-frame.
+            sara = next((a for a in actors if a.get("id") == "sara" or a.get("look") == "ava"), None)
+            doctor = next((a for a in actors if a.get("id") == "doctor" or a.get("look") == "doctor"), None)
+            if sara is None:
+                sara = {"id": "sara", "look": "ava"}
+            if doctor is None:
+                doctor = {"id": "doctor", "look": "doctor"}
+            sara.update({"id": "sara", "look": "ava", "x": -235, "y": 720, "scale": 0.88,
+                         "poses": [[0, "sit+think"], [0.8, "worry", 0.4]]})
+            doctor.update({"id": "doctor", "look": "doctor", "x": 235, "y": 720, "scale": 0.88,
+                           "poses": [[0, "sit+think"], [0.8, "think", 0.4]]})
+            actors[:] = [sara, doctor]
+            chairs = [p for p in props if p.get("type") == "chair"]
+            for x, chair_prop in zip((-235, 235), chairs):
+                chair_prop.update({"x": x, "y": 720, "z": 28})
+            while len(chairs) < 2:
+                x = (-235, 235)[len(chairs)]
+                chair_prop = {"type": "chair", "x": x, "y": 720, "z": 28}
+                props.append(chair_prop)
+                chairs.append(chair_prop)
             sc["background"], sc["mood"] = "office", "cool"
         if re.search(r"\b(phone charges|phone charging|charges in the kitchen|charging in the kitchen)\b", low):
             sc["background"], sc["mood"] = "kitchen", "warm"

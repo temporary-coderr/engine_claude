@@ -328,8 +328,29 @@ class BrainTests(unittest.TestCase):
         self.assertIn("doctor", [a["id"] for a in doctor["actors"]])
         self.assertIn("sara", [a["id"] for a in doctor["actors"]])
         self.assertEqual(doctor["background"], "office")
+        self.assertEqual({a["id"] for a in doctor["actors"]}, {"sara", "doctor"})
+        by_id = {a["id"]: a for a in doctor["actors"]}
+        self.assertEqual((by_id["sara"]["x"], by_id["doctor"]["x"]), (-235, 235))
+        self.assertTrue(all("sit" in a["poses"][0][1] for a in doctor["actors"]))
+        self.assertEqual(len([p for p in doctor["props"] if p["type"] == "chair"]), 2)
         self.assertIn("phone_charger", [p["type"] for p in charging["props"]])
         self.assertEqual(charging["background"], "kitchen")
+
+    def test_doctor_scene_canonicalizes_overlapping_ernie_actors(self):
+        from wiselab_svg.brain import _enforce_story_actions
+        plan = {"cues":[{"start":0,"end":5,"text":"Sara speaks to her doctor."}],
+                "scenes":[{"id":"visit","start":0,"end":5,"text":"Doctor appointment",
+                           "actors":[
+                               {"id":"sara","look":"ava","x":240,"poses":[[0,"stand"]]},
+                               {"id":"doctor","look":"doctor","x":245,"poses":[[0,"stand"]]},
+                               {"id":"extra","look":"ben","x":245,"poses":[[0,"stand"]]}],
+                           "props":[{"type":"chair","x":245,"y":720}]}]}
+        _enforce_story_actions(plan)
+        scene=plan["scenes"][0]
+        self.assertEqual([a["id"] for a in scene["actors"]],["sara","doctor"])
+        self.assertEqual([a["x"] for a in scene["actors"]],[-235,235])
+        self.assertTrue(all(a["scale"] == 0.88 for a in scene["actors"]))
+        self.assertEqual([p["x"] for p in scene["props"] if p["type"]=="chair"],[-235,235])
 
     def test_catalog_lists_everything(self):
         c = capabilities()
