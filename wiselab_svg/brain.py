@@ -713,7 +713,7 @@ def _enforce_story_stickers(plan):
         (r"\b(train|commute|bus|subway|station|drive|driving|travel)\b", ["train", "city_bus", "road_sign"]),
     ]
     previous = set()
-    for sc in plan.get("scenes") or []:
+    for scene_index, sc in enumerate(plan.get("scenes") or []):
         start, end = sc.get("start", 0), sc.get("end", 0)
         cue = " ".join(str(c.get("text", "")) for c in (plan.get("cues") or [])
                        if c.get("start", 0) < end and c.get("end", 0) > start)
@@ -740,7 +740,8 @@ def _enforce_story_stickers(plan):
         actors = sc.get("actors") or []
         actor_xs = [_num(a.get("x"), 0) for a in actors if isinstance(a.get("x"), (int, float))]
         # Put the sticker cluster on the opposite side of the lead actor.
-        side = 1 if not actor_xs or sum(actor_xs) / len(actor_xs) <= 0 else -1
+        actor_center = sum(actor_xs) / len(actor_xs) if actor_xs else 0
+        side = -1 if actor_center > 90 else (1 if actor_center < -90 else (1 if scene_index % 2 == 0 else -1))
         props = sc.setdefault("props", [])
         for i, name in enumerate(candidates[:slots]):
             conceptual = name in {"sleep_cycle", "stress_cloud", "brain_network", "focus_target",
