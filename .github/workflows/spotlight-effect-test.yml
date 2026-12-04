@@ -79,12 +79,12 @@ jobs:
 
       - name: Render MP4
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: gemini-3.8-flash
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: google/gemma-4-31b-it
         shell: bash
         run: |
           set -euo pipefail
-          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --brain gemini --format "$VIDEO_FORMAT" --workers 2 --captions --plan-out wise-lab-scene-plan.json)
+          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --brain openrouter --format "$VIDEO_FORMAT" --workers 2 --captions --plan-out wise-lab-scene-plan.json)
           if [[ -n "$DURATION" ]]; then
             args+=(--duration "$DURATION")
           fi

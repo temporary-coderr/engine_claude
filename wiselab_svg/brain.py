@@ -82,6 +82,59 @@ class LLMError(RuntimeError):
     pass
 
 
+class OpenRouterLLM:
+    """OpenRouter OpenAI-compatible chat-completions client. Needs OPENROUTER_API_KEY."""
+    def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
+        self.key = api_key or os.environ.get("OPENROUTER_API_KEY")
+        self.model = model or os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it")
+        self.temperature, self.timeout = temperature, timeout
+        if not self.key:
+            raise LLMError("set OPENROUTER_API_KEY to use the OpenRouter brain")
+
+    def __call__(self, system, user):
+        url = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/chat/completions")
+        body = {
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "temperature": self.temperature,
+            "max_tokens": 8192,
+        }
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + self.key,
+            "HTTP-Referer": "https://github.com/temporary-coderr/engine_claude",
+            "X-Title": "WISE-LAB Video Engine",
+        }
+        req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as response:
+                data = json.load(response)
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")[:3000]
+            raise LLMError("OpenRouter HTTP %s: %s" % (e.code, detail))
+        except Exception as e:
+            raise LLMError("OpenRouter request failed: %s" % type(e).__name__)
+        try:
+            message = data["choices"][0].get("message") or {}
+            content = message.get("content")
+            if isinstance(content, list):
+                content = "".join(
+                    part.get("text", "") for part in content
+                    if isinstance(part, dict) and part.get("type") in ("text", "output_text")
+                )
+            if isinstance(content, str) and content.strip():
+                return content
+            raise LLMError(
+                "OpenRouter returned no usable text (finish_reason=%r, response_keys=%s)"
+                % (data["choices"][0].get("finish_reason"), sorted(data.keys()))
+            )
+        except (KeyError, IndexError, TypeError):
+            raise LLMError("OpenRouter response missing choices/message structure (keys=%s)" % sorted(data.keys()))
+
+
 class GeminiLLM:
     """Minimal Gemini REST client (stdlib only). Needs GEMINI_API_KEY; model via GEMINI_MODEL."""
 
