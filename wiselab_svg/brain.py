@@ -632,6 +632,101 @@ def _enforce_story_actions(plan):
     return plan
 
 
+def _opening_story_text(plan):
+    """Use the first few narration cues to understand the opening hook, not just the first sentence."""
+    cues = plan.get("cues") or []
+    return " ".join(str(c.get("text", "")) for c in cues[:5]).lower()
+
+
+def _enforce_opening_hook(plan):
+    """Replace unsupported stock openings with a visual grounded in the opening story beat."""
+    scenes = plan.get("scenes") or []
+    if not scenes:
+        return []
+    sc = min(scenes, key=lambda item: _num(item.get("start"), 0.0))
+    opening = _opening_story_text(plan)
+    warns = []
+
+    # A city name is a location cue, not evidence for a road, taxi, bus or car.
+    vehicle_named = bool(re.search(r"\b(car|taxi|cab|bus|truck|vehicle|driv(e|ing)|ride|traffic|road|crosswalk)\b", opening))
+    if not vehicle_named:
+        before = len(sc.get("props") or [])
+        sc["props"] = [p for p in (sc.get("props") or [])
+                       if p.get("type") not in ("car", "bus", "bus_stop")]
+        if len(sc["props"]) != before:
+            warns.append("opening: removed vehicle not supported by narration")
+
+    # When the opening introduces a creator chasing fame, show the actual activity:
+    # making/posting videos and checking the audience—not a generic city-road tableau.
+    creator_hook = bool(re.search(
+        r"\b(famous|fame|followers?|likes?|social media|instagram|tiktok|post(ed|ing)? videos?|"
+        r"make videos?|creator|influencer|views)\b", opening))
+    if creator_hook:
+        sc["background"], sc["mood"] = "bedroom", "dusk"
+        sc["camera"] = {"preset": "focus", "actor": "leo", "zoom": 1.16}
+        actors = sc.setdefault("actors", [])
+        actor = next((a for a in actors if a.get("id") == "leo" or a.get("look") == "leo"), None)
+        if actor is None:
+            actor = {"id": "leo", "look": "leo"}
+            actors.insert(0, actor)
+        actor.update({
+            "id": "leo", "look": "leo", "x": -170, "y": 720,
+            "view": "side", "hold": "phone",
+            "poses": [[0, "sit+phone"], [max(0.8, min(2.0, _num(sc.get("end"), 3.0) - _num(sc.get("start"), 0.0) - 0.7)), "sit+think", 0.5]]
+        })
+        # A desk and chair establish a believable creator setup; preserve only other
+        # story-relevant props, not the unsupported vehicle/street decoration.
+        props = [p for p in (sc.get("props") or [])
+                 if p.get("type") not in ("car", "bus", "bus_stop", "tree", "bench")]
+        if not any(p.get("type") == "workstation" for p in props):
+            props.append({"type": "workstation", "x": 150, "y": 720, "z": 30})
+        if not any(p.get("type") == "chair" for p in props):
+            props.append({"type": "chair", "x": -170, "y": 720, "z": 28})
+        sc["props"] = props
+        warns.append("opening: redirected fame/social-media story to a creator-at-work scene")
+    return warns
+
+
+def _visual_signature(scene):
+    """Compact signature for detecting repeated shot designs, not merely repeated locations."""
+    actors = scene.get("actors") or []
+    actor_sig = []
+    for actor in actors:
+        poses = actor.get("poses") or []
+        first_pose = poses[0][1] if poses and isinstance(poses[0], (list, tuple)) and len(poses[0]) > 1 else ""
+        actor_sig.append((actor.get("look", actor.get("id", "")), actor.get("view", "front"),
+                          str(first_pose).split(":")[0]))
+    props = tuple(sorted((p.get("type", ""), p.get("asset_id", "")) for p in (scene.get("props") or [])))
+    camera = (scene.get("camera") or {}).get("preset", "hold")
+    return (scene.get("background", ""), camera, tuple(actor_sig), props)
+
+
+def _enforce_visual_diversity(plan):
+    """Break genuinely repeated shot designs while preserving story-required locations."""
+    warns, seen = [], set()
+    views = ("front", "three_quarter", "side", "back")
+    for index, scene in enumerate(plan.get("scenes") or []):
+        if scene.get("split"):
+            continue
+        sig = _visual_signature(scene)
+        if sig not in seen:
+            seen.add(sig)
+            continue
+
+        # Keep the location and meaningful props, but change the shot language.
+        camera = scene.setdefault("camera", {})
+        current = camera.get("preset", "hold")
+        options = [c for c in CAMERAS if c != current]
+        camera["preset"] = options[index % len(options)] if options else "push_in"
+        for actor in scene.get("actors") or []:
+            old_view = actor.get("view", "front")
+            actor["view"] = views[(views.index(old_view) + 1) % len(views)] if old_view in views else "three_quarter"
+        new_sig = _visual_signature(scene)
+        seen.add(new_sig)
+        warns.append("%s: changed camera/view to avoid repeating an earlier shot design" % scene.get("id", "scene"))
+    return warns
+
+
 def _user_prompt(segs, fmt, hint, errors, prev):
     lines = ["FORMAT: %s" % fmt, "TOTAL: %.2f seconds" % segs[-1]["end"], "SEGMENT TIMINGS (immutable):"]
     lines += ["[%d] %.2f-%.2f | %s" % (i, s["start"], s["end"], s["text"]) for i, s in enumerate(segs)]
@@ -640,7 +735,9 @@ def _user_prompt(segs, fmt, hint, errors, prev):
               "Build the 0-second scene from this opening context: " + opening,
               "Choose a distinct setting, camera framing, angle and action that fit these exact words. " 
               "Do not begin with a generic centered standing host, generic room, or default phone-holding pose. " 
-              "If this is only a character introduction, use the next sentence to find the real visual hook."]
+              "If this is only a character introduction, use the next sentence to find the real visual hook.",
+              "A city/state name alone does NOT justify a road, taxi, bus or car. Add vehicles only when the narration names a vehicle or a driving/traffic event.",
+              "Before finalizing, compare every scene with the whole video: do not reuse the same background + camera + actor pose/view + prop layout. Reuse a location only when the story stays there, and then change the action or shot composition."]
     if hint:
         lines += ["", "SCENE PLAN HINT FROM THE WRITER (follow where sensible):", hint]
     if errors:
@@ -667,6 +764,8 @@ class Brain:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 plan = _enforce_story_actions(plan)
+                warns.extend(_enforce_opening_hook(plan))
+                warns.extend(_enforce_visual_diversity(plan))
             except LLMError as e:
                 report["errors"].append(str(e))
                 break  # network/key problems will not fix themselves
@@ -683,5 +782,8 @@ class Brain:
         if not self.fallback:
             raise RuntimeError("LLM plan failed: %s" % "; ".join(map(str, report["errors"][-3:])))
         plan = plan_from_narration(segs, fmt=fmt, fps=fps)
-        report.update(source="rules-fallback")
+        plan["cues"] = segs
+        opening_warnings = _enforce_opening_hook(plan)
+        diversity_warnings = _enforce_visual_diversity(plan)
+        report.update(source="rules-fallback", warnings=opening_warnings + diversity_warnings)
         return plan, report

@@ -374,6 +374,48 @@ class BrainTests(unittest.TestCase):
         self.assertEqual(set(c["props"]), set(PROPS)); self.assertEqual(set(c["backgrounds"]), set(BACKGROUNDS))
 
 
+    def test_creator_story_opening_uses_story_hook_not_city_road(self):
+        plan = {"cues": [
+            {"text": "This is a story about a boy in New York. His name was Alex.", "start": 0, "end": 2},
+            {"text": "Alex was 22. He had one dream. To be famous.", "start": 2, "end": 4},
+            {"text": "Every day, he posted videos and checked likes and followers.", "start": 4, "end": 7}],
+            "scenes": [{"id": "s1", "start": 0, "end": 5, "background": "street",
+                        "camera": {"preset": "pull_out"},
+                        "actors": [{"id": "leo", "look": "leo", "x": 0, "view": "back",
+                                    "poses": [[0, "stand"]]}],
+                        "props": [{"type": "car", "x": 250, "y": 800, "scale": 2.0}]}]}
+        warnings = brainmod._enforce_opening_hook(plan)
+        scene = plan["scenes"][0]
+        self.assertEqual(scene["background"], "bedroom")
+        self.assertFalse(any(p["type"] == "car" for p in scene["props"]))
+        self.assertEqual(scene["actors"][0]["view"], "side")
+        self.assertEqual(scene["actors"][0]["poses"][0][1], "sit+phone")
+        self.assertTrue(any(p["type"] == "workstation" for p in scene["props"]))
+        self.assertTrue(any("creator-at-work" in warning for warning in warnings))
+        self.assertEqual(w.check_plan(plan), [])
+
+    def test_city_name_alone_does_not_keep_unsupported_vehicle(self):
+        plan = {"cues": [{"text": "A young man lived in New York.", "start": 0, "end": 3}],
+                "scenes": [{"id": "s1", "start": 0, "end": 3, "background": "street",
+                            "actors": [{"id": "leo", "look": "leo", "poses": [[0, "stand"]]}],
+                            "props": [{"type": "car", "x": 0, "y": 800}]}]}
+        brainmod._enforce_opening_hook(plan)
+        self.assertFalse(any(p["type"] == "car" for p in plan["scenes"][0]["props"]))
+
+    def test_visual_diversity_changes_repeated_shot_language(self):
+        plan = {"scenes": [
+            {"id": "s1", "background": "bedroom", "camera": {"preset": "hold"},
+             "actors": [{"id": "leo", "look": "leo", "view": "front", "poses": [[0, "stand"]]}],
+             "props": [{"type": "chair", "x": 0, "y": 720}]},
+            {"id": "s2", "background": "bedroom", "camera": {"preset": "hold"},
+             "actors": [{"id": "leo", "look": "leo", "view": "front", "poses": [[0, "stand"]]}],
+             "props": [{"type": "chair", "x": 0, "y": 720}]}]}
+        warnings = brainmod._enforce_visual_diversity(plan)
+        self.assertNotEqual(brainmod._visual_signature(plan["scenes"][0]),
+                            brainmod._visual_signature(plan["scenes"][1]))
+        self.assertTrue(warnings)
+
+
 class Output(unittest.TestCase):
     def test_render_frames_and_preview(self):
         pr = w.Project.from_file(os.path.join(HERE, "..", "examples", "showcase_plan.json"))
