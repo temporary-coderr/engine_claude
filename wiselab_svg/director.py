@@ -132,7 +132,7 @@ def build_scene(text, start, end, idx, prev_bg):
     low = text.lower()
     activity = "cook" if re.search(r"\b(cook|cooking|kitchen|prepare food|meal prep|make dinner|make lunch)\b", low) else "sleep" if re.search(r"\b(sleep|sleeping|asleep|bedtime|woke up|wake up|went to bed|fell asleep|lying in bed)\b", low) else None
     finance = None
-    if re.search(r"\b(sav(e|es|ed|ing)|money|rich|wealth|salary|paycheck|spend|spending|budget|cash|dollar)\b|\$", low):
+    if re.search(r"\b(sav(e|es|ed|ing)|money|rich|wealth|salary|paycheck|spend|spending|budget|cash|dollar|loan|payment|insurance)\b|\$", low):
         if re.search(r"phone|mobile|upgrade|device", low):
             finance = "phone"
         elif re.search(r"car|loan|payment|vehicle", low):
