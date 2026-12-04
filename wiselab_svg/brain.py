@@ -21,7 +21,8 @@ from .validate import validate_svg
 
 SYSTEM = """You are the creative director and motion-design brain of WISE-LAB, an English psychology and
 human-behaviour education channel for US viewers. You turn narration into a SCENE PLAN (JSON) that a
-deterministic SVG engine renders. You never write SVG. You only choose from the catalog below.
+deterministic SVG engine renders. Prefer the reusable catalog, but when a story-critical visual is genuinely
+missing, create one compact custom SVG illustration with the custom_svg prop. The renderer sanitizes it.
 
 CREATIVE RULES
 1. For each phrase: name the psychological idea, the feeling to convey, then pick the visual that explains it.
@@ -59,6 +60,13 @@ CREATIVE RULES
    use motion="still" for physical objects. Never add random assets just to fill space. Example:
    {"type":"asset","asset_id":"smartphone","x":180,"y":690,"scale":1.0}.
    Every asset ID in the catalog is renderer-registered; never invent asset IDs.
+9. CUSTOM SVG FALLBACK: If the exact story object is absent from the library, create a custom vector illustration
+   with prop type "custom_svg" and fields svg,x,y,scale. The svg field is a compact SVG fragment (no outer <svg>
+   root), using only g, rect, circle, ellipse, line, path, polygon, polyline, text or tspan. Use simple geometry
+   and hex colors; no CSS, style, script, image, href, filters, gradients, URLs or animation. Coordinate space is
+   viewBox="-200 -260 400 260", with the object resting at y=0. Keep it under 6000 chars and 80 elements.
+   Use at most one custom_svg object per scene. Choose library assets first; custom SVG is only for specific
+   story-critical visuals the library cannot represent, not ordinary decoration.
 
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
@@ -392,6 +400,13 @@ def _repair_scene(sc, d, warns, top=True):
         if p.get("type") not in PROPS:
             warns.append("%s: dropped unknown prop %r" % (sid, p.get("type")))
             continue
+        if p.get("type") == "custom_svg":
+            from .asset_library import sanitize_custom_svg
+            try:
+                p["svg"] = sanitize_custom_svg(p.get("svg", ""))
+            except ValueError as exc:
+                warns.append("%s: dropped invalid custom SVG (%s)" % (sid, exc))
+                continue
         if p.get("type") == "asset":
             from .asset_library import ASSET_CATALOG
             if p.get("asset_id") not in ASSET_CATALOG:

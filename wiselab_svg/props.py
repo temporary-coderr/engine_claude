@@ -7,7 +7,7 @@ from .character import draw_character, pose_dict, blend
 from .gfx import lin, rad, blur_filter, text, tw, wrap, icon
 from .palette import BRAND, CROWD
 from .util import f, g, T, R, S, rng, shade, mix_color, EASE, clamp
-from .asset_library import render_asset
+from .asset_library import render_asset, render_custom_svg
 
 
 def _xy(P, t):
@@ -527,4 +527,5 @@ PROPS = {
     "icon_badge": (icon_badge, dict(z=65, pop=True)), "ripple": (ripple, dict(z=55)), "arrow": (arrow, dict(z=75)),
     "chain": (chain, dict(z=60)), "compare_orbs": (compare_orbs, dict(z=60, pop=True)), "particles": (particles, dict(z=10)),
     "asset": (render_asset, dict(z=65, pop=True)),
+    "custom_svg": (render_custom_svg, dict(z=65, pop=True)),
 }

@@ -109,6 +109,7 @@ def prompt_catalog():
               "POSE SYNTAX: " + c["pose_syntax"],
               "CHARACTER VIEWS: actor.view = front | three_quarter | side | back. Use side for profile scenes and back when facing away; vary views across scenes.",
               "HOLD ITEMS (actor.hold): " + ", ".join(c["hold_items"]),
+              "CUSTOM SVG: use custom_svg only when a story-critical object is missing from the asset library; svg is a safe primitive-shape fragment, positioned with x/y/scale.",
               "CAMERAS: " + ", ".join(c["cameras"]) + "  (focus needs camera.actor and optional camera.zoom)",
               "TRANSITIONS: " + ", ".join(c["transitions"]),
               "ICONS: " + ", ".join(c["icons"]), "PROPS:"]

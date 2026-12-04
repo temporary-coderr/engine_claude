@@ -406,6 +406,23 @@ class AssetLibraryTests(unittest.TestCase):
         for tm in (0.2, 1.0, 2.5):
             w.validate_svg(pr.svg_at(tm))
 
+    def test_custom_svg_missing_library_visual_is_rendered(self):
+        raw = {"scenes":[{"start":0,"end":4,"background":"office","props":[
+            {"type":"custom_svg","svg":"<g><rect x='-70' y='-120' width='140' height='120' rx='8' fill='#F4E7C1'/><path d='M-45 -85 H45 M-45 -55 H30' stroke='#26364A' stroke-width='5'/></g>","x":120,"y":680}]}]}
+        fixed, warns = brainmod.repair_plan(raw, [{"text":"He received a rare certificate.","start":0,"end":4}])
+        self.assertEqual(len(fixed["scenes"][0]["props"]), 1)
+        self.assertEqual(fixed["scenes"][0]["props"][0]["type"], "custom_svg")
+        svg = w.Project(fixed).svg_at(1.0)
+        self.assertIn("#F4E7C1", svg)
+        w.validate_svg(svg)
+
+    def test_custom_svg_rejects_unsafe_markup(self):
+        raw = {"scenes":[{"start":0,"end":4,"background":"office","props":[
+            {"type":"custom_svg","svg":"<script>alert(1)</script>"}]}]}
+        fixed, warns = brainmod.repair_plan(raw, [{"text":"A story object.","start":0,"end":4}])
+        self.assertEqual(fixed["scenes"][0]["props"], [])
+        self.assertTrue(any("invalid custom SVG" in x for x in warns))
+
     def test_unknown_asset_is_removed_by_brain_repair(self):
         raw = {"scenes":[{"start":0,"end":4,"background":"abstract","props":[
             {"type":"asset","asset_id":"not_real","x":0,"y":500}]}]}

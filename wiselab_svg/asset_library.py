@@ -1,5 +1,7 @@
 """Reusable, renderer-local WISE-LAB visual asset library (120 named assets)."""
 import math
+import re
+import xml.etree.ElementTree as ET
 from .util import f, g, T, S
 
 _GROUPS = {
@@ -23,6 +25,60 @@ for category, names in _GROUPS.items():
         ASSET_CATALOG[name] = {"category":category,"description":name.replace("_"," "),"color":_COLORS[(i+len(category))%len(_COLORS)]}
 ASSET_DOCS = {n:"%s story object; use when narration mentions or strongly implies %s. Params: x,y,scale(0.65-1.5),show."%(v["category"],v["description"]) for n,v in ASSET_CATALOG.items()}
 ASSET_EXAMPLES = {n:{"asset_id":n,"x":180,"y":690,"scale":1.0} for n in ASSET_CATALOG}
+
+
+# Safe model-generated SVG fallback for story-critical objects missing from the library.
+_SVG_TAGS = {"g", "rect", "circle", "ellipse", "line", "path", "polygon", "polyline", "text", "tspan"}
+_SVG_ATTRS = {"x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","width","height","d","points",
+              "fill","fill-opacity","stroke","stroke-width","stroke-linecap","stroke-linejoin",
+              "stroke-dasharray","opacity","transform","font-size","font-weight","text-anchor","dominant-baseline"}
+_SVG_COLOR = re.compile(r"^(?:#[0-9a-fA-F]{3,8}|none|white|black|red|green|blue|orange|purple|pink|gray|grey|gold|transparent)$")
+_SVG_PATH = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\\- ]+$")
+_SVG_TRANSFORM = re.compile(r"^(?:(?:translate|scale|rotate)\\([-+0-9.eE, ]+\\)\\s*)+$")
+
+def sanitize_custom_svg(source):
+    """Validate a compact SVG fragment and return sanitized vector markup."""
+    if not isinstance(source, str) or not source.strip() or len(source) > 6000:
+        raise ValueError("custom SVG must be a non-empty fragment under 6000 characters")
+    try:
+        root = ET.fromstring('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -260 400 260">' + source + '</svg>')
+    except ET.ParseError as exc:
+        raise ValueError("custom SVG is not well-formed XML: %s" % exc)
+    count = 0
+    for el in root.iter():
+        if el is root:
+            continue
+        count += 1
+        tag = el.tag.split("}")[-1] if isinstance(el.tag, str) else ""
+        if tag not in _SVG_TAGS:
+            raise ValueError("custom SVG element <%s> is not allowed" % tag)
+        if count > 80:
+            raise ValueError("custom SVG exceeds 80 elements")
+        if el.text and len(el.text) > 120:
+            raise ValueError("custom SVG text is too long")
+        for key, value in el.attrib.items():
+            key = key.split("}")[-1]
+            if key not in _SVG_ATTRS:
+                raise ValueError("custom SVG attribute %s is not allowed" % key)
+            if len(value) > 220 or "url(" in value.lower() or "http" in value.lower() or "javascript" in value.lower():
+                raise ValueError("custom SVG contains an unsafe attribute value")
+            if key in ("fill", "stroke") and not _SVG_COLOR.fullmatch(value.strip()):
+                raise ValueError("custom SVG uses an unsupported color")
+            if key == "d" and not _SVG_PATH.fullmatch(value.strip()):
+                raise ValueError("custom SVG path contains unsupported syntax")
+            if key == "transform" and not _SVG_TRANSFORM.fullmatch(value.strip()):
+                raise ValueError("custom SVG transform is not allowed")
+    if count < 2:
+        raise ValueError("custom SVG needs at least two vector elements")
+    ET.register_namespace("", "http://www.w3.org/2000/svg")
+    return "".join(ET.tostring(child, encoding="unicode") for child in list(root))
+
+def render_custom_svg(ctx, t, P, age, rem):
+    try:
+        art = sanitize_custom_svg(P.raw("svg", ""))
+    except ValueError:
+        return ""
+    return g(art, T(P.get("x", t, 0), P.get("y", t, 720)) + " " + S(P.get("scale", t, 1.0)))
 
 def render_asset(ctx,t,P,age,rem):
     """Draw a named detailed vector object; optional gentle float for conceptual graphics."""
