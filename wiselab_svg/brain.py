@@ -615,11 +615,11 @@ def _enforce_story_actions(plan):
             if protagonist is None:
                 # Keep legacy story identities when the narration names them;
                 # Ryan gets his dedicated rig in this story.
-                if re.search(r"\\bsara\\b", low):
+                if re.search(r"\bsara\b", low):
                     protagonist = {"id": "sara", "look": "ava"}
                 else:
                     protagonist = {"id": "ryan", "look": "ryan"}
-            elif re.search(r"\\bryan\\b", low) or re.search(r"\\bryan\\b", " ".join(c.get("text", "") for c in cues)):
+            elif re.search(r"\bryan\b", low) or re.search(r"\bryan\b", " ".join(c.get("text", "") for c in cues)):
                 protagonist.update({"id": "ryan", "look": "ryan"})
             if doctor is None:
                 doctor = {"id": "doctor", "look": "doctor"}
