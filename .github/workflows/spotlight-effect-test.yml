@@ -63,8 +63,6 @@ jobs:
         with:
           python-version: "3.11"
 
-      # GitHub-hosted runners are fresh each time. Cache downloaded Debian packages
-      # and skip apt entirely when the image already contains both render tools.
       - name: Cache video-renderer packages
         uses: actions/cache@v4
         with:
@@ -81,7 +79,6 @@ jobs:
           command -v ffmpeg >/dev/null 2>&1 || missing=1
           command -v rsvg-convert >/dev/null 2>&1 || missing=1
           if [[ "$missing" -eq 1 ]]; then
-            # Keep downloaded .deb files so actions/cache can reuse them next run.
             sudo rm -f /etc/apt/apt.conf.d/docker-clean
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends ffmpeg librsvg2-bin
@@ -103,90 +100,7 @@ jobs:
             else
               changed_files="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA")"
             fi
-            mapfile -t candidates < <(printf '%s\n' "$changed_files" | grep -E '^test_inputs/.*\.(txt|json)
-          if [[ -n "$AUDIO_PATH" ]]; then
-            test -f "$AUDIO_PATH" || { echo "Audio not found: $AUDIO_PATH"; exit 1; }
-          fi
-
-      - name: Run engine tests
-        run: python -m unittest discover -s tests -v
-
-      # Restore the WISE-LAB narrator. A supplied audio file takes precedence;
-      # otherwise synthesize the exact script with the established US voice.
-      - name: Generate narration voice
-        if: env.AUDIO_PATH == ''
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m pip install --disable-pip-version-check edge-tts
-          python - <<'PY'
-          import json, os
-          path = os.environ["SCRIPT_PATH"]
-          with open(path, encoding="utf-8") as f:
-              raw = f.read()
-          if path.lower().endswith(".json"):
-              data = json.loads(raw)
-              segments = data.get("segments", []) if isinstance(data, dict) else data
-              text = " ".join(str(s.get("text", "")).strip() for s in segments if s.get("text"))
-          else:
-              text = raw.strip()
-          if not text:
-              raise SystemExit("Narration script is empty; refusing to render a silent video.")
-          with open("narration_for_tts.txt", "w", encoding="utf-8") as f:
-              f.write(text)
-          PY
-          generated=0
-          for attempt in 1 2 3; do
-            echo "Edge TTS attempt $attempt/3"
-            if edge-tts --voice en-US-AndrewNeural --rate=-10% --file narration_for_tts.txt --write-media wise-lab-narration.mp3; then
-              if [[ -s wise-lab-narration.mp3 ]]; then generated=1; break; fi
-            fi
-            rm -f wise-lab-narration.mp3
-            sleep $((attempt * 3))
-          done
-          if [[ "$generated" -ne 1 ]]; then
-            echo "::error::Narration generation failed after 3 attempts; refusing to publish a silent video."
-            exit 1
-          fi
-          voice_duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 wise-lab-narration.mp3)"
-          echo "Generated US narration: ${voice_duration}s"
-          # Plain-text scripts have estimated timings, so use the real spoken
-          # duration to prevent the video from cutting off the narration.
-          if [[ "$SCRIPT_PATH" != *.json ]]; then
-            echo "DURATION=${voice_duration}" >> "$GITHUB_ENV"
-          fi
-          echo "AUDIO_PATH=wise-lab-narration.mp3" >> "$GITHUB_ENV"
-
-      - name: Render MP4
-        env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_MODEL: baidu/ernie-5.5-flash-preview:free
-        shell: bash
-        run: |
-          set -euo pipefail
-          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --brain openrouter --format "$VIDEO_FORMAT" --workers 2 --captions --plan-out wise-lab-scene-plan.json)
-          if [[ -n "$DURATION" ]]; then
-            args+=(--duration "$DURATION")
-          fi
-          if [[ -n "$HINT_PATH" ]]; then
-            args+=(--hint "$HINT_PATH")
-          fi
-          if [[ -n "$AUDIO_PATH" ]]; then
-            args+=(--audio "$AUDIO_PATH")
-          fi
-          "${args[@]}"
-
-      - name: Upload generated video
-        uses: actions/upload-artifact@v4
-        with:
-          name: wise-lab-video
-          path: |
-            wise-lab-video.mp4
-            wise-lab-scene-plan.json
-            wise-lab-narration.mp3
-          if-no-files-found: error
-          retention-days: 14
- | grep -Eiv '(visual|instruction)' || true)
+            mapfile -t candidates < <(printf '%s\n' "$changed_files" | grep -E '^test_inputs/.*\.(txt|json)$' | grep -Eiv '(visual|instruction)' || true)
             if [[ "${#candidates[@]}" -ne 1 ]]; then
               echo "::error::Expected exactly one narration .txt/.json file in test_inputs/. Use workflow_dispatch and enter script_path if multiple files changed."
               printf 'Candidates: %s\n' "${candidates[*]:-none}"
@@ -204,6 +118,7 @@ jobs:
       - name: Validate inputs
         shell: bash
         run: |
+          set -euo pipefail
           test -f "$SCRIPT_PATH" || { echo "Script not found: $SCRIPT_PATH"; exit 1; }
           if [[ -n "$AUDIO_PATH" ]]; then
             test -f "$AUDIO_PATH" || { echo "Audio not found: $AUDIO_PATH"; exit 1; }
@@ -212,8 +127,6 @@ jobs:
       - name: Run engine tests
         run: python -m unittest discover -s tests -v
 
-      # Restore the WISE-LAB narrator. A supplied audio file takes precedence;
-      # otherwise synthesize the exact script with the established US voice.
       - name: Generate narration voice
         if: env.AUDIO_PATH == ''
         shell: bash
@@ -246,13 +159,11 @@ jobs:
             sleep $((attempt * 3))
           done
           if [[ "$generated" -ne 1 ]]; then
-            echo "::error::Narration generation failed after 3 attempts; refusing to publish a silent video."
+            echo "::error::Narration generation failed after 3 attempts; refusing to render a silent video."
             exit 1
           fi
           voice_duration="$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 wise-lab-narration.mp3)"
           echo "Generated US narration: ${voice_duration}s"
-          # Plain-text scripts have estimated timings, so use the real spoken
-          # duration to prevent the video from cutting off the narration.
           if [[ "$SCRIPT_PATH" != *.json ]]; then
             echo "DURATION=${voice_duration}" >> "$GITHUB_ENV"
           fi
