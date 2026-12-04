@@ -79,25 +79,15 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    actual occupied width of the illustration, not just its center coordinate. Captions occupy the bottom
    band; keep important props above y=820.
 
-8. Use the ASSET LIBRARY for richer, specific objects. Select exact asset_id values such as smartphone,
-   alarm_clock, open_book, coffee_mug, refrigerator, laptop, brain_network, habit_loop, credit_card,
-   running_shoe, dog, cat, bird, horse or rabbit. Butterfly is also available. Add 1-3 relevant assets
-   when narration names concrete objects or a location needs detail. Animal vectors are optional story
-   props: use one only when an animal is explicitly present or a clear animal metaphor materially helps.
-   Never add animals as decoration, and do not literalize idioms such as "bird's-eye view" or "top dog".
-   Place a physical animal on the floor or a believable perch, use motion="still" unless the narration
-   describes movement, and keep it clear of the character's silhouette.
-   Place physical objects at believable table/floor height. Use motion="float" only for conceptual graphics;
-   use motion="still" for physical objects. Never add random assets just to fill space. Example:
-   {"type":"asset","asset_id":"smartphone","x":180,"y":690,"scale":1.0}.
-   Every asset ID in the catalog is renderer-registered; never invent asset IDs.
-9. CUSTOM SVG FALLBACK: If the exact story object is absent from the library, create a custom vector illustration
-   with prop type "custom_svg" and fields svg,x,y,scale. The svg field is a compact SVG fragment (no outer <svg>
-   root), using only g, rect, circle, ellipse, line, path, polygon, polyline, text or tspan. Use simple geometry
-   and hex colors; no CSS, style, script, image, href, filters, gradients, URLs or animation. Coordinate space is
-   viewBox="-200 -260 400 260", with the object resting at y=0. Keep it under 6000 chars and 80 elements.
-   Use at most one custom_svg object per scene. Choose library assets first; custom SVG is only for specific
-   story-critical visuals the library cannot represent, not ordinary decoration.
+8. DRAW EVERY STORY OBJECT YOURSELF. Do not use asset, icon_badge, furniture, vehicle, plant, or other
+   registered library props. For each concrete object that matters, draw an original custom_svg prop.
+   Use a recognizable silhouette, deliberate perspective, multiple visual details, highlights and shadows.
+   Objects must interact with characters or environment instead of floating as stickers. Each fragment is
+   under 6000 characters and 80 SVG elements. Use only g, rect, circle, ellipse, line, path, polygon,
+   polyline, text or tspan, with hex colors and no CSS, script, image, href, filters, gradients, URLs or
+   animation. Coordinate space is viewBox="-200 -260 400 260", with object resting at y=0.
+   Compose objects specifically for the scene, not from a reusable object template. Several custom_svg props
+   may be used in one scene when needed, but keep the composition readable and uncluttered.
 
 ILLUSTRATED EXPLAINER GRAPHICS (IMPORTANT FOR WISE-LAB)
 - Do not make every scene a character standing in a background. Across a typical 2-5 minute story, include 2-4 purposeful visual-explainer moments when the narration contains a process, contrast, repeated behaviour, consequence, decision, or measurable change. Use fewer for a short story; never force graphics into a purely emotional beat.
@@ -118,7 +108,7 @@ TECHNICAL RULES
 - Any numeric prop param may be constant or keyframes [[t,value],[t,value]].
 - Actors: {"id","look","x","y":720,"flip":1|-1,"view":"front|three_quarter|side|back","poses":[[t,"pose",blend_seconds?],...],"hold"?}. Use view="side" for walking profiles, sitting/reading in profile, looking at a phone from the side, and entering/leaving; use "three_quarter" for angled conversation/reaction and "back" for looking away. Do not reuse front view for every scene. Keep the same look and view consistent within a continuous action. x may be keyframes
   (e.g. walking in: [[0,-500],[3,-100]] with pose 'walk' until arrival then 'stand'). flip=-1 faces left.
-- Scene: {"id","start","end","text","background","mood","actors":[],"props":[{"type",...params,"show"?,"z"?}],
+- Scene: {"id","start","end","text","background":"custom","background_svg":"<vector fragment>","mood","actors":[],"props":[{"type":"custom_svg","svg":"<vector fragment>","x","y","scale","show"?,"z"?}],
   "terms":[{"text","at","until","pos":"top|upper|mid","color"?,"sub"?}],"camera":{"preset"},"transition":{"type","duration"}}
 - Split screen: omit actors/props at top level and give "split":{"a":{...child scene...,"label"},"b":{...}}.
 - A "portrait":{...} object inside an actor/prop overrides fields in 9:16.
@@ -903,7 +893,7 @@ class Brain:
             try:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
-                plan = _enforce_story_actions(plan)
+                # Scene-specific art is authored by the model; do not inject library props.
                 # AI-authored scene art replaces automatic library stickers.
                 warns.extend(_enforce_opening_hook(plan))
                 warns.extend(_enforce_visual_diversity(plan))
