@@ -79,12 +79,12 @@ jobs:
 
       - name: Render MP4
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GROQ_MODEL: openai/gpt-oss-120b
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.8-flash
         shell: bash
         run: |
           set -euo pipefail
-          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --brain groq --format "$VIDEO_FORMAT" --workers 2 --captions)
+          args=(python -m wiselab_svg make "$SCRIPT_PATH" wise-lab-video.mp4 --brain gemini --format "$VIDEO_FORMAT" --workers 2 --captions --plan-out wise-lab-scene-plan.json)
           if [[ -n "$DURATION" ]]; then
             args+=(--duration "$DURATION")
           fi
@@ -100,6 +100,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wise-lab-video
-          path: wise-lab-video.mp4
+          path: |
+            wise-lab-video.mp4
+            wise-lab-scene-plan.json
           if-no-files-found: error
           retention-days: 14

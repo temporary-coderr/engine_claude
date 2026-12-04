@@ -24,14 +24,11 @@ def load_narration(path, duration=None):
 def get_brain(kind="gemini", model=None, api_key=None):
     if kind == "rules":
         return Brain(llm=None)
-    try:
-        if kind == "groq":
-            return Brain(llm=GroqLLM(api_key=api_key, model=model), max_tries=1)
-        if kind == "gemini":
-            return Brain(llm=GeminiLLM(api_key=api_key, model=model))
-        raise ValueError("unknown brain provider: %s" % kind)
-    except LLMError:
-        return Brain(llm=None)  # missing key: rule-based director keeps the pipeline working
+    if kind == "groq":
+        return Brain(llm=GroqLLM(api_key=api_key, model=model), max_tries=1, fallback=False)
+    if kind == "gemini":
+        return Brain(llm=GeminiLLM(api_key=api_key, model=model), max_tries=2, fallback=False)
+    raise ValueError("unknown brain provider: %s" % kind)
 
 
 def make_video(project, out_path, audio=None, fps=None, crf=20, workers=1, captions=False, keep_frames=None):

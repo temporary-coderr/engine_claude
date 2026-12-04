@@ -87,7 +87,7 @@ class GeminiLLM:
 
     def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
         self.key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
-        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+        self.model = model or os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
         self.temperature, self.timeout = temperature, timeout
         if not self.key:
             raise LLMError("set GEMINI_API_KEY (or pass api_key) to use the Gemini brain")
