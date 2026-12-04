@@ -350,7 +350,9 @@ class BrainTests(unittest.TestCase):
         self.assertNotEqual(ids[0], ids[1])
         for scene in out["scenes"]:
             self.assertLessEqual(len([p for p in scene["props"] if p.get("type") == "asset"]), 2)
-            self.assertTrue(all(p["x"] >= 300 for p in scene["props"] if p.get("type") == "asset"))
+            self.assertTrue(all(abs(p["x"]) >= 300 for p in scene["props"] if p.get("type") == "asset"))
+        self.assertGreater(ids[0] and out["scenes"][0]["props"][0]["x"], 0)
+        self.assertLess(out["scenes"][1]["props"][0]["x"], 0)
 
     def test_story_action_enforcement_adds_doctor_and_phone_charger(self):
         from wiselab_svg.brain import _enforce_story_actions
