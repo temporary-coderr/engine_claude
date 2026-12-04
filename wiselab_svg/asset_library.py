@@ -16,6 +16,7 @@ _GROUPS = {
  "psychology":"dopamine_spark habit_loop stress_cloud anxiety_knot focus_target thought_cloud idea_bulb memory_folder brain_network sleep_cycle progress_badge".split(),
  "fitness":"running_shoe dumbbell kettlebell stopwatch bicycle_helmet jump_rope sports_ball medal protein_shaker".split(),
  "nature":"potted_plant leafy_tree flower_cloud sun moon_stars rain_cloud mountain_cloud ocean_wave butterfly".split(),
+ "animals":"dog cat bird horse rabbit".split(),
  "work":"office_chair conference_table presentation_screen briefcase desk_lamp filing_cabinet office_badge laptop_stand task_checklist".split(),
 }
 _COLORS = ["#2A9D8F","#E76F51","#E9C46A","#6C5CE7","#457B9D","#F4A261","#56A3A6","#D66BA0"]
@@ -86,7 +87,17 @@ def render_asset(ctx,t,P,age,rem):
     meta=ASSET_CATALOG.get(name,ASSET_CATALOG["idea_bulb"])
     c=P.raw("color",meta["color"]); ink="#26364A"
     family=meta["category"]
-    if name=="smartphone":
+    if name=="dog":
+        art='<ellipse cx="-8" cy="-54" rx="76" ry="48" fill="%s" stroke="%s" stroke-width="8"/><circle cx="62" cy="-112" r="42" fill="%s" stroke="%s" stroke-width="8"/><path d="M35 -140 Q-2 -192 4 -116 Q16 -92 42 -111 Z M83 -140 Q120 -188 112 -110 Q102 -91 84 -108 Z" fill="#8B5E4A" stroke="%s" stroke-width="7"/><ellipse cx="78" cy="-92" rx="19" ry="13" fill="#F7D7C4"/><circle cx="73" cy="-119" r="5" fill="%s"/><circle cx="96" cy="-119" r="5" fill="%s"/><path d="M-56 -20 V0 M-12 -16 V0 M38 -20 V0 M-80 -68 Q-124 -102 -112 -138" fill="none" stroke="%s" stroke-width="12" stroke-linecap="round"/>'%(c,ink,c,ink,ink,ink,ink,ink)
+    elif name=="cat":
+        art='<ellipse cx="-12" cy="-54" rx="70" ry="46" fill="%s" stroke="%s" stroke-width="8"/><circle cx="52" cy="-112" r="40" fill="%s" stroke="%s" stroke-width="8"/><path d="M22 -140 L18 -194 L58 -158 Z M58 -158 L92 -194 L86 -137 Z" fill="%s" stroke="%s" stroke-width="7"/><path d="M-64 -64 Q-130 -88 -116 -148 Q-104 -180 -84 -150" fill="none" stroke="%s" stroke-width="12" stroke-linecap="round"/><circle cx="40" cy="-120" r="5" fill="%s"/><circle cx="66" cy="-120" r="5" fill="%s"/><path d="M52 -100 l-7 7 h14 Z M22 -98 H-2 M22 -88 H-4 M82 -98 H106 M82 -88 H108" fill="none" stroke="%s" stroke-width="4"/><path d="M-56 -18 V0 M-8 -14 V0 M44 -18 V0" stroke="%s" stroke-width="11" stroke-linecap="round"/>'%(c,ink,c,ink,c,ink,ink,ink,ink,ink,ink,ink)
+    elif name=="bird":
+        art='<ellipse cx="0" cy="-76" rx="74" ry="54" fill="%s" stroke="%s" stroke-width="8"/><circle cx="52" cy="-132" r="38" fill="%s" stroke="%s" stroke-width="8"/><path d="M86 -132 L132 -112 L86 -102 Z" fill="#F4A261" stroke="%s" stroke-width="6"/><path d="M-12 -90 Q-76 -164 -90 -94 Q-70 -48 -10 -54 Z" fill="#F7F1E3" stroke="%s" stroke-width="6"/><circle cx="64" cy="-142" r="5" fill="%s"/><path d="M-10 -26 L-18 0 M24 -26 L30 0 M-28 0 H-4 M20 0 H42" stroke="%s" stroke-width="6" stroke-linecap="round"/>'%(c,ink,c,ink,ink,ink,ink,ink)
+    elif name=="horse":
+        art='<ellipse cx="-8" cy="-54" rx="92" ry="48" fill="%s" stroke="%s" stroke-width="8"/><path d="M38 -82 Q58 -140 74 -176 L118 -168 Q116 -126 90 -94 L64 -54 Z" fill="%s" stroke="%s" stroke-width="8"/><ellipse cx="112" cy="-178" rx="42" ry="32" fill="%s" stroke="%s" stroke-width="8"/><path d="M86 -202 L78 -232 L104 -211 M128 -204 L148 -226 L144 -192" fill="%s" stroke="%s" stroke-width="6"/><path d="M-74 -72 Q-126 -102 -124 -160 Q-96 -140 -82 -110 M-64 -12 L-72 0 M-18 -10 L-22 0 M34 -10 L42 0 M70 -16 L82 0" fill="none" stroke="%s" stroke-width="12" stroke-linecap="round"/><path d="M52 -202 Q78 -232 112 -210" fill="none" stroke="#26364A" stroke-width="12"/><circle cx="126" cy="-184" r="5" fill="%s"/>'%(c,ink,c,ink,c,ink,c,ink,ink,ink)
+    elif name=="rabbit":
+        art='<ellipse cx="-12" cy="-48" rx="72" ry="48" fill="%s" stroke="%s" stroke-width="8"/><circle cx="54" cy="-108" r="39" fill="%s" stroke="%s" stroke-width="8"/><ellipse cx="34" cy="-182" rx="16" ry="54" transform="rotate(-12 34 -182)" fill="%s" stroke="%s" stroke-width="7"/><ellipse cx="78" cy="-184" rx="16" ry="54" transform="rotate(12 78 -184)" fill="%s" stroke="%s" stroke-width="7"/><circle cx="42" cy="-116" r="5" fill="%s"/><circle cx="66" cy="-116" r="5" fill="%s"/><ellipse cx="82" cy="-92" rx="16" ry="11" fill="#F7D7C4"/><circle cx="-84" cy="-54" r="18" fill="#F7F1E3" stroke="%s" stroke-width="6"/><path d="M-48 -10 Q-70 0 -90 0 M-2 -10 L-10 0 M42 -12 L50 0" stroke="%s" stroke-width="11" stroke-linecap="round"/>'%(c,ink,c,ink,c,ink,c,ink,ink,ink,ink,ink,ink)
+    elif name=="smartphone":
         # Purpose-built handset: recognizable bezel, speaker, camera, screen UI and side buttons.
         art=('<rect x="-73" y="-174" width="146" height="174" rx="24" fill="#17202D" stroke="#0B1018" stroke-width="8"/>'
              '<rect x="-61" y="-151" width="122" height="126" rx="12" fill="#F4F8FC"/>'

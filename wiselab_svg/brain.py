@@ -74,8 +74,13 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    band; keep important props above y=820.
 
 8. Use the ASSET LIBRARY for richer, specific objects. Select exact asset_id values such as smartphone,
-   alarm_clock, open_book, coffee_mug, refrigerator, laptop, brain_network, habit_loop, credit_card or
-   running_shoe. Add 1-3 relevant assets when narration names concrete objects or a location needs detail.
+   alarm_clock, open_book, coffee_mug, refrigerator, laptop, brain_network, habit_loop, credit_card,
+   running_shoe, dog, cat, bird, horse or rabbit. Butterfly is also available. Add 1-3 relevant assets
+   when narration names concrete objects or a location needs detail. Animal vectors are optional story
+   props: use one only when an animal is explicitly present or a clear animal metaphor materially helps.
+   Never add animals as decoration, and do not literalize idioms such as "bird's-eye view" or "top dog".
+   Place a physical animal on the floor or a believable perch, use motion="still" unless the narration
+   describes movement, and keep it clear of the character's silhouette.
    Place physical objects at believable table/floor height. Use motion="float" only for conceptual graphics;
    use motion="still" for physical objects. Never add random assets just to fill space. Example:
    {"type":"asset","asset_id":"smartphone","x":180,"y":690,"scale":1.0}.

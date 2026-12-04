@@ -490,5 +490,34 @@ class AssetLibraryTests(unittest.TestCase):
         self.assertTrue(any("unknown asset_id" in x for x in warnings))
 
 
+
+    def test_animal_vector_assets_are_registered_and_render(self):
+        animals = ("dog", "cat", "bird", "horse", "rabbit")
+        for name in animals:
+            self.assertEqual(ASSET_CATALOG[name]["category"], "animals")
+            pr = one_scene("park", props=[{"type": "asset", "asset_id": name,
+                                           "x": 500, "y": 720, "scale": 0.7, "motion": "still"}])
+            w.validate_svg(pr.svg_at(1.0))
+
+    def test_rules_director_adds_only_narrated_animals(self):
+        dog = w.plan_from_narration([{"text":"A small dog waited beside the old man.","start":0,"end":4}], group=False)
+        self.assertIn("dog", [p.get("asset_id") for p in dog["scenes"][0]["props"]])
+        idiom = w.plan_from_narration([{"text":"He wanted to become the top dog in business.","start":0,"end":4}], group=False)
+        self.assertNotIn("dog", [p.get("asset_id") for p in idiom["scenes"][0]["props"]])
+
+    def test_coffee_and_city_mentions_do_not_force_cafe_or_road_openings(self):
+        coffee = w.plan_from_narration([{"text":"He spent too much money on coffee every morning.","start":0,"end":4}], group=False)
+        self.assertNotEqual(coffee["scenes"][0]["background"], "cafe")
+        city = w.plan_from_narration([{"text":"A young man lived in New York and worried about his future.","start":0,"end":4}], group=False)
+        self.assertNotEqual(city["scenes"][0]["background"], "street")
+
+    def test_car_loan_is_a_finance_visual_not_a_road_walking_template(self):
+        plan = w.plan_from_narration([{"text":"He worried about the monthly payment on his car loan.","start":0,"end":4}], group=False)
+        scene = plan["scenes"][0]
+        self.assertEqual(scene["background"], "abstract")
+        self.assertNotEqual(scene["actors"][0]["poses"][0][1], "walk")
+        car = next(p for p in scene["props"] if p.get("type") == "car")
+        self.assertGreaterEqual(car.get("scale", 1.0), 1.8)
+
 if __name__ == "__main__":
     unittest.main()

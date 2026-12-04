@@ -12,9 +12,9 @@ TERMS = ["spotlight effect", "illusion of transparency", "self-consciousness", "
 LOCATIONS = [
     ("office", r"\b(office|work|boss|meeting|colleague|coworker|presentation|desk|job)\b"),
     ("classroom", r"\b(class|classroom|school|teacher|student|lecture|exam)\b"),
-    ("cafe", r"\b(coffee|caf[eé]|restaurant|dinner|lunch|waiter)\b"),
+    ("cafe", r"\b(caf[eé]|restaurant|dinner|lunch|waiter)\b"),
     ("park", r"\b(park|outside|nature|jog|run|garden|fresh air)\b"),
-    ("street", r"\b(street|commute|bus|train|subway|city|traffic|crosswalk)\b"),
+    ("street", r"\b(street|road|commute|bus|train|subway|traffic|crosswalk|highway)\b"),
     ("social", r"\b(party|gathering|crowd|audience|friends|strangers|room full|social)\b"),
     ("bedroom", r"\b(bed|bedroom|sleep|night|morning|home|alone)\b"),
 ]
@@ -147,7 +147,7 @@ def build_scene(text, start, end, idx, prev_bg):
             finance = "saving"
 
     if activity == "cook":
-        s.update(background="cafe", mood="warm")
+        s.update(background="kitchen", mood="warm")
         s["actors"] = [_leo(-80, [[0, "stand"], [d * .18, "cook", .35], [d * .62, "cook", .35], [d * .88, "confident", .4]])]
         s["props"] = [{"type": "cafe_table", "x": 300, "y": 740, "z": 55}, {"type": "icon_badge", "x": 250, "y": 260, "icon": "heart", "color": "#7BDFB5", "show": [.25, None]}, {"type": "icon_badge", "x": -300, "y": 350, "icon": "clock", "color": "#FFB703", "show": [.8, None]}, {"type": "particles", "x": 260, "y": 430, "count": 16, "color": "#FFB703", "w": 300, "h": 260}]
     elif activity == "sleep":
@@ -155,7 +155,7 @@ def build_scene(text, start, end, idx, prev_bg):
         s["actors"] = [_leo(390, [[0, "sit+think"], [d * .25, "sit+sleep", .6], [d * .78, "sit+sleep", .6]])]
         s["props"] = [{"type": "clock", "x": -280, "y": 240, "speed": .35}, {"type": "icon_badge", "x": 130, "y": 260, "icon": "clock", "color": "#8ECAE6", "show": [.25, None]}, {"type": "thought_bubble", "x": 560, "y": 250, "icon": "spark", "text": "Zzz", "show": [.7, None]}, {"type": "particles", "x": 480, "y": 390, "count": 12, "color": "#8ECAE6", "w": 280, "h": 260}]
     elif finance:
-        bg = {"phone": "bedroom", "car": "street", "food": "cafe", "work": "office",
+        bg = {"phone": "bedroom", "car": "abstract", "food": "abstract", "work": "office",
               "time": "abstract", "saving": "bedroom"}[finance]
         s.update(background=bg, mood="warm" if finance in ("saving", "time") else "day")
         if finance == "work":
@@ -171,8 +171,8 @@ def build_scene(text, start, end, idx, prev_bg):
             s["props"] = [{"type": "icon_badge", "x": 230, "y": 300, "icon": "phone", "color": "#8ECAE6", "show": [.25, None]},
                           {"type": "clock", "x": 340, "y": 160, "speed": 1.5}]
         elif finance == "car":
-            s["actors"] = [_leo(-250, [[0, "walk"], [d * .30, "point", .4], [d * .72, "confident", .5]])]
-            s["props"] = [{"type": "car", "x": 260, "y": 850, "color": "#16A3A0"},
+            s["actors"] = [_leo(-260, [[0, "stand+think"], [d * .30, "point", .4], [d * .72, "confident", .5]])]
+            s["props"] = [{"type": "car", "x": 300, "y": 850, "scale": 2.0, "color": "#16A3A0"},
                           {"type": "icon_badge", "x": 230, "y": 250, "icon": "warning", "color": "#FF6B6B", "show": [.3, None]},
                           {"type": "arrow", "from": [100, 400], "to": [300, 560], "color": "#FFB703", "t0": .4, "dur": .8}]
         elif finance == "food":
@@ -258,6 +258,14 @@ def build_scene(text, start, end, idx, prev_bg):
         else:
             s["actors"] = [_leo(lx, [[0, "stand"], [0.7, emo_pose, 0.6]])]
             s["props"] = []
+    # Add a small animal illustration only when the narration literally calls for one.
+    # Avoid idioms such as "bird's-eye view" and "top dog".
+    animal = re.search(r"\b(dog|cat|bird|horse|rabbit|butterfly)\b", low)
+    if animal and not re.search(r"bird['’]s[- ]eye|top dog", low):
+        animal_id = animal.group(1)
+        if not any(p.get("type") == "asset" and p.get("asset_id") == animal_id for p in s.get("props", [])):
+            s.setdefault("props", []).append({"type": "asset", "asset_id": animal_id,
+                                              "x": 560, "y": 720, "scale": 0.68, "motion": "still"})
     return s
 
 
