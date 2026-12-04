@@ -93,6 +93,10 @@ class OpenRouterLLM:
 
     def __call__(self, system, user):
         url = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/chat/completions")
+        try:
+            max_tokens = max(8192, int(os.environ.get("OPENROUTER_MAX_TOKENS", "32768")))
+        except (TypeError, ValueError):
+            max_tokens = 32768
         body = {
             "model": self.model,
             "messages": [
@@ -100,7 +104,11 @@ class OpenRouterLLM:
                 {"role": "user", "content": user},
             ],
             "temperature": self.temperature,
-            "max_tokens": 8192,
+            # Scene plans are large JSON documents. ERNIE's free route supports a
+            # much larger completion than the old 8k cap; disable hidden reasoning
+            # so the budget is spent on the renderable plan itself.
+            "max_tokens": max_tokens,
+            "reasoning": {"enabled": False},
         }
         headers = {
             "Content-Type": "application/json",
@@ -140,11 +148,19 @@ class OpenRouterLLM:
                     part.get("text", "") for part in content
                     if isinstance(part, dict) and part.get("type") in ("text", "output_text")
                 )
+            finish_reason = data["choices"][0].get("finish_reason")
+            if finish_reason == "length":
+                usage = data.get("usage") or {}
+                raise LLMError(
+                    "OpenRouter output was truncated at max_tokens=%s (finish_reason=length, usage=%s); "
+                    "increase OPENROUTER_MAX_TOKENS or shorten the scene plan"
+                    % (os.environ.get("OPENROUTER_MAX_TOKENS", "32768"), usage)
+                )
             if isinstance(content, str) and content.strip():
                 return content
             raise LLMError(
                 "OpenRouter returned no usable text (finish_reason=%r, response_keys=%s)"
-                % (data["choices"][0].get("finish_reason"), sorted(data.keys()))
+                % (finish_reason, sorted(data.keys()))
             )
         except (KeyError, IndexError, TypeError):
             raise LLMError("OpenRouter response missing choices/message structure (keys=%s)" % sorted(data.keys()))
