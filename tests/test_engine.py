@@ -285,6 +285,20 @@ class BrainTests(unittest.TestCase):
         for t in (0.2, 1.5, 2.8):
             w.validate_svg(pr.svg_at(t))
 
+    def test_layout_guard_separates_stickers_from_actor_and_title_band(self):
+        raw = {"scenes": [{"start": 0, "end": 4, "background": "bedroom",
+                           "actors": [{"id": "leo", "x": -70, "poses": [[0, "stand+phone"]]}],
+                           "props": [{"type": "asset", "asset_id": "smartphone", "x": 110, "y": 230, "scale": 1.2}],
+                           "terms": [{"text": "Screen Black", "at": 0, "until": 3, "pos": "top"}]}]}
+        plan, warnings = brainmod.repair_plan(raw, [{"text": "He checked his phone.", "start": 0, "end": 4}])
+        scene = plan["scenes"][0]
+        phone = scene["props"][0]
+        self.assertGreaterEqual(phone["y"], 360)
+        self.assertGreater(phone["x"], 200)
+        self.assertTrue(any("title safe band" in w for w in warnings))
+        self.assertTrue(any("actor silhouette" in w for w in warnings))
+        w.validate_svg(w.Project(plan).svg_at(1.0))
+
     def test_non_movement_narration_cannot_use_generic_walk_cycle(self):
         segs = [{"text": "David sat quietly and worried about his future.", "start": 0, "end": 4}]
         raw = {"scenes": [{"start": 0, "end": 4, "background": "office",

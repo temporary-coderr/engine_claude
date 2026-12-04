@@ -52,6 +52,14 @@ CREATIVE RULES
    do not overlap their silhouettes. For infographic rows, keep each card/icon in its own clear column and
    place large foreground objects (especially phones) beside or below the row, never on top of its cards or labels.
    Leave a visible gap between adjacent infographic elements; if space is limited, reduce scale or use fewer items.
+   LAYOUT IS NON-NEGOTIABLE: reserve the top 18% of the frame for key-term pills; do not put stickers,
+   asset illustrations, bubbles or icon badges in that band. Keep them below y=360. Treat each actor as a
+   protected silhouette at least 300 world-units wide (including arms); keep every separate sticker/asset
+   at least 50 world-units beyond that silhouette. For a single actor near x=-80, a right-side sticker
+   should usually be around x=230 or farther, not x=80-150. Never place a large smartphone beside the
+   actor's hand or across their torso unless it is explicitly held as a small handheld prop. Check the
+   actual occupied width of the illustration, not just its center coordinate. Captions occupy the bottom
+   band; keep important props above y=820.
 
 8. Use the ASSET LIBRARY for richer, specific objects. Select exact asset_id values such as smartphone,
    alarm_clock, open_book, coffee_mug, refrigerator, laptop, brain_network, habit_loop, credit_card or
@@ -457,6 +465,73 @@ def _enforce_motion_semantics(scene, warns):
         warns.append("%s: removed generic walking; narration does not describe movement" % scene.get("id", "?"))
 
 
+def _layout_scene_elements(scene, warns):
+    """Deterministically keep floating stickers/assets clear of title text and actor silhouettes."""
+    if scene.get("split"):
+        for child in (scene.get("split") or {}).values():
+            if isinstance(child, dict):
+                _layout_scene_elements(child, warns)
+        return
+
+    actors = scene.get("actors") or []
+    actor_x = []
+    for actor in actors:
+        x = actor.get("x", 0)
+        if _keys_ok(x):
+            actor_x.extend(_num(k[1], 0.0) for k in x)
+        else:
+            actor_x.append(_num(x, 0.0))
+    if not actor_x:
+        return
+
+    has_top_terms = any(
+        isinstance(term, dict) and term.get("text") and term.get("pos", "top") in ("top", "upper")
+        for term in (scene.get("terms") or [])
+    )
+    moved = []
+    for prop in scene.get("props") or []:
+        kind = prop.get("type")
+        # These are standalone visual callouts, not furniture or actor-support props.
+        if kind not in ("asset", "icon_badge", "thought_bubble", "compare_orbs",
+                        "anxiety_knot", "chain", "custom_svg", "ripple"):
+            continue
+
+        y = prop.get("y", 720)
+        if isinstance(y, (int, float)) and has_top_terms and y < 360:
+            prop["y"] = 370
+            warns.append("%s: moved %s below the title safe band" % (scene.get("id", "?"), kind))
+            y = 370
+
+        x = prop.get("x", 0)
+        if _keys_ok(x):
+            prop_values = [_num(k[1], 0.0) for k in x]
+            prop_center = sum(prop_values) / len(prop_values)
+        elif isinstance(x, (int, float)):
+            prop_center = float(x)
+        else:
+            continue
+
+        scale = _num(prop.get("scale"), 1.0)
+        half_width = (125.0 if kind == "asset" else
+                      145.0 if kind in ("compare_orbs", "thought_bubble", "custom_svg") else
+                      100.0) * max(0.6, min(1.6, scale))
+        actor_left, actor_right = min(actor_x) - 150.0, max(actor_x) + 150.0
+        safe_left = actor_left - half_width - 50.0
+        safe_right = actor_right + half_width + 50.0
+        if safe_left <= prop_center <= safe_right:
+            candidates = [max(-850.0, safe_left), min(850.0, safe_right)]
+            candidates = [v for v in candidates if abs(v - prop_center) > 1.0]
+            if candidates:
+                new_center = min(candidates, key=lambda v: abs(v - prop_center))
+                delta = new_center - prop_center
+                if _keys_ok(x):
+                    prop["x"] = [[k[0], _num(k[1], 0.0) + delta] + list(k[2:]) for k in x]
+                else:
+                    prop["x"] = new_center
+                warns.append("%s: shifted %s away from actor silhouette" % (scene.get("id", "?"), kind))
+        moved.append(prop)
+
+
 def repair_plan(plan, segs, fmt="16:9", fps=30, tol=0.75):
     """Make an LLM plan safe: snap to narration boundaries, close gaps, clamp, drop unknowns. -> (plan, warnings)."""
     warns = []
@@ -481,6 +556,7 @@ def repair_plan(plan, segs, fmt="16:9", fps=30, tol=0.75):
         s.setdefault("id", "s%d" % (i + 1))
         s["id"] = "s%d" % (i + 1) if not re.match(r"^[A-Za-z0-9_\-]+$", str(s["id"])) else s["id"]
         _repair_scene(s, s["end"] - s["start"], warns)
+        _layout_scene_elements(s, warns)
         _enforce_motion_semantics(s, warns)
     bgs = [s["background"] for s in out if not s.get("split")]
     for i in range(2, len(bgs)):
