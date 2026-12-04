@@ -332,6 +332,26 @@ class BrainTests(unittest.TestCase):
         svg = pr.svg_at(1.0)
         self.assertIn("#C7C9CC", svg)
 
+    def test_story_stickers_are_grounded_and_change_between_scenes(self):
+        from wiselab_svg.brain import _enforce_story_stickers
+        plan = {"cues": [
+            {"start": 0, "end": 4, "text": "Noah worked on software code all morning."},
+            {"start": 4, "end": 8, "text": "He was exhausted and could not sleep."},
+            {"start": 8, "end": 12, "text": "His sister sent him a message."}],
+            "scenes": [
+                {"id": "work", "start": 0, "end": 4, "actors": [{"x": 0}], "props": []},
+                {"id": "rest", "start": 4, "end": 8, "actors": [{"x": 0}], "props": []},
+                {"id": "family", "start": 8, "end": 12, "actors": [{"x": 0}], "props": []}]}
+        out = _enforce_story_stickers(plan)
+        ids = [[p["asset_id"] for p in s["props"] if p.get("type") == "asset"] for s in out["scenes"]]
+        self.assertIn("laptop", ids[0])
+        self.assertTrue(any(x in ids[1] for x in ("sleep_cycle", "alarm_clock", "sleep_mask")))
+        self.assertTrue(any(x in ids[2] for x in ("chat_bubbles", "message_notification", "photo")))
+        self.assertNotEqual(ids[0], ids[1])
+        for scene in out["scenes"]:
+            self.assertLessEqual(len([p for p in scene["props"] if p.get("type") == "asset"]), 2)
+            self.assertTrue(all(p["x"] >= 300 for p in scene["props"] if p.get("type") == "asset"))
+
     def test_story_action_enforcement_adds_doctor_and_phone_charger(self):
         from wiselab_svg.brain import _enforce_story_actions
         plan = {"cues": [
