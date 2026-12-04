@@ -61,10 +61,33 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install video renderer
+      # GitHub-hosted runners are fresh each time. Cache downloaded Debian packages
+      # and skip apt entirely when the image already contains both render tools.
+      - name: Cache video-renderer packages
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: apt-${{ runner.os }}-ffmpeg-librsvg-v1
+          restore-keys: |
+            apt-${{ runner.os }}-ffmpeg-librsvg-
+
+      - name: Install video renderer (only if missing)
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg librsvg2-bin
+          set -euo pipefail
+          missing=0
+          command -v ffmpeg >/dev/null 2>&1 || missing=1
+          command -v rsvg-convert >/dev/null 2>&1 || missing=1
+          if [[ "$missing" -eq 1 ]]; then
+            # Keep downloaded .deb files so actions/cache can reuse them next run.
+            sudo rm -f /etc/apt/apt.conf.d/docker-clean
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg librsvg2-bin
+          else
+            echo "ffmpeg and rsvg-convert are already available; skipping apt."
+          fi
+          ffmpeg -version | head -n 1
+          rsvg-convert --version
 
       - name: Validate inputs
         shell: bash
