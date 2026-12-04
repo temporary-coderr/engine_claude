@@ -438,6 +438,9 @@ def _repair_scene(sc, d, warns, top=True):
         if p.get("type") not in PROPS:
             warns.append("%s: dropped unknown prop %r" % (sid, p.get("type")))
             continue
+        if sc.get("background") == "custom" and p.get("type") != "custom_svg":
+            warns.append("%s: removed library prop %r; custom scenes must use AI-drawn SVG objects" % (sid, p.get("type")))
+            continue
         if p.get("type") == "custom_svg":
             from .asset_library import sanitize_custom_svg
             try:
@@ -895,8 +898,7 @@ class Brain:
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 # Scene-specific art is authored by the model; do not inject library props.
                 # AI-authored scene art replaces automatic library stickers.
-                warns.extend(_enforce_opening_hook(plan))
-                warns.extend(_enforce_visual_diversity(plan))
+                # The AI art director owns custom-scene composition; legacy library hooks stay out.
             except LLMError as e:
                 report["errors"].append(str(e))
                 break  # network/key problems will not fix themselves
