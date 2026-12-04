@@ -52,6 +52,7 @@ PROP_DOCS = {
     "compare_orbs": "Scale change: how big it feels vs is. x,y,a{label,color},b{label,color},a_r(keyframes),b_r. Auto pops in.",
     "particles": "Ambient floating dots. x,y,count,color,w,h,seed.",
     "asset": "Curated detailed library object. Required asset_id from ASSET LIBRARY; x,y,scale(0.65-1.5),motion(float|still). Use story-specific assets.",
+    "custom_svg": "One safe model-generated SVG fragment for a story-critical object missing from the library; svg,x,y,scale.",
 }
 
 # Minimal valid configuration for each prop (used by tests and as prompt examples).
@@ -79,6 +80,7 @@ PROP_EXAMPLES = {
     "compare_orbs": {"x": 0, "y": 470, "a": {"label": "Feels"}, "b": {"label": "Is"}, "a_r": 120, "b_r": 50},
     "particles": {"x": 0, "y": 400, "count": 12},
     "asset": {"asset_id": "smartphone", "x": 180, "y": 690, "scale": 1.0},
+    "custom_svg": {"svg": "<g><rect x='-30' y='-50' width='60' height='50' fill='#D9EAF7'/><circle cx='0' cy='-25' r='8' fill='#2A9D8F'/></g>", "x": 180, "y": 690},
 }
 
 
