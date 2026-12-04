@@ -49,6 +49,14 @@ CREATIVE RULES
    distant decoration. Keep key-term text in the top safe band and never place text, bubbles, or labels over
    a character's head or face.
 
+8. Use the ASSET LIBRARY for richer, specific objects. Select exact asset_id values such as smartphone,
+   alarm_clock, open_book, coffee_mug, refrigerator, laptop, brain_network, habit_loop, credit_card or
+   running_shoe. Add 1-3 relevant assets when narration names concrete objects or a location needs detail.
+   Place physical objects at believable table/floor height. Use motion="float" only for conceptual graphics;
+   use motion="still" for physical objects. Never add random assets just to fill space. Example:
+   {"type":"asset","asset_id":"smartphone","x":180,"y":690,"scale":1.0}.
+   Every asset ID in the catalog is renderer-registered; never invent asset IDs.
+
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
 - Scenes must follow the SEGMENT TIMINGS exactly: start/end are absolute seconds and must sit on segment
