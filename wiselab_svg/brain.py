@@ -659,7 +659,7 @@ def _enforce_opening_hook(plan):
     # When the opening introduces a creator chasing fame, show the actual activity:
     # making/posting videos and checking the audience—not a generic city-road tableau.
     creator_hook = bool(re.search(
-        r"\b(famous|fame|followers?|likes?|social media|instagram|tiktok|post(ed|ing)? videos?|"
+        r"\b(famous|fame|followers?|likes|social media|instagram|tiktok|posted videos?|posting videos?|post videos?|"
         r"make videos?|creator|influencer|views)\b", opening))
     if creator_hook:
         sc["background"], sc["mood"] = "bedroom", "dusk"
