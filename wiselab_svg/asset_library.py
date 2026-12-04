@@ -33,8 +33,8 @@ _SVG_ATTRS = {"x","y","x1","y1","x2","y2","cx","cy","r","rx","ry","width","heigh
               "fill","fill-opacity","stroke","stroke-width","stroke-linecap","stroke-linejoin",
               "stroke-dasharray","opacity","transform","font-size","font-weight","text-anchor","dominant-baseline"}
 _SVG_COLOR = re.compile(r"^(?:#[0-9a-fA-F]{3,8}|none|white|black|red|green|blue|orange|purple|pink|gray|grey|gold|transparent)$")
-_SVG_PATH = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\\- ]+$")
-_SVG_TRANSFORM = re.compile(r"^(?:(?:translate|scale|rotate)\\([-+0-9.eE, ]+\\)\\s*)+$")
+_SVG_PATH = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\- ]+$")
+_SVG_TRANSFORM = re.compile(r"^(?:(?:translate|scale|rotate)\([-+0-9.eE, ]+\)\s*)+$")
 
 def sanitize_custom_svg(source):
     """Validate a compact SVG fragment and return sanitized vector markup."""
