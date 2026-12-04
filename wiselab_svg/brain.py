@@ -708,7 +708,7 @@ def _enforce_story_stickers(plan):
         (r"\b(focus|attention|distract|concentrat|notification|scroll|phone|app|social media)\b", ["smartphone", "focus_target", "message_notification"]),
         (r"\b(plan|calendar|schedule|deadline|time|hour|stop time|weekly|day off)\b", ["desk_calendar", "stopwatch", "progress_badge"]),
         (r"\b(money|dollar|salary|pay|paid|saving|saved|spend|expense|budget|cost)\b", ["cash_stack", "receipt", "credit_card"]),
-        (r"\b(idea|creative|solution|learn|understand|realiz|remember|think)\b", ["idea_bulb", "brain_network", "open_book"]),
+        (r"\b(idea|creative|solution|learn|understand|realiz|remember)\b", ["idea_bulb", "brain_network", "open_book"]),
         (r"\b(walk|run|running|exercise|gym|fitness|move|movement)\b", ["running_shoe", "stopwatch", "water_bottle"]),
         (r"\b(train|commute|bus|subway|station|drive|driving|travel)\b", ["train", "city_bus", "road_sign"]),
     ]
