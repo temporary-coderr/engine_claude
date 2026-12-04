@@ -634,6 +634,44 @@ def _enforce_story_actions(plan):
             sc["background"], sc["mood"] = "kitchen", "warm"
             if not any(p.get("type") == "phone_charger" for p in props):
                 props.append({"type": "phone_charger", "x": 220, "y": 720, "show": [0, None]})
+
+        # A vehicle mentioned as a bill/loan is a finance subject, not a road scene.
+        car_finance = re.search(r"\b(car loan|auto loan|car payment|vehicle payment|car insurance|monthly payment on (?:his|her|the) car)\b", low)
+        physical_travel = re.search(r"\b(drove|driving|drive to|road|highway|traffic|commut|travel|ride|riding)\b", low)
+        if car_finance and not physical_travel:
+            sc["background"] = "abstract"
+            for actor in actors:
+                poses = actor.get("poses") or []
+                for pose in poses:
+                    if len(pose) > 1 and isinstance(pose[1], str) and pose[1].split(":")[0] == "walk":
+                        pose[1] = "stand+think"
+            car = next((p for p in props if p.get("type") == "car"), None)
+            if car is None:
+                car = {"type": "car", "x": 300, "y": 850, "scale": 2.0, "show": [0, None]}
+                props.append(car)
+            else:
+                car["scale"] = max(1.8, _num(car.get("scale"), 1.0))
+                car.setdefault("x", 300)
+                car.setdefault("y", 850)
+
+        # Coffee as a purchase/drink is an object, not automatic proof of a cafe setting.
+        coffee = re.search(r"\b(coffee|espresso|latte|cappuccino)\b", low)
+        venue = re.search(r"\b(cafe|caf[eé]|coffee shop|coffeehouse|coffee bar|restaurant|diner|barista|waiter)\b", low)
+        if coffee and not venue:
+            finance_context = re.search(r"\b(spent|spending|cost|costs|price|budget|money|dollar|expense|expensive|saving|save)\b|\$", low)
+            home_context = re.search(r"\b(home|kitchen|brew|brewed|made|making|morning routine)\b", low)
+            if finance_context:
+                sc["background"] = "abstract"
+                props[:] = [p for p in props if p.get("type") != "cafe_table"]
+            elif home_context and sc.get("background") == "cafe":
+                sc["background"] = "kitchen"
+                props[:] = [p for p in props if p.get("type") != "cafe_table"]
+            elif sc.get("background") == "cafe":
+                sc["background"] = "abstract"
+                props[:] = [p for p in props if p.get("type") != "cafe_table"]
+            if not any(p.get("type") == "asset" and p.get("asset_id") == "coffee_mug" for p in props):
+                props.append({"type": "asset", "asset_id": "coffee_mug", "x": 350, "y": 720,
+                              "scale": 0.72, "motion": "still"})
     return plan
 
 

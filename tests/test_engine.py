@@ -519,5 +519,27 @@ class AssetLibraryTests(unittest.TestCase):
         car = next(p for p in scene["props"] if p.get("type") == "car")
         self.assertGreaterEqual(car.get("scale", 1.0), 1.8)
 
+
+    def test_llm_scene_semantics_separate_car_finance_from_road(self):
+        plan = {"cues":[{"text":"He worried about the monthly payment on his car loan.","start":0,"end":4}],
+                "scenes":[{"start":0,"end":4,"background":"street","text":"He worried about the monthly payment on his car loan.",
+                           "actors":[{"id":"leo","poses":[[0,"walk"]]}],
+                           "props":[{"type":"car","x":100,"y":850,"scale":0.5}]}]}
+        brainmod._enforce_story_actions(plan)
+        scene=plan["scenes"][0]
+        self.assertEqual(scene["background"],"abstract")
+        self.assertEqual(scene["actors"][0]["poses"][0][1],"stand+think")
+        self.assertGreaterEqual(scene["props"][0]["scale"],1.8)
+
+    def test_llm_coffee_expense_uses_mug_not_repeated_cafe_set(self):
+        plan = {"cues":[{"text":"He spent too much money on coffee.","start":0,"end":4}],
+                "scenes":[{"start":0,"end":4,"background":"cafe","text":"He spent too much money on coffee.",
+                           "actors":[],"props":[{"type":"cafe_table","x":300,"y":740}]}]}
+        brainmod._enforce_story_actions(plan)
+        scene=plan["scenes"][0]
+        self.assertEqual(scene["background"],"abstract")
+        self.assertFalse(any(p["type"]=="cafe_table" for p in scene["props"]))
+        self.assertIn("coffee_mug",[p.get("asset_id") for p in scene["props"]])
+
 if __name__ == "__main__":
     unittest.main()
