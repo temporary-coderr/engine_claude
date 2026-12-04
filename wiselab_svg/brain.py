@@ -691,6 +691,70 @@ def _enforce_story_actions(plan):
     return plan
 
 
+
+def _enforce_story_stickers(plan):
+    """Add a small, story-grounded vector sticker vocabulary to scenes that need it.
+
+    Stickers are selected from narration cues, not randomly. Adjacent scenes avoid
+    repeating the same illustration, and placement stays outside the actor silhouette.
+    """
+    rules = [
+        (r"\b(software|software engineer|programmer|coding|code|debug|computer|laptop|keyboard|screen|monitor)\b", ["laptop", "desktop_monitor", "task_checklist"]),
+        (r"\b(doctor|physician|clinic|hospital|medical|health|checkup)\b", ["stethoscope", "medical_cross", "thermometer"]),
+        (r"\b(sister|brother|mother|father|family|friend|texted|message|call|called)\b", ["chat_bubbles", "message_notification", "photo"]),
+        (r"\b(sleep|bed|insomnia|tired|rest|woke|wake|night|morning)\b", ["sleep_cycle", "alarm_clock", "sleep_mask"]),
+        (r"\b(lunch|meal|food|eat|eating|breakfast|sandwich)\b", ["sandwich", "water_glass", "plate"]),
+        (r"\b(stress|anxious|anxiety|overwhelmed|pressure|burnout|exhausted)\b", ["stress_cloud", "brain_network", "heart"]),
+        (r"\b(focus|attention|distract|concentrat|notification|scroll|phone|app|social media)\b", ["smartphone", "focus_target", "message_notification"]),
+        (r"\b(plan|calendar|schedule|deadline|time|hour|stop time|weekly|day off)\b", ["desk_calendar", "stopwatch", "progress_badge"]),
+        (r"\b(money|dollar|salary|pay|paid|saving|saved|spend|expense|budget|cost)\b", ["cash_stack", "receipt", "credit_card"]),
+        (r"\b(idea|creative|solution|learn|understand|realiz|remember|think)\b", ["idea_bulb", "brain_network", "open_book"]),
+        (r"\b(walk|run|running|exercise|gym|fitness|move|movement)\b", ["running_shoe", "stopwatch", "water_bottle"]),
+        (r"\b(train|commute|bus|subway|station|drive|driving|travel)\b", ["train", "city_bus", "road_sign"]),
+    ]
+    previous = set()
+    for sc in plan.get("scenes") or []:
+        start, end = sc.get("start", 0), sc.get("end", 0)
+        cue = " ".join(str(c.get("text", "")) for c in (plan.get("cues") or [])
+                       if c.get("start", 0) < end and c.get("end", 0) > start)
+        low = (str(sc.get("text", "")) + " " + cue).lower()
+        matches = []
+        for pattern, choices in rules:
+            if re.search(pattern, low):
+                matches.extend(choices)
+        if not matches:
+            previous = set()
+            continue
+        existing = [p for p in (sc.get("props") or [])
+                    if p.get("type") == "asset" and p.get("asset_id")]
+        used = {p.get("asset_id") for p in existing}
+        # Keep any model-selected, relevant asset, then add up to two distinct stickers.
+        candidates = []
+        for name in matches:
+            if name not in used and name not in previous and name not in candidates:
+                candidates.append(name)
+        slots = max(0, 2 - len(existing))
+        if not slots:
+            previous = used
+            continue
+        actors = sc.get("actors") or []
+        actor_xs = [_num(a.get("x"), 0) for a in actors if isinstance(a.get("x"), (int, float))]
+        # Put the sticker cluster on the opposite side of the lead actor.
+        side = 1 if not actor_xs or sum(actor_xs) / len(actor_xs) <= 0 else -1
+        props = sc.setdefault("props", [])
+        for i, name in enumerate(candidates[:slots]):
+            conceptual = name in {"sleep_cycle", "stress_cloud", "brain_network", "focus_target",
+                                  "idea_bulb", "habit_loop", "progress_badge"}
+            x = side * (365 if i == 0 else 300)
+            y = 535 if i == 0 else 650
+            props.append({"type": "asset", "asset_id": name, "x": x, "y": y,
+                          "scale": 0.78 if i == 0 else 0.66,
+                          "motion": "float" if conceptual else "still",
+                          "show": [0, None]})
+            used.add(name)
+        previous = used
+    return plan
+
 def _opening_story_text(plan):
     """Use the first few narration cues to understand the opening hook, not just the first sentence."""
     cues = plan.get("cues") or []
@@ -825,6 +889,7 @@ class Brain:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 plan = _enforce_story_actions(plan)
+                plan = _enforce_story_stickers(plan)
                 warns.extend(_enforce_opening_hook(plan))
                 warns.extend(_enforce_visual_diversity(plan))
             except LLMError as e:
@@ -844,6 +909,7 @@ class Brain:
             raise RuntimeError("LLM plan failed: %s" % "; ".join(map(str, report["errors"][-3:])))
         plan = plan_from_narration(segs, fmt=fmt, fps=fps)
         plan["cues"] = segs
+        plan = _enforce_story_stickers(plan)
         opening_warnings = _enforce_opening_hook(plan)
         diversity_warnings = _enforce_visual_diversity(plan)
         report.update(source="rules-fallback", warnings=opening_warnings + diversity_warnings)
