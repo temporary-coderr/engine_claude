@@ -497,6 +497,19 @@ class AssetLibraryTests(unittest.TestCase):
         self.assertIn("#F4E7C1", svg)
         w.validate_svg(svg)
 
+    def test_ai_authored_custom_background_renders_without_background_library(self):
+        raw = {"scenes":[{"start":0,"end":4,"background":"custom",
+            "background_svg":"<rect x='-1000' y='0' width='2000' height='1050' fill='#26364A'/><path d='M-1000 600 L-300 250 L250 600 Z' fill='#526B7A'/>",
+            "props":[{"type":"custom_svg","svg":"<g><rect x='-70' y='-120' width='140' height='120' fill='#F4E7C1'/><circle cx='0' cy='-80' r='24' fill='#26364A'/></g>","x":120,"y":680}]}]}
+        fixed, warns = brainmod.repair_plan(raw, [{"text":"A person enters a new room.","start":0,"end":4}])
+        self.assertEqual(fixed["scenes"][0]["background"], "custom")
+        self.assertTrue(fixed["scenes"][0]["background_svg"])
+        svg = w.Project(fixed).svg_at(1.0)
+        self.assertIn("#26364A", svg)
+        self.assertIn("#526B7A", svg)
+        self.assertIn("#F4E7C1", svg)
+        w.validate_svg(svg)
+
     def test_custom_svg_rejects_unsafe_markup(self):
         raw = {"scenes":[{"start":0,"end":4,"background":"office","props":[
             {"type":"custom_svg","svg":"<script>alert(1)</script>"}]}]}
