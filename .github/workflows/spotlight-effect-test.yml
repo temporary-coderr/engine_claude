@@ -50,6 +50,7 @@ jobs:
     timeout-minutes: 30
     env:
       SCRIPT_PATH: ${{ github.event.inputs.script_path || '' }}
+      PUSH_BEFORE: ${{ github.event.before || '' }}
       DURATION: ${{ github.event.inputs.duration || '' }}
       HINT_PATH: ${{ github.event.inputs.hint_path || '' }}
       VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
@@ -57,6 +58,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -94,7 +97,7 @@ jobs:
           set -euo pipefail
           script_path="$SCRIPT_PATH"
           if [[ -z "$script_path" && "$GITHUB_EVENT_NAME" == "push" ]]; then
-            before="${GITHUB_EVENT_BEFORE:-}"
+            before="${PUSH_BEFORE:-}"
             if [[ -n "$before" && "$before" != "0000000000000000000000000000000000000000" ]]; then
               changed_files="$(git diff --name-only "$before" "$GITHUB_SHA")"
             else
