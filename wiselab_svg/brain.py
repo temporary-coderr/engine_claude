@@ -109,14 +109,29 @@ class OpenRouterLLM:
             "X-Title": "WISE-LAB Video Engine",
         }
         req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as response:
-                data = json.load(response)
-        except urllib.error.HTTPError as e:
-            detail = e.read().decode("utf-8", "replace")[:3000]
-            raise LLMError("OpenRouter HTTP %s: %s" % (e.code, detail))
-        except Exception as e:
-            raise LLMError("OpenRouter request failed: %s" % type(e).__name__)
+        data = None
+        for attempt in range(4):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as response:
+                    data = json.load(response)
+                break
+            except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", "replace")[:3000]
+                if e.code == 429 and attempt < 3:
+                    # Free OpenRouter routes can be temporarily throttled by a shared
+                    # upstream pool. Respect Retry-After when present; otherwise back off.
+                    retry_after = e.headers.get("Retry-After")
+                    try:
+                        delay = min(60.0, max(1.0, float(retry_after))) if retry_after else (5.0, 15.0, 30.0)[attempt]
+                    except (TypeError, ValueError):
+                        delay = (5.0, 15.0, 30.0)[attempt]
+                    time.sleep(delay)
+                    continue
+                raise LLMError("OpenRouter HTTP %s: %s" % (e.code, detail))
+            except Exception as e:
+                raise LLMError("OpenRouter request failed: %s" % type(e).__name__)
+        if data is None:
+            raise LLMError("OpenRouter request exhausted retry attempts after repeated HTTP 429 rate limits")
         try:
             message = data["choices"][0].get("message") or {}
             content = message.get("content")
