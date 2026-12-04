@@ -37,6 +37,18 @@ CREATIVE RULES
    approach, cross, commute, travel, or drive). For thinking, reacting, working, waiting, talking-without-speech,
    or reflecting, use an appropriate stationary pose and meaningful hand/arm action. Never reuse the same
    walking-in composition across unrelated scenes. Each scene must depict its specific narrated event.
+OPENING SCENE (CRITICAL — make every story feel like a different film): The scene beginning at 0 seconds must
+   visualize the specific opening situation from this script, not a reusable channel intro. Read the first 2-3
+   narration segments to identify the first concrete event, place, object, or tension. If the first sentence only
+   introduces a person's name/age/location, look ahead to the next sentence and open on that actual event or
+   meaningful setting. Choose a story-specific opening composition: an environmental wide shot, an object/detail
+   close-up, a character already mid-action, an over-the-shoulder view, a strong silhouette, or a symbolic visual
+   tied to the conflict. Do not default to a centered host standing and facing camera, a generic bedroom/office,
+   or a character simply holding a phone. The opening background, camera, actor pose, view angle, and first prop
+   must be justified by the opening narration. Establish the story's world and conflict immediately; it is not a
+   title card. Do not copy the opening composition from unrelated stories. Prefer no actor if a place/object tells
+   the opening more clearly.
+
 4. Show emotion with poses (worry, think, surprised, smile, confident, embarrassed, sad) and change pose when
    the narration's feeling changes. Never use 'talk' (narration is voice-over).
 5. Keep the plan compact: use about 7 scenes for a 40-second story; group related narration instead of making
@@ -623,6 +635,12 @@ def _enforce_story_actions(plan):
 def _user_prompt(segs, fmt, hint, errors, prev):
     lines = ["FORMAT: %s" % fmt, "TOTAL: %.2f seconds" % segs[-1]["end"], "SEGMENT TIMINGS (immutable):"]
     lines += ["[%d] %.2f-%.2f | %s" % (i, s["start"], s["end"], s["text"]) for i, s in enumerate(segs)]
+    opening = " ".join(s["text"].strip() for s in segs[:3])
+    lines += ["", "OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE:",
+              "Build the 0-second scene from this opening context: " + opening,
+              "Choose a distinct setting, camera framing, angle and action that fit these exact words. " 
+              "Do not begin with a generic centered standing host, generic room, or default phone-holding pose. " 
+              "If this is only a character introduction, use the next sentence to find the real visual hook."]
     if hint:
         lines += ["", "SCENE PLAN HINT FROM THE WRITER (follow where sensible):", hint]
     if errors:

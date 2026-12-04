@@ -196,6 +196,9 @@ class BrainTests(unittest.TestCase):
         for k in BACKGROUNDS:
             self.assertIn(k, seen["s"])
         self.assertIn("0.00-4.20", seen["u"]); self.assertIn("9:16", seen["u"]); self.assertIn("open on the room", seen["u"])
+        self.assertIn("OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE", seen["u"])
+        self.assertIn("first 2-3", seen["s"])
+        self.assertIn("generic centered standing host", seen["u"])
 
     def test_junk_then_good_retries_with_error_feedback(self):
         outs = ["not json at all", json.dumps(self.good_plan())]; users = []
