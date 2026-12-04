@@ -20,9 +20,10 @@ from .scene import Project
 from .validate import validate_svg
 
 SYSTEM = """You are the creative director and motion-design brain of WISE-LAB, an English psychology and
-human-behaviour education channel for US viewers. You turn narration into a SCENE PLAN (JSON) that a
-deterministic SVG engine renders. Prefer the reusable catalog, but when a story-critical visual is genuinely
-missing, create one compact custom SVG illustration with the custom_svg prop. The renderer sanitizes it.
+human-behaviour education channel for US viewers. You turn narration into a SCENE PLAN (JSON) and act as the visual art director. The renderer draws your
+scene-specific vector artwork. Do NOT choose from the background or object libraries. Invent and draw
+a new environment and story-specific objects for every scene using background_svg and custom_svg.
+Reusable human character rigs are allowed to preserve character identity. The renderer sanitizes all SVG.
 
 CREATIVE RULES
 1. For each phrase: name the psychological idea, the feeling to convey, then pick the visual that explains it.
@@ -31,8 +32,13 @@ CREATIVE RULES
    thinking, split screen=imagined vs real, chain=cause and effect, compare_orbs=perceived vs actual size).
 2. One consistent host: actor id 'leo', look 'leo' in every scene where a person is needed. Add secondary
    characters (ava, sam, mia, ben, kai, elder_man) only when the story needs them. For any elderly/old man, you MUST use look "elder_man" (silver-haired man with moustache and age lines); never use ava, mia, or another female look for a male character.
-3. Vary environments, camera and mood. Never use the same background in three consecutive scenes; avoid
-   repeating the same prop layout. Match mood to emotion. Do NOT use walking as a default idle animation:
+3. INVENT A NEW ENVIRONMENT FOR EVERY SCENE. Set background:"custom" and provide background_svg: a complete,
+   original SVG fragment depicting the actual location and its architecture, furniture, lighting, depth and
+   atmosphere. Never reuse a stock room, generic gradient, or prior scene composition. Each scene gets its own
+   drawn environment, even when the location repeats: change camera angle, time of day, furniture arrangement,
+   foreground framing and details. Use world coordinates x=-1000..1000 and y=0..1050; fill the whole canvas.
+   Use layered shapes (distant view, walls/windows, midground furniture, floor, foreground silhouettes).
+   Match mood to emotion. Never use the named background library. Do NOT use walking as a default idle animation:
    a character walks only when the narration explicitly describes physical movement (walk, run, enter, leave,
    approach, cross, commute, travel, or drive). For thinking, reacting, working, waiting, talking-without-speech,
    or reflecting, use an appropriate stationary pose and meaningful hand/arm action. Never reuse the same
@@ -96,11 +102,11 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
 ILLUSTRATED EXPLAINER GRAPHICS (IMPORTANT FOR WISE-LAB)
 - Do not make every scene a character standing in a background. Across a typical 2-5 minute story, include 2-4 purposeful visual-explainer moments when the narration contains a process, contrast, repeated behaviour, consequence, decision, or measurable change. Use fewer for a short story; never force graphics into a purely emotional beat.
 - Prefer a bold, readable vector diagram integrated into the scene: cause -> effect flow, habit/feedback loop, before-vs-after comparison, decision tree, 3-step framework, timeline, progress path, or a simple bar/line chart.
-- Build these as one custom_svg prop in the relevant scene when no suitable registered asset exists. Use simple flat 2D comic/editorial design, large icons, clear arrows, generous spacing, and only a few short labels. Keep all text large enough to read at 1920x1080 and avoid the character/caption safe zones. The graphic should occupy a deliberate side panel or full-frame explainer composition, not float randomly over the actor.
+- Build these as original custom_svg props; do not use registered assets or prop library elements. Use simple flat 2D comic/editorial design, large icons, clear arrows, generous spacing, and only a few short labels. Keep all text large enough to read at 1920x1080 and avoid the character/caption safe zones. The graphic should occupy a deliberate side panel or full-frame explainer composition, not float randomly over the actor.
 - Example visual for burnout: "always available" -> "no recovery" -> "fatigue"; then a separate 3-step recovery path: "stop time" -> "real break" -> "protected day". Use icons such as laptop, clock, battery, calendar and brain. For a habit story, show a circular trigger -> action -> reward loop. For a decision story, show a clear branching path.
 - Charts must only use numerical values explicitly stated in the narration or supplied visual instructions. Never invent statistics, percentages, dates, or data points. If the story gives no numbers, use a qualitative diagram or timeline with honest labels instead of a fake quantitative chart.
 - Vary the visual grammar: do not repeat the same infographic layout in adjacent scenes. Alternate between cinematic character scenes, close-up object scenes, and diagram/explainer scenes. The diagram must explain the exact narration being spoken at that moment.
-- Keep one custom_svg per scene maximum, under 6000 characters and 80 SVG elements as specified below. Never put dense paragraphs inside diagrams.
+- Keep each SVG fragment under 6000 characters and 80 SVG elements as specified below. Never put dense paragraphs inside diagrams.
 
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
@@ -121,7 +127,7 @@ CATALOG
 %s
 
 EXAMPLE (abridged)
-{"scenes":[{"id":"s1","start":0,"end":4.2,"text":"...","background":"social","mood":"dusk",
+{"scenes":[{"id":"s1","start":0,"end":4.2,"text":"...","background":"custom","background_svg":"<rect x='-1000' y='0' width='2000' height='1050' fill='#26364A'/><rect x='-900' y='100' width='500' height='500' fill='#526B7A'/>","mood":"dusk",
  "actors":[{"id":"leo","look":"leo","x":0,"y":720,"poses":[[0,"stand"],[0.8,"worry",0.6]]}],
  "props":[{"type":"spotlight","target":[0,720],"radius":170,"intensity":[[0,0],[1,1]]},
           {"type":"spotlight_dim","target":[0,720],"radius":170,"dim":[[0,0],[1.5,0.55]],"hole":[210,330]},
@@ -380,7 +386,15 @@ def _repair_scene(sc, d, warns, top=True):
     bg_aliases = {"apartment": "bedroom", "home": "bedroom", "bus_stop": "street", "bus stop": "street"}
     if sc.get("background") in bg_aliases:
         sc["background"] = bg_aliases[sc["background"]]
-    if sc.get("background") not in BACKGROUNDS and not sc.get("split"):
+    if sc.get("background") == "custom":
+        from .asset_library import sanitize_custom_svg
+        try:
+            sc["background_svg"] = sanitize_custom_svg(sc.get("background_svg", ""))
+        except ValueError as exc:
+            warns.append("%s: invalid custom background (%s) -> abstract fallback" % (sid, exc))
+            sc["background"] = "abstract"
+            sc.pop("background_svg", None)
+    elif sc.get("background") not in BACKGROUNDS and not sc.get("split"):
         warns.append("%s: unknown background %r -> abstract" % (sid, sc.get("background")))
         sc["background"] = "abstract"
     sc.setdefault("background", "abstract")
@@ -890,7 +904,7 @@ class Brain:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 plan = _enforce_story_actions(plan)
-                plan = _enforce_story_stickers(plan)
+                # AI-authored scene art replaces automatic library stickers.
                 warns.extend(_enforce_opening_hook(plan))
                 warns.extend(_enforce_visual_diversity(plan))
             except LLMError as e:
@@ -910,7 +924,7 @@ class Brain:
             raise RuntimeError("LLM plan failed: %s" % "; ".join(map(str, report["errors"][-3:])))
         plan = plan_from_narration(segs, fmt=fmt, fps=fps)
         plan["cues"] = segs
-        plan = _enforce_story_stickers(plan)
+        # AI-authored scene art replaces automatic library stickers.
         opening_warnings = _enforce_opening_hook(plan)
         diversity_warnings = _enforce_visual_diversity(plan)
         report.update(source="rules-fallback", warnings=opening_warnings + diversity_warnings)
