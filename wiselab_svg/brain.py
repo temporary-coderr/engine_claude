@@ -86,7 +86,7 @@ class OpenRouterLLM:
     """OpenRouter OpenAI-compatible chat-completions client. Needs OPENROUTER_API_KEY."""
     def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
         self.key = api_key or os.environ.get("OPENROUTER_API_KEY")
-        self.model = model or os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
+        self.model = model or os.environ.get("OPENROUTER_MODEL", "baidu/ernie-5.5-flash-preview:free")
         self.temperature, self.timeout = temperature, timeout
         if not self.key:
             raise LLMError("set OPENROUTER_API_KEY to use the OpenRouter brain")

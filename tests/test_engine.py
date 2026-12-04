@@ -242,13 +242,13 @@ class BrainTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             w.Brain(lambda s, u: "nope", max_tries=1, fallback=False).plan(SEGS)
 
-    def test_openrouter_requires_api_key_and_uses_gemma_default(self):
+    def test_openrouter_requires_api_key_and_uses_ernie_default(self):
         old = os.environ.pop("OPENROUTER_API_KEY", None)
         try:
             with self.assertRaises(w.LLMError):
                 brainmod.OpenRouterLLM()
             client = brainmod.OpenRouterLLM(api_key="test-key")
-            self.assertEqual(client.model, "google/gemma-4-31b-it:free")
+            self.assertEqual(client.model, "baidu/ernie-5.5-flash-preview:free")
         finally:
             if old:
                 os.environ["OPENROUTER_API_KEY"] = old
