@@ -381,6 +381,11 @@ def _repair_scene(sc, d, warns, top=True):
         if p.get("type") not in PROPS:
             warns.append("%s: dropped unknown prop %r" % (sid, p.get("type")))
             continue
+        if p.get("type") == "asset":
+            from .asset_library import ASSET_CATALOG
+            if p.get("asset_id") not in ASSET_CATALOG:
+                warns.append("%s: dropped unknown asset_id %r" % (sid, p.get("asset_id")))
+                continue
         if "show" in p:
             sh = p["show"]
             if isinstance(sh, list) and sh:

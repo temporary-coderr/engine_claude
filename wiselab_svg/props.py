@@ -6,7 +6,7 @@ import math
 from .character import draw_character, pose_dict, blend
 from .gfx import lin, rad, blur_filter, text, tw, wrap, icon
 from .palette import BRAND, CROWD
-from .util import f, g, T, R, S, rng, shade, mix_color, EASE, clamp
+from .util import f, g, T, R, S, rng, shade, mix_color, EASE, clamp\nfrom .asset_library import render_asset
 
 
 def _xy(P, t):
@@ -524,5 +524,5 @@ PROPS = {
     "mirror": (mirror, dict(z=28)), "door": (door, dict(z=22)),
     "thought_bubble": (thought_bubble, dict(z=70, pop=True)), "speech_bubble": (speech_bubble, dict(z=70, pop=True)),
     "icon_badge": (icon_badge, dict(z=65, pop=True)), "ripple": (ripple, dict(z=55)), "arrow": (arrow, dict(z=75)),
-    "chain": (chain, dict(z=60)), "compare_orbs": (compare_orbs, dict(z=60, pop=True)), "particles": (particles, dict(z=10)),
+    "chain": (chain, dict(z=60)), "compare_orbs": (compare_orbs, dict(z=60, pop=True)), "particles": (particles, dict(z=10)),\n    "asset": (render_asset, dict(z=65, pop=True)),
 }

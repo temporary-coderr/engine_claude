@@ -8,6 +8,7 @@ from wiselab_svg.catalog import PROP_DOCS, PROP_EXAMPLES, capabilities
 from wiselab_svg.character import POSES, pose_dict, foot_drop
 from wiselab_svg.palette import LOOKS, MOODS
 from wiselab_svg.props import PROPS
+from wiselab_svg.asset_library import ASSET_CATALOG, ASSET_DOCS, ASSET_EXAMPLES
 from wiselab_svg.util import Track, f
 
 HERE = os.path.dirname(__file__)
@@ -358,6 +359,38 @@ class Output(unittest.TestCase):
             self.assertGreater(os.path.getsize(out), 5000)
         finally:
             shutil.rmtree(d, ignore_errors=True)
+
+
+
+class AssetLibraryTests(unittest.TestCase):
+    def test_library_has_100_plus_registered_assets(self):
+        self.assertGreaterEqual(len(ASSET_CATALOG), 100)
+        self.assertEqual(set(ASSET_CATALOG), set(ASSET_DOCS))
+        self.assertEqual(set(ASSET_CATALOG), set(ASSET_EXAMPLES))
+
+    def test_ernie_prompt_can_discover_assets(self):
+        from wiselab_svg.catalog import prompt_catalog, capabilities
+        prompt = prompt_catalog()
+        self.assertIn("smartphone", prompt)
+        self.assertIn("habit_loop", prompt)
+        self.assertIn("asset", PROPS)
+        self.assertIn("assets", capabilities())
+
+    def test_assets_render_valid_svg(self):
+        pr = one_scene("bedroom", props=[
+            {"type":"asset","asset_id":"smartphone","x":160,"y":690},
+            {"type":"asset","asset_id":"bedside_table","x":-180,"y":720,"motion":"still"},
+            {"type":"asset","asset_id":"dopamine_spark","x":0,"y":300,"motion":"float"},
+        ])
+        for tm in (0.2, 1.0, 2.5):
+            w.validate_svg(pr.svg_at(tm))
+
+    def test_unknown_asset_is_removed_by_brain_repair(self):
+        raw = {"scenes":[{"start":0,"end":4,"background":"abstract","props":[
+            {"type":"asset","asset_id":"not_real","x":0,"y":500}]}]}
+        plan, warnings = brainmod.repair_plan(raw, [{"text":"A concept.","start":0,"end":4}])
+        self.assertEqual(plan["scenes"][0]["props"], [])
+        self.assertTrue(any("unknown asset_id" in x for x in warnings))
 
 
 if __name__ == "__main__":

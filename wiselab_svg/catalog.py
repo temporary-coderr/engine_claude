@@ -4,6 +4,7 @@ from .backgrounds import BACKGROUNDS
 from .character import POSES, HOLD
 from .palette import MOODS, LOOKS
 from .props import PROPS
+from .asset_library import ASSET_CATALOG, ASSET_DOCS, ASSET_EXAMPLES
 
 CAMERAS = ["push_in", "pull_out", "pan_left", "pan_right", "hold", "focus"]
 TRANSITIONS = ["fade", "slide", "iris", "wipe", "zoom"]
@@ -50,6 +51,7 @@ PROP_DOCS = {
     "chain": "Cause->effect sequence. x,y,nodes[{label(<=3 words),icon,color}],t0,step,gap. Vertical on 9:16.",
     "compare_orbs": "Scale change: how big it feels vs is. x,y,a{label,color},b{label,color},a_r(keyframes),b_r. Auto pops in.",
     "particles": "Ambient floating dots. x,y,count,color,w,h,seed.",
+    "asset": "Curated detailed library object. Required asset_id from ASSET LIBRARY; x,y,scale(0.65-1.5),motion(float|still). Use story-specific assets.",
 }
 
 # Minimal valid configuration for each prop (used by tests and as prompt examples).
@@ -76,6 +78,7 @@ PROP_EXAMPLES = {
     "chain": {"x": 0, "y": 480, "nodes": [{"label": "Trigger", "icon": "bulb"}, {"label": "Worry", "icon": "warning"}, {"label": "Avoid", "icon": "x"}]},
     "compare_orbs": {"x": 0, "y": 470, "a": {"label": "Feels"}, "b": {"label": "Is"}, "a_r": 120, "b_r": 50},
     "particles": {"x": 0, "y": 400, "count": 12},
+    "asset": {"asset_id": "smartphone", "x": 180, "y": 690, "scale": 1.0},
 }
 
 
@@ -93,6 +96,7 @@ def capabilities():
         "transitions": TRANSITIONS,
         "icons": ICONS,
         "props": {k: PROP_DOCS.get(k, "") for k in PROPS},
+        "assets": ASSET_CATALOG,
     }
 
 
@@ -109,4 +113,6 @@ def prompt_catalog():
               "TRANSITIONS: " + ", ".join(c["transitions"]),
               "ICONS: " + ", ".join(c["icons"]), "PROPS:"]
     lines += ["  %s: %s" % kv for kv in c["props"].items()]
+    lines += ["ASSET LIBRARY (exact asset_id values):"]
+    lines += ["  %s [%s]: %s" % (n, m["category"], m["description"]) for n, m in ASSET_CATALOG.items()]
     return "\n".join(lines)
