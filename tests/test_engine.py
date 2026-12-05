@@ -499,7 +499,7 @@ class AssetLibraryTests(unittest.TestCase):
 
     def test_ai_authored_custom_background_renders_without_background_library(self):
         raw = {"scenes":[{"start":0,"end":4,"background":"custom",
-            "background_svg":"<rect x='-1000' y='0' width='2000' height='1050' fill='#26364A'/><path d='M-1000 600 L-300 250 L250 600 Z' fill='#526B7A'/>",
+            "background_svg":"<rect x='-1000' y='0' width='2000' height='1050' fill='#26364A'/><path d='M-1000 600 L-300 250 L250 600 Z' fill='#526B7A'/><rect x='-1000' y='760' width='2000' height='290' fill='#182536'/><rect x='-760' y='180' width='260' height='220' fill='#9BB7C8'/><rect x='-730' y='205' width='200' height='170' fill='#D9E7E8'/><path d='M-630 205 V375 M-730 290 H-530' stroke='#526B7A' stroke-width='10'/><rect x='430' y='170' width='280' height='390' fill='#35495B'/><rect x='460' y='200' width='220' height='330' fill='#78909C'/><circle cx='640' cy='370' r='12' fill='#F4E7C1'/><path d='M-120 100 H120 L70 40 H-70 Z' fill='#F4E7C1'/><path d='M-80 100 V160 M80 100 V160' stroke='#F4E7C1' stroke-width='8'/>",
             "props":[{"type":"custom_svg","svg":"<g><rect x='-70' y='-120' width='140' height='120' fill='#F4E7C1'/><circle cx='0' cy='-80' r='24' fill='#26364A'/></g>","x":120,"y":680}]}]}
         fixed, warns = brainmod.repair_plan(raw, [{"text":"A person enters a new room.","start":0,"end":4}])
         self.assertEqual(fixed["scenes"][0]["background"], "custom")
