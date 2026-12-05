@@ -149,9 +149,7 @@ TECHNICAL RULES
 EXAMPLE (abridged)
 {"scenes":[{"id":"s1","start":0,"end":4.2,"text":"...","background":"custom","background_svg":"<rect x='-1000' y='0' width='2000' height='1050' fill='#26364A'/><rect x='-900' y='100' width='500' height='500' fill='#526B7A'/>","mood":"dusk",
  "actors":[{"id":"leo","look":"leo","x":0,"y":720,"poses":[[0,"stand"],[0.8,"worry",0.6]]}],
- "props":[{"type":"spotlight","target":[0,720],"radius":170,"intensity":[[0,0],[1,1]]},
-          {"type":"spotlight_dim","target":[0,720],"radius":170,"dim":[[0,0],[1.5,0.55]],"hole":[210,330]},
-          {"type":"eyes_watching","target":[0,520],"area":[-780,90,780,400],"count":14,"show":[0.9,null]}],
+ "props":[{"type":"custom_svg","svg":"<g><rect x='-180' y='-150' width='360' height='150' rx='18' fill='#E7B85C'/><circle cx='0' cy='-75' r='42' fill='#26364A'/><path d='M-110 -28 H110' stroke='#26364A' stroke-width='10'/></g>","x":360,"y":700,"scale":1.1,"show":[0.5,4.0]}],
  "terms":[{"text":"Spotlight Effect","at":1.5,"until":4,"pos":"top"}],
  "camera":{"preset":"push_in"},"transition":{"type":"iris","duration":0.5}}]}
 """
