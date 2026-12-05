@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout chalk studio test branch
         uses: actions/checkout@v4
+        with:
+          ref: experiment/chalk-animation-studio
       - name: Install FFmpeg
         run: |
           sudo apt-get update
