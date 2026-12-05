@@ -146,12 +146,12 @@ class Validator(unittest.TestCase):
         self.assertGreater(w.validate_svg(self.OK % self.FILL)["elements"], 25)
 
     def test_sparse_but_full_frame_custom_art_is_valid(self):
-        # 24 elements with a real full-frame background is not a nearly-empty frame.
+        # 24 drawing elements plus the root SVG element; a full-frame background is not nearly empty.
         body = '<rect width="100" height="100" fill="#fff"/>' + "".join(
             '<circle cx="%d" cy="%d" r="2" fill="#123456"/>' % (i * 3, i * 3)
             for i in range(23)
         )
-        self.assertEqual(w.validate_svg(self.OK % body)["elements"], 24)
+        self.assertEqual(w.validate_svg(self.OK % body)["elements"], 25)
 
     def test_problems(self):
         self.bad('<circle id="a" r="1"/><circle id="a" r="1"/>', "duplicate id")
