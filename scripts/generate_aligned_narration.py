@@ -19,22 +19,6 @@ def load_text(path):
     return raw.strip()
 
 
-async def generate(text, audio_path, voice, rate):
-    communicate = edge_tts.Communicate(text, voice, rate=rate)
-    boundaries = []
-    with open(audio_path, "wb") as audio:
-        async for item in communicate.stream():
-            if item["type"] == "audio":
-                audio.write(item["data"])
-            elif item["type"] == "WordBoundary":
-                data = item[" عند"] if " عند" in item else item
-                boundaries.append({
-                    "w": str(data.get("text", "")).strip(),
-                    "s": float(data["offset"]) / 10_000_000,
-                    "e": (float(data["offset"]) + float(data["duration"])) / 10_000_000,
-                })
-
-
 def audio_duration(path):
     value = subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -51,7 +35,7 @@ def make_cues(words, duration, max_words=7):
         if not word["w"]:
             continue
         current.append(word)
-        terminal = bool(re.search(r"[.!?][\\"'’)]*$", word["w"]))
+        terminal = word["w"].rstrip("\"”’)]").endswith((".", "!", "?"))
         if terminal or len(current) >= max_words:
             cues.append(current)
             current = []
