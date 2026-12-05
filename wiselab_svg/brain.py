@@ -130,6 +130,8 @@ ILLUSTRATED EXPLAINER GRAPHICS (IMPORTANT FOR WISE-LAB)
 - Charts must only use numerical values explicitly stated in the narration or supplied visual instructions. Never invent statistics, percentages, dates, or data points. If the story gives no numbers, use a qualitative diagram or timeline with honest labels instead of a fake quantitative chart.
 - Vary the visual grammar: do not repeat the same infographic layout in adjacent scenes. Alternate between cinematic character scenes, close-up object scenes, and diagram/explainer scenes. The diagram must explain the exact narration being spoken at that moment.
 - Keep each SVG fragment under 6000 characters and 80 SVG elements as specified below. Never put dense paragraphs inside diagrams.
+- JSON MUST be syntactically valid. Inside SVG strings, use SINGLE quotes for every SVG attribute (never raw double quotes), so the JSON string remains valid. Escape any double quote that is genuinely needed inside a JSON string.
+- Keep the complete plan compact: prefer 8-12 scenes for a 3-minute narration, and no more than 14 unless the story has many distinct locations. Each background should use roughly 12-30 purposeful SVG elements, not decorative clutter. Each custom object should use 3-12 elements. Stay comfortably below all SVG size limits.
 
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
@@ -368,7 +370,9 @@ def extract_json(raw):
     try:
         return json.loads(s[a:b + 1])
     except json.JSONDecodeError as e:
-        raise ValueError("invalid JSON: %s" % e)
+        left, right = max(0, e.pos - 100), min(len(s), e.pos + 100)
+        excerpt = s[left:right].replace("\\n", " ")
+        raise ValueError("invalid JSON: %s; around character %d: %r" % (e, e.pos, excerpt))
 
 
 # ------------------------------------------------------------------ repair
