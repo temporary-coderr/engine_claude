@@ -185,16 +185,20 @@ class BrainTests(unittest.TestCase):
         self.assertEqual(rep["source"], "llm"); self.assertEqual(rep["tries"], 1)
         self.assertEqual(plan["cues"], SEGS)
 
-    def test_prompt_contains_catalog_timings_and_rules(self):
+    def test_prompt_prioritizes_original_art_and_cinematic_storytelling(self):
         seen = {}
         def llm(s, u):
             seen["s"], seen["u"] = s, u
             return json.dumps(self.good_plan())
         w.Brain(llm).plan(SEGS, fmt="9:16", hint="open on the room")
-        for k in PROPS:
-            self.assertIn(k, seen["s"])
-        for k in BACKGROUNDS:
-            self.assertIn(k, seen["s"])
+        self.assertIn('"background":"custom"', seen["s"])
+        self.assertIn('"type":"custom_svg"', seen["s"])
+        self.assertIn("CINEMATIC VISUAL STORYTELLING", seen["s"])
+        self.assertIn("over-the-shoulder", seen["s"])
+        self.assertIn("foreground, midground and background", seen["s"])
+        self.assertIn("Never use registered library backgrounds or props", seen["s"])
+        self.assertNotIn("Use only catalog prop/background names", seen["s"])
+        self.assertNotIn("CATALOG", seen["s"])
         self.assertIn("0.00-4.20", seen["u"]); self.assertIn("9:16", seen["u"]); self.assertIn("open on the room", seen["u"])
         self.assertIn("OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE", seen["u"])
         self.assertIn("first 2-3", seen["s"])
