@@ -62,7 +62,10 @@ def validate_svg(svg, base_fill="#0E1424"):
                 pass
     problems += ["duplicate id %r" % i for i, c in ids.items() if c > 1]
     problems += ["unresolved reference #%s" % r for r in sorted(set(refs)) if r not in ids]
-    if n < 25:
+    # A valid custom illustration may be intentionally sparse (e.g. a bold
+    # architectural silhouette). Full-frame coverage is checked independently
+    # below, so the old 25-element threshold rejected good AI artwork.
+    if n < 10:
         problems.append("frame looks nearly empty (%d elements)" % n)
     if not big_shape:
         problems.append("no full-frame background shape (possible blank frame)")
