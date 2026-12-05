@@ -851,44 +851,91 @@ def _enforce_opening_hook(plan):
 
 
 def _visual_signature(scene):
-    """Compact signature for detecting repeated shot designs, not merely repeated locations."""
+    """Describe the actual shot composition, not just its background."""
     actors = scene.get("actors") or []
     actor_sig = []
     for actor in actors:
         poses = actor.get("poses") or []
-        first_pose = poses[0][1] if poses and isinstance(poses[0], (list, tuple)) and len(poses[0]) > 1 else ""
-        actor_sig.append((actor.get("look", actor.get("id", "")), actor.get("view", "front"),
-                          str(first_pose).split(":")[0]))
-    props = tuple(sorted((p.get("type", ""), p.get("asset_id", "")) for p in (scene.get("props") or [])))
+        pose_names = tuple(str(p[1]).split(":")[0] for p in poses[:2]
+                           if isinstance(p, (list, tuple)) and len(p) > 1)
+        x = actor.get("x", 0)
+        if isinstance(x, (int, float)):
+            x = int(round(x / 120.0) * 120)
+        else:
+            x = "moving"
+        actor_sig.append((actor.get("id", ""), actor.get("look", ""),
+                          actor.get("view", "front"), pose_names, x,
+                          round(_num(actor.get("scale"), 1.0), 1)))
+    props = tuple(sorted((p.get("type", ""), p.get("asset_id", ""),
+                          int(round(_num(p.get("x"), 0) / 160.0)))
+                         for p in (scene.get("props") or [])))
     camera = (scene.get("camera") or {}).get("preset", "hold")
     return (scene.get("background", ""), camera, tuple(actor_sig), props)
 
 
 def _enforce_visual_diversity(plan):
-    """Break genuinely repeated shot designs while preserving story-required locations."""
+    """Give the whole film varied shot grammar while preserving story continuity.
+
+    Exact duplicate compositions are always changed. Three consecutive scenes in
+    the same setting are also treated as a pacing problem: keep the location when
+    the story stays there, but change the camera and actor blocking/view.
+    """
     warns, seen = [], set()
     views = ("front", "three_quarter", "side", "back")
+    cameras = list(dict.fromkeys(CAMERAS))
+    previous_backgrounds = []
+    previous_cameras = []
+    previous_actor_actions = []
+
     for index, scene in enumerate(plan.get("scenes") or []):
         if scene.get("split"):
+            previous_backgrounds.append("split")
+            previous_cameras.append("split")
+            previous_actor_actions.append(())
             continue
+
+        background = scene.get("background", "abstract")
         sig = _visual_signature(scene)
-        if sig not in seen:
-            seen.add(sig)
-            continue
-
-        # Keep the location and meaningful props, but change the shot language.
         camera = scene.setdefault("camera", {})
-        current = camera.get("preset", "hold")
-        options = [c for c in CAMERAS if c != current]
-        camera["preset"] = options[index % len(options)] if options else "push_in"
-        for actor in scene.get("actors") or []:
-            old_view = actor.get("view", "front")
-            actor["view"] = views[(views.index(old_view) + 1) % len(views)] if old_view in views else "three_quarter"
-        new_sig = _visual_signature(scene)
-        seen.add(new_sig)
-        warns.append("%s: changed camera/view to avoid repeating an earlier shot design" % scene.get("id", "scene"))
-    return warns
+        current_camera = camera.get("preset", "hold")
+        actors = scene.get("actors") or []
+        actions = tuple(
+            (str((a.get("poses") or [[0, "stand"]])[0][1]).split(":")[0],
+             a.get("view", "front"))
+            for a in actors
+        )
+        repeated_signature = sig in seen
+        long_same_location = len(previous_backgrounds) >= 2 and previous_backgrounds[-1] == background and previous_backgrounds[-2] == background
+        same_camera_run = len(previous_cameras) >= 2 and previous_cameras[-1] == current_camera and previous_cameras[-2] == current_camera
+        same_action = bool(actions) and actions == (previous_actor_actions[-1] if previous_actor_actions else None)
 
+        if repeated_signature or long_same_location or (same_camera_run and same_action):
+            candidates = [name for name in cameras if name != current_camera]
+            if previous_cameras:
+                candidates = [name for name in candidates if name != previous_cameras[-1]] or candidates
+            if candidates:
+                camera["preset"] = candidates[index % len(candidates)]
+            for actor_index, actor in enumerate(actors):
+                old_view = actor.get("view", "front")
+                if old_view not in views:
+                    old_view = "front"
+                actor["view"] = views[(views.index(old_view) + 1 + actor_index) % len(views)]
+            new_sig = _visual_signature(scene)
+            # If a camera/view change still leaves a duplicate (e.g. a graphic-only
+            # scene), use a different supported camera preset as a final safeguard.
+            if new_sig in seen and cameras:
+                camera["preset"] = cameras[(index + 1) % len(cameras)]
+            warns.append("%s: diversified repeated setting/composition with a new camera angle" %
+                         scene.get("id", "scene"))
+
+        seen.add(_visual_signature(scene))
+        previous_backgrounds.append(background)
+        previous_cameras.append((scene.get("camera") or {}).get("preset", "hold"))
+        previous_actor_actions.append(tuple(
+            (str((a.get("poses") or [[0, "stand"]])[0][1]).split(":")[0],
+             a.get("view", "front")) for a in actors
+        ))
+    return warns
 
 def _user_prompt(segs, fmt, hint, errors, prev):
     lines = ["FORMAT: %s" % fmt, "TOTAL: %.2f seconds" % segs[-1]["end"], "SEGMENT TIMINGS (immutable):"]
@@ -928,6 +975,8 @@ class Brain:
             try:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
+                # Apply whole-film shot-direction checks to LLM plans as well as fallback plans.
+                warns.extend(_enforce_visual_diversity(plan))
                 # Scene-specific art is authored by the model; do not inject library props.
                 # AI-authored scene art replaces automatic library stickers.
                 # The AI art director owns custom-scene composition; legacy library hooks stay out.
