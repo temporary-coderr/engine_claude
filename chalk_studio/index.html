@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WISE-LAB · Chalk Motion Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#111416;--panel:#1a1e20;--line:#343b3e;--chalk:#f1eee3;--muted:#a5aaa6;--accent:#d5cda9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--chalk);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:800;letter-spacing:.16em}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;letter-spacing:.2em}
+main{max-width:1250px;margin:auto;padding:22px;display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:20px}
+.panel,.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:15px;letter-spacing:.08em;margin:0 0 12px}label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
+textarea,select,input{width:100%;background:#101315;color:var(--chalk);border:1px solid var(--line);border-radius:8px;padding:11px;font:inherit}
+textarea{min-height:210px;resize:vertical}button{border:1px solid var(--line);border-radius:8px;padding:10px 13px;background:#292f31;color:var(--chalk);font-weight:650;cursor:pointer}button.primary{background:#d7d0b5;color:#17191a;border-color:#d7d0b5}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}.hint{font-size:12px;color:var(--muted)}
+.stage{min-width:0}.screen{background:#080b0c;border:1px solid #414743;border-radius:10px;overflow:hidden;position:relative}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+.overlay{position:absolute;left:14px;top:12px;color:#aaa99e;font-size:10px;letter-spacing:.15em;pointer-events:none}
+.timeline{display:flex;gap:7px;overflow:auto;padding:12px 0}.scene{min-width:130px;text-align:left;font-size:12px}.scene.active{border-color:var(--accent);background:#3b3b32}
+.scene-list{display:grid;gap:8px;margin-top:10px}.scene-row{border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px}.scene-row b{display:block;margin-bottom:3px}.bar{height:5px;background:#303638;border-radius:10px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:0;background:var(--accent)}
+footer{max-width:1250px;margin:0 auto;padding:0 22px 24px;color:var(--muted);font-size:11px}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:12px}header{padding:14px}.panel{order:2}.stage{order:1}}
+</style></head>
+<body>
+<header><div class="brand">WISE-LAB <small>CHALK MOTION STUDIO · EXPERIMENTAL</small></div><div class="hint">LOCAL BROWSER PROTOTYPE · v0.1</div></header>
+<main>
+<section class="panel">
+<h2>01 / STORY INPUT</h2>
+<label for="script">Narration script</label>
+<textarea id="script">Ryan was always helping everyone. He worked late every night. One day, he looked at his empty calendar and realized he had no time for himself. His coworker asked him to do another task. This time, Ryan said no. He went home, sat by the window, and finally enjoyed his evening. Over the next few months, his life changed. He became happier, more focused, and more confident.</textarea>
+<label for="format">Video aspect ratio</label><select id="format"><option value="16:9">16:9 · YouTube</option><option value="9:16">9:16 · Shorts</option><option value="1:1">1:1 · Square</option></select>
+<label for="pace">Scene pace</label><select id="pace"><option value="5">Cinematic · 5 seconds</option><option value="3">Fast · 3 seconds</option><option value="7">Slow · 7 seconds</option></select>
+<div class="actions"><button class="primary" id="build">Build storyboard</button><button id="play" disabled>▶ Play story</button><button id="stop" disabled>Ⅱ Pause</button></div>
+<div class="actions"><button id="prev" disabled>← Previous</button><button id="next" disabled>Next →</button></div>
+<div class="actions"><button id="record" disabled>● Record WebM</button><button id="download" disabled>Download frame PNG</button></div>
+<p class="hint" id="status">Paste a story and build its storyboard. The preview draws each scene in chalk strokes.</p>
+<div class="bar"><i id="progress"></i></div>
+<h2 style="margin-top:20px">02 / SCENE PLAN</h2><div id="sceneList" class="scene-list"><p class="hint">Your scene breakdown will appear here.</p></div>
+</section>
+<section class="stage">
+<h2>LIVE CHALKBOARD PREVIEW</h2>
+<div class="screen"><canvas id="board" width="1280" height="720"></canvas><div class="overlay">WISE-LAB / HAND-DRAWN STORY</div></div>
+<div class="timeline" id="timeline"></div>
+<p class="hint">The preview uses procedural chalk strokes, a consistent stick-figure lead, scene-specific props and draw-on reveals.</p>
+</section>
+</main>
+<footer>Experimental prototype. Browser recording exports WebM where supported. MP4 rendering, narration synchronization, advanced character rigs and production audio are planned next.</footer>
+<script>
+(()=> {
+const $=id=>document.getElementById(id), canvas=$('board'),ctx=canvas.getContext('2d');
+let scenes=[],index=0,playing=false,raf=0,started=0,elapsed=0,sceneMs=5000,recorder=null,chunks=[];
+const W=1280,H=720;
+function sentences(t){return t.replace(/\s+/g,' ').match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[]}
+function classify(t){
+ const s=t.toLowerCase();
+ if(/coworker|office|work|boss|task|meeting|colleague/.test(s))return ['Workplace','desk'];
+ if(/calendar|time|schedule|month|year|clock|late/.test(s))return ['Time pressure','calendar'];
+ if(/money|save|salary|dollar|rich|poor|debt|cost/.test(s))return ['Money','money'];
+ if(/phone|scroll|app|social media|screen/.test(s))return ['Digital life','phone'];
+ if(/home|window|evening|house|room|bed|sleep/.test(s))return ['Personal space','home'];
+ if(/friend|help|asked|people|family|coworker/.test(s))return ['Relationships','people'];
+ if(/think|realiz|decid|mind|idea|no time|focused/.test(s))return ['Inner thought','thought'];
+ if(/happy|confident|change|freedom|enjoy|finally|success/.test(s))return ['Transformation','sunrise'];
+ if(/walk|road|street|went|left|journey/.test(s))return ['Journey','road'];
+ return ['Story beat','symbol'];
+}
+function makeScenes(){
+ const lines=sentences($('script').value).map(x=>x.trim()).filter(x=>x.length>4);
+ scenes=lines.map((line,i)=>{const c=classify(line);return {line,type:c[0],kind:c[1],duration:+$('pace').value};});
+ index=0;sceneMs=+$('pace').value*1000;
+ $('sceneList').innerHTML='';$('timeline').innerHTML='';
+ scenes.forEach((s,i)=>{
+  const row=document.createElement('div');row.className='scene-row';row.innerHTML='<b>SCENE '+String(i+1).padStart(2,'0')+' · '+s.type+'</b>'+escapeHtml(s.line);$('sceneList').append(row);
+  const b=document.createElement('button');b.className='scene';b.textContent=(i+1)+'. '+s.type;b.onclick=()=>{pause();show(i,0)};$('timeline').append(b);
+ });
+ ['play','stop','prev','next','record','download'].forEach(id=>$(id).disabled=false);
+ $('status').textContent=scenes.length+' scenes created · '+Math.round(scenes.reduce((a,s)=>a+s.duration,0))+' seconds estimated.';
+ show(0,0);
+}
+function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function stroke(list,fn){list.push(fn)}
+function line(list,x1,y1,x2,y2,w=5){stroke(list,(c)=>{c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()})}
+function curve(list,pts,w=5){stroke(list,c=>{c.lineWidth=w;c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.quadraticCurveTo(pts[i],pts[i+1],pts[i+2]??pts[i],pts[i+3]??pts[i+1]);c.stroke()})}
+function circle(list,x,y,r,w=5){stroke(list,c=>{c.lineWidth=w;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()})}
+function textStroke(list,txt,x,y,size=30){stroke(list,c=>{c.font='600 '+size+'px Georgia,serif';c.fillText(txt,x,y)})}
+function figure(list,x,y,pose='stand',scale=1){
+ const p=(a,b)=>[x+a*scale,y+b*scale];
+ circle(list,...p(0,-112),25*scale,5);
+ if(pose==='sit'){line(list,...p(0,-86),...p(0,-18));line(list,...p(0,-65),...p(-35,-35));line(list,...p(0,-65),...p(36,-48));line(list,...p(0,-18),...p(43,-18));line(list,...p(43,-18),...p(53,22));line(list,...p(0,-18),...p(-38,22));}
+ else if(pose==='think'){line(list,...p(0,-86),...p(0,-18));line(list,...p(0,-65),...p(-35,-42));line(list,...p(0,-65),...p(23,-92));line(list,...p(23,-92),...p(12,-103));line(list,...p(0,-18),...p(-25,24));line(list,...p(0,-18),...p(30,24));}
+ else if(pose==='walk'){line(list,...p(0,-86),...p(0,-18));line(list,...p(0,-65),...p(-35,-40));line(list,...p(0,-65),...p(35,-82));line(list,...p(0,-18),...p(-42,23));line(list,...p(-42,23),...p(-58,23));line(list,...p(0,-18),...p(42,10));line(list,...p(42,10),...p(59,8));}
+ else {line(list,...p(0,-86),...p(0,-18));line(list,...p(0,-65),...p(-36,-32));line(list,...p(0,-65),...p(38,-32));line(list,...p(0,-18),...p(-28,28));line(list,...p(0,-18),...p(28,28));}
+}
+function buildDrawing(s){
+ const a=[];const ground=()=>line(a,100,605,1180,605,3);ground();
+ textStroke(a,s.type.toUpperCase(),90,100,28);
+ const leadX=440,leadY=480;
+ figure(a,leadX,leadY,s.kind==='home'?'sit':s.kind==='calendar'?'think':s.kind==='road'?'walk':'stand',1.25);
+ if(s.kind==='desk'||s.kind==='calendar'){
+  line(a,650,425,1050,425);line(a,680,425,680,590);line(a,1020,425,1020,590);
+  line(a,730,425,730,350);line(a,730,350,950,350);line(a,950,350,950,425);
+  textStroke(a,s.kind==='desk'?'WORK':'MY TIME',750,405,24);
+  if(s.kind==='desk'){line(a,800,425,800,470);line(a,770,470,850,470);circle(a,1080,300,55);textStroke(a,'!',1068,315,48);}
+  else {for(let i=0;i<3;i++){line(a,770+i*55,460,770+i*55,500);line(a,770+i*55,460,810+i*55,460);}textStroke(a,'NO FREE TIME',750,320,27);}
+ } else if(s.kind==='home'){
+  line(a,650,600,650,300);line(a,650,300,1100,300);line(a,1100,300,1100,600);
+  line(a,790,300,790,430);line(a,970,300,970,430);line(a,790,430,970,430);
+  circle(a,1040,360,34,4);textStroke(a,'HOME',830,265,25);
+  line(a,680,550,760,550);line(a,680,550,680,600);line(a,760,550,760,600);
+ } else if(s.kind==='people'){
+  figure(a,850,480,'stand',1.1);curve(a,[570,310,620,250,680,300]);textStroke(a,'?',650,275,48);
+ } else if(s.kind==='money'){
+  circle(a,800,400,70);textStroke(a,'$',780,420,65);circle(a,980,500,43);textStroke(a,'+',966,515,40);
+ } else if(s.kind==='phone'){
+  line(a,800,300,800,560,7);line(a,800,300,980,300,7);line(a,980,300,980,560,7);line(a,980,560,800,560,7);circle(a,890,530,9,3);
+  for(let i=0;i<3;i++){circle(a,850+i*45,360+i*50,12,3);}
+ } else if(s.kind==='thought'||s.kind==='symbol'){
+  curve(a,[650,280,630,220,690,205,730,225,770,185,830,220,860,280,820,320,680,320,650,280],4);
+  textStroke(a,s.kind==='thought'?'THINK':'?',700,280,32);circle(a,620,345,8,3);circle(a,600,370,4,2);
+ } else if(s.kind==='road'){
+  line(a,650,600,850,300,4);line(a,1050,600,850,300,4);line(a,850,300,850,600,2);
+  for(let i=0;i<4;i++)line(a,850,390+i*50,850,410+i*50,3);
+ } else if(s.kind==='sunrise'){
+  circle(a,950,320,70,4);for(let i=0;i<8;i++){const an=i*Math.PI/4;line(a,950+Math.cos(an)*90,320+Math.sin(an)*90,950+Math.cos(an)*125,320+Math.sin(an)*125,3);}
+  textStroke(a,'A NEW CHAPTER',740,500,28);
+ }
+ // small chalk dust stars and scene-specific visual punctuation
+ for(let i=0;i<12;i++){const x=110+(i*97)%1050,y=150+(i*71)%390;stroke(a,c=>{c.lineWidth=2;c.beginPath();c.moveTo(x-4,y);c.lineTo(x+4,y);c.moveTo(x,y-4);c.lineTo(x,y+4);c.stroke()})}
+ return a;
+}
+let drawing=[];
+function background(){
+ ctx.fillStyle='#101617';ctx.fillRect(0,0,W,H);
+ // subtle blackboard grain
+ for(let i=0;i<900;i++){const x=(i*193)%W,y=(i*317)%H;ctx.fillStyle='rgba(220,225,210,'+((i%5)+1)/1800+')';ctx.fillRect(x,y,2,2)}
+ ctx.strokeStyle='rgba(220,220,205,.08)';ctx.lineWidth=2;ctx.strokeRect(28,28,W-56,H-56);
+}
+function render(progress=1){
+ background();ctx.save();ctx.strokeStyle='#eeeade';ctx.fillStyle='#eeeade';ctx.lineCap='round';ctx.lineJoin='round';
+ const count=Math.max(0,Math.ceil(drawing.length*progress));
+ for(let i=0;i<count;i++){ctx.save();ctx.globalAlpha=.84;drawing[i](ctx);ctx.restore()}
+ // narration subtitle chalk frame
+ const s=scenes[index];if(s){ctx.globalAlpha=.94;ctx.fillStyle='rgba(7,10,11,.78)';ctx.fillRect(65,625,1150,58);ctx.fillStyle='#f1eee3';ctx.font='24px Georgia,serif';wrapText(s.line,ctx,90,660,1090,30)}
+ ctx.restore();$('progress').style.width=(progress*100)+'%';
+}
+function wrapText(t,c,x,y,max,lh){const words=t.split(' ');let line='',yy=y;for(const w of words){const test=line+w+' ';if(c.measureText(test).width>max&&line){c.fillText(line,x,yy);line=w+' ';yy+=lh}else line=test}c.fillText(line,x,yy)}
+function show(i,p=1){if(!scenes.length)return;index=(i+scenes.length)%scenes.length;drawing=buildDrawing(scenes[index]);document.querySelectorAll('.scene').forEach((b,j)=>b.classList.toggle('active',j===index));render(p);$('status').textContent='Scene '+(index+1)+' / '+scenes.length+' · '+scenes[index].type+' · '+scenes[index].duration+' seconds'}
+function tick(now){if(!playing)return;if(!started)started=now;elapsed=now-started;const p=Math.min(1,elapsed/sceneMs);render(p);if(p>=1){if(index<scenes.length-1){index++;show(index,0);started=now;elapsed=0}else{pause();$('status').textContent='Story preview complete.';return}}raf=requestAnimationFrame(tick)}
+function play(){if(!scenes.length)return;playing=true;started=0;$('play').disabled=true;$('stop').disabled=false;raf=requestAnimationFrame(tick)}
+function pause(){playing=false;cancelAnimationFrame(raf);$('play').disabled=!scenes.length;$('stop').disabled=!scenes.length}
+$('build').onclick=makeScenes;$('play').onclick=play;$('stop').onclick=()=>{pause();render(1)};$('prev').onclick=()=>{pause();show(index-1,1)};$('next').onclick=()=>{pause();show(index+1,1)};
+$('format').onchange=()=>{const [w,h]=$('format').value.split(':').map(Number);canvas.width=1280;canvas.height=Math.round(1280*h/w);render(1)};
+$('download').onclick=()=>{const a=document.createElement('a');a.download='wiselab-chalk-scene-'+(index+1)+'.png';a.href=canvas.toDataURL('image/png');a.click()};
+$('record').onclick=()=>{if(!canvas.captureStream||!window.MediaRecorder){$('status').textContent='Canvas recording is not supported in this browser.';return}
+ if(recorder&&recorder.state==='recording'){recorder.stop();$('record').textContent='● Record WebM';return}
+ chunks=[];const stream=canvas.captureStream(30);recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm'});
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='wiselab-chalk-story.webm';a.click();URL.revokeObjectURL(url);$('status').textContent='WebM recording downloaded.'};
+ recorder.start();$('record').textContent='■ Stop recording';play();$('status').textContent='Recording preview to WebM…';};
+makeScenes();
+})();
+</script></body></html>
