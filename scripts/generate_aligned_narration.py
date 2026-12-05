@@ -27,9 +27,33 @@ def audio_duration(path):
     return float(value)
 
 
+def make_estimated_cues(text, duration, max_words=7):
+    """Graceful fallback when Edge TTS omits WordBoundary metadata.
+
+    Keep the render usable and distribute sentence-sized captions by spoken-word
+    weight. These are estimates, not claimed word-level alignment.
+    """
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\\s+", text) if s.strip()]
+    chunks = []
+    for sentence in sentences:
+        words = sentence.split()
+        for i in range(0, len(words), max_words):
+            chunks.append(" ".join(words[i:i + max_words]))
+    if not chunks:
+        raise RuntimeError("No caption text could be extracted.")
+    weights = [max(1, len(chunk.split())) for chunk in chunks]
+    total = sum(weights)
+    result, cursor = [], 0.0
+    for index, (chunk, weight) in enumerate(zip(chunks, weights)):
+        end = duration if index == len(chunks) - 1 else cursor + duration * weight / total
+        result.append({"text": chunk, "start": round(cursor, 4), "end": round(end, 4)})
+        cursor = end
+    return result
+
+
 def make_cues(words, duration, max_words=7):
     if not words:
-        raise RuntimeError("Edge TTS returned no word-boundary events; refusing to create unsynchronised captions.")
+        return None
     cues, current = [], []
     for word in words:
         if not word["w"]:
@@ -86,12 +110,16 @@ async def main():
 
     duration = audio_duration(args.audio)
     cues = make_cues(boundaries, duration)
+    timing_mode = "word-boundary"
+    if not cues:
+        cues = make_estimated_cues(text, duration)
+        timing_mode = "estimated-fallback"
     Path(args.out).write_text(
         json.dumps({"duration": duration, "segments": cues}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
-    print("Audio duration: %.3fs; aligned caption cues: %d; word timings: %d" %
-          (duration, len(cues), len(boundaries)))
+    print("Audio duration: %.3fs; caption cues: %d; word timings: %d; timing mode: %s" %
+          (duration, len(cues), len(boundaries), timing_mode))
 
 
 if __name__ == "__main__":
