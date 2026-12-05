@@ -1,0 +1,27 @@
+name: Chalk Studio · Package Test Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package standalone studio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+      - name: Validate standalone entrypoint
+        run: |
+          test -s chalk_studio/index.html
+          grep -q "WISE-LAB" chalk_studio/index.html
+          grep -q "MediaRecorder" chalk_studio/index.html
+      - name: Upload studio artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiselab-chalk-studio
+          path: chalk_studio/
+          if-no-files-found: error
+          retention-days: 14
