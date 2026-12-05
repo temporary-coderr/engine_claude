@@ -36,6 +36,8 @@ on:
     paths:
       - "test_inputs/**.txt"
       - "test_inputs/**.json"
+      - "wiselab_svg/**"
+      - "tests/**"
 
 permissions:
   contents: read
