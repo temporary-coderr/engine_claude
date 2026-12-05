@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 
 from .backgrounds import BACKGROUNDS
-from .catalog import CAMERAS, TRANSITIONS, prompt_catalog
+from .catalog import CAMERAS, TRANSITIONS
 from .character import HOLD, pose_dict
 from .director import _segments, plan_from_narration
 from .palette import LOOKS, MOODS
@@ -57,9 +57,11 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
 
 4. Show emotion with poses (worry, think, surprised, smile, confident, embarrassed, sad) and change pose when
    the narration's feeling changes. Never use 'talk' (narration is voice-over).
-5. Keep the plan compact: use about 7 scenes for a 40-second story; group related narration instead of making
-   one scene per sentence. Use 1-2 actors and no more than 2 props per scene. Omit default values and
-   unnecessary keyframes. Use only catalog prop/background names.
+5. Keep the plan purposeful, not mechanically uniform: use about 7 scenes for a 40-second story, but let
+   important emotional turns breathe and combine repetitive narration. Use 1-2 actors and usually 1-3
+   carefully composed custom_svg objects per scene. Omit default values and unnecessary keyframes.
+   Every scene background MUST be custom with original background_svg. Every story object MUST be custom_svg.
+   Never use registered library backgrounds or props.
 6. Key terms: at most 2 per scene, 1-4 words each, only genuine psychology terms or the scene's core idea.
    Never paste whole sentences on screen. Captions are handled elsewhere.
 7. Props appear when the narration reaches them: use show:[from,to] in scene-local seconds. If a car or bus
@@ -89,6 +91,37 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    Compose objects specifically for the scene, not from a reusable object template. Several custom_svg props
    may be used in one scene when needed, but keep the composition readable and uncluttered.
 
+CINEMATIC VISUAL STORYTELLING — QUALITY BAR
+- Think like a storyboard artist and cinematographer, not a slideshow maker. Every scene must have a deliberate
+  shot purpose: establish, reveal, confront, isolate, compare, escalate, release, or resolve.
+- Vary shot scale across the story: environmental wide shots, medium two-shots, over-the-shoulder views,
+  side profiles, top-down desk/table compositions, extreme close-ups of meaningful objects, and graphic
+  full-frame explainers. Do not use the same shot scale for more than two consecutive scenes.
+- Use foreground, midground and background layers to create depth. Add perspective lines, overlapping
+  architecture, window views, practical light sources, cast shadows, texture-like vector details and framing
+  elements (doorways, shelves, curtains, railings) where the location supports them. Avoid flat empty rooms.
+- Give characters specific business: gripping a steering wheel, hesitating at a doorway, pushing paperwork
+  away, checking a clock, sitting at the edge of a bed, avoiding eye contact, putting a phone face-down,
+  opening a bill, or making a deliberate choice. Match poses, gaze direction, hand action and body orientation
+  to the exact narration. Do not substitute generic standing, walking or phone-holding.
+- Make props physically belong in the scene: on a desk, held correctly, resting on a shelf, attached to a wall,
+  casting a shadow, or being handed between people. Draw contact points and supporting surfaces. No floating
+  sticker collages.
+- Use visual metaphors with restraint and clarity. When a psychological concept is abstract, turn it into a
+  strong visual device (a shrinking room, a growing stack of unfinished tasks, a maze of choices, a bridge
+  between intention and action, a visible habit loop). Keep the metaphor readable in one glance and consistent
+  with the emotional tone.
+- Use lighting as storytelling: warm practical pools for safety, cold window light for isolation, hard side
+  light for tension, dawn light for a turning point. Show the source of the light in the custom background.
+- Transitions should connect ideas: match-cut related shapes/objects, reveal a new environment through a
+  doorway, use split-screen for genuine contrast, or use a camera push/pull to mark a realization. Do not select
+  transitions randomly.
+- At least half of scenes should have a meaningful composition change beyond changing colors: change camera
+  angle, depth layers, actor blocking, environment layout, or visual scale. A new background must be genuinely
+  different artwork, not the same rectangle with a new palette.
+- Keep faces, hands, props and labels readable at 1920x1080. Use fewer, larger visual elements rather than
+  many tiny decorative details. Never let captions or key terms cover a face or important action.
+
 ILLUSTRATED EXPLAINER GRAPHICS (IMPORTANT FOR WISE-LAB)
 - Do not make every scene a character standing in a background. Across a typical 2-5 minute story, include 2-4 purposeful visual-explainer moments when the narration contains a process, contrast, repeated behaviour, consequence, decision, or measurable change. Use fewer for a short story; never force graphics into a purely emotional beat.
 - Prefer a bold, readable vector diagram integrated into the scene: cause -> effect flow, habit/feedback loop, before-vs-after comparison, decision tree, 3-step framework, timeline, progress path, or a simple bar/line chart.
@@ -113,9 +146,6 @@ TECHNICAL RULES
 - Split screen: omit actors/props at top level and give "split":{"a":{...child scene...,"label"},"b":{...}}.
 - A "portrait":{...} object inside an actor/prop overrides fields in 9:16.
 
-CATALOG
-%s
-
 EXAMPLE (abridged)
 {"scenes":[{"id":"s1","start":0,"end":4.2,"text":"...","background":"custom","background_svg":"<rect x='-1000' y='0' width='2000' height='1050' fill='#26364A'/><rect x='-900' y='100' width='500' height='500' fill='#526B7A'/>","mood":"dusk",
  "actors":[{"id":"leo","look":"leo","x":0,"y":720,"poses":[[0,"stand"],[0.8,"worry",0.6]]}],
@@ -124,7 +154,7 @@ EXAMPLE (abridged)
           {"type":"eyes_watching","target":[0,520],"area":[-780,90,780,400],"count":14,"show":[0.9,null]}],
  "terms":[{"text":"Spotlight Effect","at":1.5,"until":4,"pos":"top"}],
  "camera":{"preset":"push_in"},"transition":{"type":"iris","duration":0.5}}]}
-""" % prompt_catalog()
+"""
 
 
 class LLMError(RuntimeError):
