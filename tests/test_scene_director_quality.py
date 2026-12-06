@@ -1,7 +1,8 @@
 import json
 import unittest
 
-from wiselab_svg.brain import Brain, _enforce_visual_diversity
+from wiselab_svg.brain import Brain, _enforce_visual_diversity, _enforce_story_stickers
+from wiselab_svg.asset_library import ASSET_CATALOG
 
 
 class SceneDirectorQualityTests(unittest.TestCase):
@@ -52,6 +53,45 @@ class SceneDirectorQualityTests(unittest.TestCase):
         self.assertGreaterEqual(len(set(views)), 2)
         self.assertEqual(report["source"], "llm")
         self.assertTrue(any("diversified" in warning for warning in report["warnings"]))
+
+
+    def test_story_aware_stickers_add_relevant_objects_without_random_decoration(self):
+        plan = {
+            "cues": [{"text": "She checked her phone after three unanswered messages and began overthinking.",
+                      "start": 0, "end": 5}],
+            "scenes": [{
+                "id": "s1", "start": 0, "end": 5,
+                "text": "She checked her phone after three unanswered messages and began overthinking.",
+                "actors": [{"id": "leo", "x": -100, "poses": [[0, "think"]]}],
+                "props": [{"type": "custom_svg", "svg": "<rect x='-20' y='-20' width='40' height='40' fill='#ffffff'/><circle cx='0' cy='0' r='8' fill='#26364A'/>",
+                           "x": 420, "y": 700}]
+            }]
+        }
+        _enforce_story_stickers(plan)
+        props = plan["scenes"][0]["props"]
+        stickers = [p for p in props if p.get("type") == "asset"]
+        self.assertEqual(len(stickers), 2)
+        self.assertTrue(all(p["asset_id"] in ASSET_CATALOG for p in stickers))
+        self.assertTrue(all(p.get("show") == [0, None] for p in stickers))
+        self.assertTrue(all(p["x"] >= 300 for p in stickers))
+
+    def test_story_stickers_do_not_repeat_in_adjacent_scenes(self):
+        text = "He checked his phone and worried about the unanswered messages."
+        plan = {
+            "cues": [{"text": text, "start": 0, "end": 8}],
+            "scenes": [
+                {"id": "s1", "start": 0, "end": 4, "text": text,
+                 "actors": [{"id": "leo", "x": -100}], "props": []},
+                {"id": "s2", "start": 4, "end": 8, "text": text,
+                 "actors": [{"id": "leo", "x": -100}], "props": []}
+            ]
+        }
+        _enforce_story_stickers(plan)
+        first = {p["asset_id"] for p in plan["scenes"][0]["props"] if p.get("type") == "asset"}
+        second = {p["asset_id"] for p in plan["scenes"][1]["props"] if p.get("type") == "asset"}
+        self.assertTrue(first)
+        self.assertTrue(second)
+        self.assertFalse(first & second)
 
 
 if __name__ == "__main__":
