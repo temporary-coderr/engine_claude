@@ -38,6 +38,7 @@ on:
       - "test_inputs/**.json"
       - "wiselab_svg/**"
       - "tests/**"
+      - ".github/workflows/spotlight-effect-test.yml"
 
 permissions:
   contents: read
@@ -106,12 +107,17 @@ jobs:
               changed_files="$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA")"
             fi
             mapfile -t candidates < <(printf '%s\n' "$changed_files" | grep -E '^test_inputs/.*\.(txt|json)$' | grep -Eiv '(visual|instruction)' || true)
-            if [[ "${#candidates[@]}" -ne 1 ]]; then
-              echo "::error::Expected exactly one narration .txt/.json file in test_inputs/. Use workflow_dispatch and enter script_path if multiple files changed."
-              printf 'Candidates: %s\n' "${candidates[*]:-none}"
+            if [[ "${#candidates[@]}" -eq 1 ]]; then
+              script_path="${candidates[0]}"
+            elif [[ "${#candidates[@]}" -eq 0 ]]; then
+              # Code/test-only pushes still need a deterministic story for regression renders.
+              script_path="test_inputs/sticker_smoke_test.txt"
+              echo "No narration file changed; using visual regression story: $script_path"
+            else
+              echo "::error::Multiple narration files changed. Use workflow_dispatch and enter one script_path."
+              printf 'Candidates: %s\n' "${candidates[*]}"
               exit 1
             fi
-            script_path="${candidates[0]}"
           fi
           if [[ -z "$script_path" ]]; then
             echo "::error::Enter script_path or push one narration file under test_inputs/."
