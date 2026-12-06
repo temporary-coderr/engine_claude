@@ -73,7 +73,9 @@ class SceneDirectorQualityTests(unittest.TestCase):
         self.assertEqual(len(stickers), 2)
         self.assertTrue(all(p["asset_id"] in ASSET_CATALOG for p in stickers))
         self.assertTrue(all(p.get("show") == [0, None] for p in stickers))
-        self.assertTrue(all(p["x"] >= 300 for p in stickers))
+        self.assertTrue(all(isinstance(p.get("x"), list) and min(k[1] for k in p["x"]) >= 300 for p in stickers))
+        self.assertTrue(all(isinstance(p.get("scale"), list) and p["scale"][0][1] < p["scale"][-1][1] for p in stickers))
+        self.assertTrue(all(p.get("y")[0][1] > p.get("y")[-1][1] for p in stickers))
 
     def test_story_stickers_do_not_repeat_in_adjacent_scenes(self):
         text = "He checked his phone and worried about the unanswered messages."
