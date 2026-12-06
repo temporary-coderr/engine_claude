@@ -58,10 +58,12 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
 4. Show emotion with poses (worry, think, surprised, smile, confident, embarrassed, sad) and change pose when
    the narration's feeling changes. Never use 'talk' (narration is voice-over).
 5. Keep the plan purposeful, not mechanically uniform: use about 7 scenes for a 40-second story, but let
-   important emotional turns breathe and combine repetitive narration. Use 1-2 actors and usually 1-3
-   carefully composed custom_svg objects per scene. Omit default values and unnecessary keyframes.
-   Every scene background MUST be custom with original background_svg. Every story object MUST be custom_svg.
-   Never use registered library backgrounds or props.
+   important emotional turns breathe and combine repetitive narration. Use 1-2 actors and usually 2-4 purposeful visual objects per scene: one or two important custom_svg
+   story props plus up to two smaller, story-matched asset stickers/callouts. Use fewer only when the
+   emotional beat needs visual quiet. Stickers must identify a real object, emotion, action or concept in
+   the narration; never add random decoration. Every scene background MUST be custom with original
+   background_svg. Major story props remain custom_svg; use the named asset library only for secondary
+   sticker illustrations and small visual callouts.
 6. Key terms: at most 2 per scene, 1-4 words each, only genuine psychology terms or the scene's core idea.
    Never paste whole sentences on screen. Captions are handled elsewhere.
 7. Props appear when the narration reaches them: use show:[from,to] in scene-local seconds. If a car or bus
@@ -81,15 +83,17 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    actual occupied width of the illustration, not just its center coordinate. Captions occupy the bottom
    band; keep important props above y=820.
 
-8. DRAW EVERY STORY OBJECT YOURSELF. Do not use asset, icon_badge, furniture, vehicle, plant, or other
-   registered library props. For each concrete object that matters, draw an original custom_svg prop.
-   Use a recognizable silhouette, deliberate perspective, multiple visual details, highlights and shadows.
-   Objects must interact with characters or environment instead of floating as stickers. Each fragment is
-   under 6000 characters and 80 SVG elements. Use only g, rect, circle, ellipse, line, path, polygon,
-   polyline, text or tspan, with hex colors and no CSS, script, image, href, filters, gradients, URLs or
-   animation. Coordinate space is viewBox="-200 -260 400 260", with object resting at y=0.
-   Compose objects specifically for the scene, not from a reusable object template. Several custom_svg props
-   may be used in one scene when needed, but keep the composition readable and uncluttered.
+8. DRAW EVERY MAJOR STORY OBJECT YOURSELF. For each concrete object that matters to the action, draw
+   an original custom_svg prop with a recognizable silhouette, perspective, details, highlights and shadows.
+   Smaller asset-library stickers are allowed as a secondary visual layer: use 1-2 relevant icons/illustrations
+   (for example a message badge, clock, brain, wallet, calendar, heart or warning symbol) to reinforce the
+   beat. Bring them in with show:[time,null], gentle float/pop motion, and staggered timing. They must sit
+   in clear negative space, point toward or visually connect to the main action, and never cover a face,
+   caption, key-term pill or important prop. No random sticker clouds or repeated decorative clusters.
+   Each custom_svg fragment is under 6000 characters and 80 SVG elements. Use only g, rect, circle, ellipse,
+   line, path, polygon, polyline, text or tspan, with hex colors and no CSS, script, image, href, filters,
+   gradients, URLs or animation. Coordinate space is viewBox="-200 -260 400 260", with object resting at y=0.
+   Compose major props specifically for the scene; keep the overall composition readable and uncluttered.
 
 CINEMATIC VISUAL STORYTELLING — QUALITY BAR
 - Think like a storyboard artist and cinematographer, not a slideshow maker. Every scene must have a deliberate
@@ -104,9 +108,10 @@ CINEMATIC VISUAL STORYTELLING — QUALITY BAR
   away, checking a clock, sitting at the edge of a bed, avoiding eye contact, putting a phone face-down,
   opening a bill, or making a deliberate choice. Match poses, gaze direction, hand action and body orientation
   to the exact narration. Do not substitute generic standing, walking or phone-holding.
-- Make props physically belong in the scene: on a desk, held correctly, resting on a shelf, attached to a wall,
-  casting a shadow, or being handed between people. Draw contact points and supporting surfaces. No floating
-  sticker collages.
+- Make major props physically belong in the scene: on a desk, held correctly, resting on a shelf, attached
+  to a wall, casting a shadow, or being handed between people. Draw contact points and supporting surfaces.
+  Secondary stickers may float in deliberate negative space like editorial callouts, but should be anchored
+  to the action with a small pointer, connector, motion trail or visual relationship—not scattered randomly.
 - Use visual metaphors with restraint and clarity. When a psychological concept is abstract, turn it into a
   strong visual device (a shrinking room, a growing stack of unfinished tasks, a maze of choices, a bridge
   between intention and action, a visible habit loop). Keep the metaphor readable in one glance and consistent
@@ -740,11 +745,13 @@ def _enforce_story_stickers(plan):
     rules = [
         (r"\b(software|software engineer|programmer|coding|code|debug|computer|laptop|keyboard|screen|monitor)\b", ["laptop", "desktop_monitor", "task_checklist"]),
         (r"\b(doctor|physician|clinic|hospital|medical|health|checkup)\b", ["stethoscope", "medical_cross", "thermometer"]),
-        (r"\b(sister|brother|mother|father|family|friend|texted|message|call|called)\b", ["chat_bubbles", "message_notification", "photo"]),
-        (r"\b(sleep|bed|insomnia|tired|rest|woke|wake|night|morning)\b", ["sleep_cycle", "alarm_clock", "sleep_mask"]),
+        (r"\b(sister|brother|mother|father|family|friend|texted|message|call|called)\b", ["chat_bubbles", "message_notification", "phone_call"]),
+        (r"\b(sleep|bed|insomnia|tired|rest|woke|wake|night|morning)\b", ["sleep_cycle", "clock", "sleep_mask"]),
         (r"\b(lunch|meal|food|eat|eating|breakfast|sandwich)\b", ["sandwich", "water_glass", "plate"]),
         (r"\b(stress|anxious|anxiety|overwhelmed|pressure|burnout|exhausted)\b", ["stress_cloud", "brain_network", "heart"]),
         (r"\b(focus|attention|distract|concentrat|notification|scroll|phone|app|social media)\b", ["smartphone", "focus_target", "message_notification"]),
+        (r"\b(overthink|overthinking|ruminat|thought|worry|anxiety|anxious|fear|second[- ]guess)\b", ["thought_cloud", "anxiety_knot", "brain_network"]),
+        (r"\b(boundar|say no|available|off the clock|personal time|protect.*time)\b", ["clock", "stopwatch", "progress_badge"]),
         (r"\b(plan|calendar|schedule|deadline|time|hour|stop time|weekly|day off)\b", ["desk_calendar", "stopwatch", "progress_badge"]),
         (r"\b(money|dollar|salary|pay|paid|saving|saved|spend|expense|budget|cost)\b", ["cash_stack", "receipt", "credit_card"]),
         (r"\b(idea|creative|solution|learn|understand|realiz|remember)\b", ["idea_bulb", "brain_network", "open_book"]),
@@ -768,11 +775,13 @@ def _enforce_story_stickers(plan):
                     if p.get("type") == "asset" and p.get("asset_id")]
         used = {p.get("asset_id") for p in existing}
         # Keep any model-selected, relevant asset, then add up to two distinct stickers.
+        # Count major custom props too, so sticker layers enrich rather than overcrowd.
         candidates = []
         for name in matches:
             if name not in used and name not in previous and name not in candidates:
                 candidates.append(name)
-        slots = max(0, 2 - len(existing))
+        total_props = len(sc.get("props") or [])
+        slots = max(0, min(2, 4 - total_props, 2 - len(existing)))
         if not slots:
             previous = used
             continue
@@ -975,11 +984,12 @@ class Brain:
             try:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
+                # Add restrained, narration-matched sticker illustrations after plan repair.
+                _enforce_story_stickers(plan)
+                for scene in plan.get("scenes") or []:
+                    _layout_scene_elements(scene, warns)
                 # Apply whole-film shot-direction checks to LLM plans as well as fallback plans.
                 warns.extend(_enforce_visual_diversity(plan))
-                # Scene-specific art is authored by the model; do not inject library props.
-                # AI-authored scene art replaces automatic library stickers.
-                # The AI art director owns custom-scene composition; legacy library hooks stay out.
             except LLMError as e:
                 report["errors"].append(str(e))
                 break  # network/key problems will not fix themselves
@@ -997,8 +1007,10 @@ class Brain:
             raise RuntimeError("LLM plan failed: %s" % "; ".join(map(str, report["errors"][-3:])))
         plan = plan_from_narration(segs, fmt=fmt, fps=fps)
         plan["cues"] = segs
-        # AI-authored scene art replaces automatic library stickers.
         opening_warnings = _enforce_opening_hook(plan)
+        _enforce_story_stickers(plan)
+        for scene in plan.get("scenes") or []:
+            _layout_scene_elements(scene, opening_warnings)
         diversity_warnings = _enforce_visual_diversity(plan)
         report.update(source="rules-fallback", warnings=opening_warnings + diversity_warnings)
         return plan, report
