@@ -94,5 +94,19 @@ class SceneDirectorQualityTests(unittest.TestCase):
         self.assertFalse(first & second)
 
 
+    def test_unrelated_scene_does_not_get_decorative_stickers(self):
+        plan = {
+            "cues": [{"text": "He waited quietly beside the window.", "start": 0, "end": 4}],
+            "scenes": [{
+                "id": "quiet", "start": 0, "end": 4,
+                "text": "He waited quietly beside the window.",
+                "actors": [{"id": "leo", "x": 0}],
+                "props": []
+            }]
+        }
+        _enforce_story_stickers(plan)
+        self.assertEqual(plan["scenes"][0]["props"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
