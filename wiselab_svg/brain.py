@@ -796,10 +796,15 @@ def _enforce_story_stickers(plan):
         for i, name in enumerate(candidates[:slots]):
             conceptual = name in {"sleep_cycle", "stress_cloud", "brain_network", "focus_target",
                                   "idea_bulb", "habit_loop", "progress_badge"}
-            x = side * (365 if i == 0 else 300)
-            y = 535 if i == 0 else 650
-            props.append({"type": "asset", "asset_id": name, "x": x, "y": y,
-                          "scale": 0.78 if i == 0 else 0.66,
+            # Large editorial callouts, staged apart from the actor and each
+            # other. Keyframed scale/y create a real pop-in rather than a tiny
+            # permanently floating icon.
+            x = side * (470 if i == 0 else 690)
+            y = 520 if i == 0 else 690
+            props.append({"type": "asset", "asset_id": name,
+                          "x": [[0, x + side * 24], [0.28, x]],
+                          "y": [[0, y + 34], [0.32, y]],
+                          "scale": [[0, 0.18], [0.28, 1.12 if i == 0 else 0.96]],
                           "motion": "float" if conceptual else "still",
                           "show": [0, None]})
             used.add(name)
@@ -918,9 +923,12 @@ def _enforce_visual_diversity(plan):
         repeated_signature = sig in seen
         long_same_location = len(previous_backgrounds) >= 2 and previous_backgrounds[-1] == background and previous_backgrounds[-2] == background
         same_camera_run = len(previous_cameras) >= 2 and previous_cameras[-1] == current_camera and previous_cameras[-2] == current_camera
+        camera_recently_overused = previous_cameras.count(current_camera) >= 2
         same_action = bool(actions) and actions == (previous_actor_actions[-1] if previous_actor_actions else None)
 
-        if repeated_signature or long_same_location or (same_camera_run and same_action):
+        # A camera preset is a visual grammar choice, not a default. Do not let
+        # one push-in dominate a whole short film just because poses differ.
+        if repeated_signature or long_same_location or same_camera_run or camera_recently_overused or (same_action and current_camera == "push_in"):
             candidates = [name for name in cameras if name != current_camera]
             if previous_cameras:
                 candidates = [name for name in candidates if name != previous_cameras[-1]] or candidates
