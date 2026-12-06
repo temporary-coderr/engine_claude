@@ -137,8 +137,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m pip install --disable-pip-version-check edge-tts
-          python scripts/generate_aligned_narration.py "$SCRIPT_PATH" --audio wise-lab-narration.mp3 --out aligned_narration.json
+          python -m pip install --disable-pip-version-check edge-tts faster-whisper
+          python scripts/generate_aligned_narration.py "$SCRIPT_PATH" --audio wise-lab-narration.mp3 --out aligned_narration.json --srt aligned_narration.srt
           echo "SCRIPT_PATH=aligned_narration.json" >> "$GITHUB_ENV"
           echo "AUDIO_PATH=wise-lab-narration.mp3" >> "$GITHUB_ENV"
 
