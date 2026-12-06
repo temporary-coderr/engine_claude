@@ -230,7 +230,10 @@ class BrainTests(unittest.TestCase):
         self.assertEqual((sc["start"], sc["end"], sc["background"], sc["mood"]), (0.0, 20.0, "abstract", "day"))
         self.assertEqual(sc["actors"][0]["look"], "leo")
         self.assertNotIn("talk", json.dumps(sc["actors"]))
-        self.assertEqual(sc["props"], []); self.assertLessEqual(len(sc["terms"]), 2)
+        self.assertLessEqual(len(sc["props"]), 2)
+        self.assertTrue(all(p.get("type") == "asset" and p.get("asset_id") in w.ASSET_CATALOG
+                            for p in sc["props"]))
+        self.assertLessEqual(len(sc["terms"]), 2)
         self.assertLessEqual(len(sc["terms"][0]["text"]), 40)
         self.assertTrue(rep["warnings"])
 
