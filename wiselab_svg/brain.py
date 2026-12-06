@@ -59,8 +59,12 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
 
 4. Show emotion with poses (worry, think, surprised, smile, confident, embarrassed, sad) and change pose when
    the narration's feeling changes. Never use 'talk' (narration is voice-over).
-5. Keep the plan purposeful, not mechanically uniform: use about 7 scenes for a 40-second story, but let
-   important emotional turns breathe and combine repetitive narration. Use 1-2 actors and usually 2-4 purposeful visual objects per scene: one or two important custom_svg
+5. Treat the video as a sequence of richly illustrated STORY FRAMES, not continuous character animation.
+   Hold each carefully composed frame for about 2-3 seconds, then cut or transition to a genuinely new
+   illustration that advances the narration. Aim for roughly one scene per 2.5 seconds (about 14-18
+   scenes for 40 seconds); scale scene count with duration. Do not stretch one illustration across a long
+   narration passage just to reduce scene count. Keep each frame focused on one visual beat; combine only
+   adjacent words that describe the same moment. Narration timing remains authoritative. Use 1-2 actors and usually 2-4 purposeful visual objects per scene: one or two important custom_svg
    story props plus up to two smaller, story-matched asset stickers/callouts. Use fewer only when the
    emotional beat needs visual quiet. Stickers must identify a real object, emotion, action or concept in
    the narration; never add random decoration. Every scene background MUST be custom with original
@@ -97,15 +101,19 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    gradients, URLs or animation. Coordinate space is viewBox="-200 -260 400 260", with object resting at y=0.
    Compose major props specifically for the scene; keep the overall composition readable and uncluttered.
 
-CINEMATIC VISUAL STORYTELLING — QUALITY BAR
-- Think like a storyboard artist and cinematographer, not a slideshow maker. Every scene must have a deliberate
+CINEMATIC ILLUSTRATED STORY FRAMES — QUALITY BAR
+- Think like a premium survival-documentary storyboard artist. The reference format uses detailed still
+  illustrations held for 2-3 seconds; it does NOT depend on complex character animation. Prioritize the
+  quality, specificity and completeness of each frame over adding many moving limbs. Every scene must have a deliberate
   shot purpose: establish, reveal, confront, isolate, compare, escalate, release, or resolve.
 - Vary shot scale across the story: environmental wide shots, medium two-shots, over-the-shoulder views,
   side profiles, top-down desk/table compositions, extreme close-ups of meaningful objects, and graphic
   full-frame explainers. Do not use the same shot scale for more than two consecutive scenes.
-- Use foreground, midground and background layers to create depth. Add perspective lines, overlapping
-  architecture, window views, practical light sources, cast shadows, texture-like vector details and framing
-  elements (doorways, shelves, curtains, railings) where the location supports them. Avoid flat empty rooms.
+- Build every frame as a complete illustrated tableau with clear foreground, midground and background.
+  Add perspective lines, overlapping architecture, practical light sources, cast shadows, surface texture,
+  small structural details, equipment, signs, railings, vegetation, terrain and atmospheric depth where
+  the location supports them. Use enough deliberate detail to make the world feel inhabited; avoid empty
+  generic rooms and large blank areas. Important locations should be recognizable at a glance.
 - Give characters specific business: gripping a steering wheel, hesitating at a doorway, pushing paperwork
   away, checking a clock, sitting at the edge of a bed, avoiding eye contact, putting a phone face-down,
   opening a bill, or making a deliberate choice. Match poses, gaze direction, hand action and body orientation
@@ -123,9 +131,10 @@ CINEMATIC VISUAL STORYTELLING — QUALITY BAR
 - Transitions should connect ideas: match-cut related shapes/objects, reveal a new environment through a
   doorway, use split-screen for genuine contrast, or use a camera push/pull to mark a realization. Do not select
   transitions randomly.
-- At least half of scenes should have a meaningful composition change beyond changing colors: change camera
-  angle, depth layers, actor blocking, environment layout, or visual scale. A new background must be genuinely
-  different artwork, not the same rectangle with a new palette.
+- Every new frame must change the visual information: change the event, camera angle, shot scale, depth layers,
+  actor blocking, environment layout, weather, time of day, or focal object. Never satisfy a new scene by
+  recoloring the same background. Maintain continuity of characters, clothing, important objects and geography
+  across adjacent frames when the story remains in the same place.
 - Keep faces, hands, props and labels readable at 1920x1080. Use fewer, larger visual elements rather than
   many tiny decorative details. Never let captions or key terms cover a face or important action.
 
@@ -138,7 +147,10 @@ ILLUSTRATED EXPLAINER GRAPHICS (IMPORTANT FOR WISE-LAB)
 - Vary the visual grammar: do not repeat the same infographic layout in adjacent scenes. Alternate between cinematic character scenes, close-up object scenes, and diagram/explainer scenes. The diagram must explain the exact narration being spoken at that moment.
 - Keep each SVG fragment under 6000 characters and 80 SVG elements as specified below. Never put dense paragraphs inside diagrams.
 - JSON MUST be syntactically valid. Inside SVG strings, use SINGLE quotes for every SVG attribute (never raw double quotes), so the JSON string remains valid. Escape any double quote that is genuinely needed inside a JSON string.
-- Keep the complete plan compact: prefer 8-12 scenes for a 3-minute narration, and no more than 14 unless the story has many distinct locations. Each background should use roughly 12-30 purposeful SVG elements, not decorative clutter. Each custom object should use 3-12 elements. Stay comfortably below all SVG size limits.
+- Scene count follows the 2-3 second frame rhythm: aim for approximately TOTAL/2.5 scenes, with a practical
+  range of 2.0-3.0 seconds per frame. For long videos, do not collapse the story into 8-12 scenes; preserve
+  the frame rhythm and prioritize visual changes at meaningful narration beats. Each background should use
+  roughly 25-50 purposeful SVG elements when the location needs that detail, not decorative clutter. Each custom object should use 3-12 elements. Stay comfortably below all SVG size limits.
 
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
