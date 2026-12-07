@@ -32,8 +32,7 @@ CREATIVE RULES
    Visuals must explain the narration, not decorate it. Use a metaphor only if it makes the concept clearer
    (spotlight=attention/self-consciousness, mirror=self-perception, door/corridor=memory, thought_bubble=inner
    thinking, split screen=imagined vs real, chain=cause and effect, compare_orbs=perceived vs actual size).
-2. One consistent host: actor id 'leo', look 'leo' in every scene where a person is needed. Add secondary
-   characters (ava, sam, mia, ben, kai, elder_man) only when the story needs them. For any elderly/old man, you MUST use look "elder_man" (silver-haired man with moustache and age lines); never use ava, mia, or another female look for a male character.
+2. The story's named protagonist is the lead character in every scene where that person appears. Infer the protagonist's gender, age and role from the narration and keep the same rig, clothing and appearance throughout. Never insert a default male host, never substitute a male rig for a woman, and never change the protagonist to a different person. Use a female rig (ava or mia) for a clearly female protagonist and a male rig for a clearly male protagonist. Add distinct supporting characters only when the narrated event requires them. For any elderly/old man, use look "elder_man" (silver-haired man with moustache and age lines); never use a female look for a male character.
 3. INVENT A NEW ENVIRONMENT FOR EVERY SCENE. Set background:"custom" and provide background_svg: a complete,
    original SVG fragment depicting the actual location and its architecture, furniture, lighting, depth and
    atmosphere. Never reuse a stock room, generic gradient, or prior scene composition. Each scene gets its own
@@ -453,11 +452,9 @@ def _repair_scene(sc, d, warns, top=True):
     for a in sc.get("actors") or []:
         if not isinstance(a, dict):
             continue
-        a.setdefault("id", "leo")
-        if a["id"] == "leo":
-            a["look"] = "leo"  # the host never changes appearance
-        elif a.get("look") not in LOOKS:
-            a["look"] = "ava"
+        a.setdefault("id", "protagonist")
+        if a.get("look") not in LOOKS:
+            a["look"] = "leo"
         a["y"] = a["y"] if isinstance(a.get("y"), (int, float)) or _keys_ok(a.get("y")) else 720
         if not (isinstance(a.get("x"), (int, float)) or _keys_ok(a.get("x"))):
             a["x"] = 0
@@ -991,6 +988,41 @@ def _user_prompt(segs, fmt, hint, errors, prev):
     return "\n".join(lines)
 
 
+def _infer_protagonist_look(narration):
+    """Infer only clear gender cues; keep the legacy male default when the story is ambiguous."""
+    if isinstance(narration, str):
+        text = narration.lower()
+    else:
+        text = " ".join(str(s.get("text", "")) for s in (narration or []) if isinstance(s, dict)).lower()
+    female = re.search(r"\\b(woman|women|girl|female|she|her|hers|mother|daughter|sister|wife|actress|grandmother)\\b", text)
+    male = re.search(r"\\b(man|men|boy|male|he|him|his|father|son|brother|husband|actor|grandfather)\\b", text)
+    if female and (not male or female.start() < male.start()):
+        return "ava"
+    if male and (not female or male.start() < female.start()):
+        return "leo"
+    return None
+
+
+def _enforce_protagonist_identity(plan, narration):
+    """Replace the legacy host rig with the story's clearly identified protagonist rig."""
+    look = _infer_protagonist_look(narration)
+    if not look:
+        return plan
+    def apply(scene):
+        if not isinstance(scene, dict):
+            return
+        for actor in scene.get("actors") or []:
+            if actor.get("id") in ("leo", "protagonist", "host") or actor.get("look") == "leo":
+                actor["id"] = "protagonist"
+                actor["look"] = look
+        split = scene.get("split") or {}
+        for child in split.values():
+            apply(child)
+    for scene in plan.get("scenes") or []:
+        apply(scene)
+    return plan
+
+
 class Brain:
     """llm: callable(system:str, user:str)->str. Pass GeminiLLM() for Gemini; any callable works (tests use a fake)."""
 
@@ -1006,6 +1038,8 @@ class Brain:
             try:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
+                _enforce_protagonist_identity(plan, segs)
+                _enforce_story_actions(plan)
                 # Add restrained, narration-matched sticker illustrations after plan repair.
                 _enforce_story_stickers(plan)
                 for scene in plan.get("scenes") or []:
@@ -1029,6 +1063,8 @@ class Brain:
             raise RuntimeError("LLM plan failed: %s" % "; ".join(map(str, report["errors"][-3:])))
         plan = plan_from_narration(segs, fmt=fmt, fps=fps)
         plan["cues"] = segs
+        _enforce_protagonist_identity(plan, segs)
+        _enforce_story_actions(plan)
         opening_warnings = _enforce_opening_hook(plan)
         _enforce_story_stickers(plan)
         for scene in plan.get("scenes") or []:
