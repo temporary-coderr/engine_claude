@@ -289,7 +289,7 @@ class BrainTests(unittest.TestCase):
             with self.assertRaises(w.LLMError):
                 brainmod.OpenRouterLLM()
             client = brainmod.OpenRouterLLM(api_key="test-key")
-            self.assertEqual(client.model, "baidu/ernie-5.5-flash-preview:free")
+            self.assertEqual(client.model, "google/gemma-4-31b-it:free")
         finally:
             if old:
                 os.environ["OPENROUTER_API_KEY"] = old
