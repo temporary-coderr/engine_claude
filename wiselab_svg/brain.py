@@ -183,7 +183,7 @@ class OpenRouterLLM:
     """OpenRouter OpenAI-compatible chat-completions client. Needs OPENROUTER_API_KEY."""
     def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
         self.key = api_key or os.environ.get("OPENROUTER_API_KEY")
-        self.model = model or os.environ.get("OPENROUTER_MODEL", "baidu/ernie-5.5-flash-preview:free")
+        self.model = model or os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
         self.temperature, self.timeout = temperature, timeout
         if not self.key:
             raise LLMError("set OPENROUTER_API_KEY to use the OpenRouter brain")
@@ -994,8 +994,8 @@ def _infer_protagonist_look(narration):
         text = narration.lower()
     else:
         text = " ".join(str(s.get("text", "")) for s in (narration or []) if isinstance(s, dict)).lower()
-    female = re.search(r"\\b(woman|women|girl|female|she|her|hers|mother|daughter|sister|wife|actress|grandmother)\\b", text)
-    male = re.search(r"\\b(man|men|boy|male|he|him|his|father|son|brother|husband|actor|grandfather)\\b", text)
+    female = re.search(r"\b(woman|women|girl|female|she|her|hers|mother|daughter|sister|wife|actress|grandmother)\b", text)
+    male = re.search(r"\b(man|men|boy|male|he|him|his|father|son|brother|husband|actor|grandfather)\b", text)
     if female and (not male or female.start() < male.start()):
         return "ava"
     if male and (not female or male.start() < female.start()):
