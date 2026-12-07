@@ -248,6 +248,27 @@ class BrainTests(unittest.TestCase):
         plan, _ = w.Brain(lambda s, u: json.dumps(p)).plan(SEGS)
         self.assertEqual(plan["cues"], SEGS)
 
+    def test_female_story_protagonist_replaces_legacy_male_host(self):
+        narration = [
+            {"text": "This is a story about a woman named Emma.", "start": 0, "end": 3},
+            {"text": "She checked her phone and worried about the reply.", "start": 3, "end": 7},
+            {"text": "Later, she spoke to her therapist.", "start": 7, "end": 11},
+        ]
+        plan = w.plan_from_narration(narration, group=False)
+        brainmod._enforce_protagonist_identity(plan, narration)
+        actors = [a for scene in plan["scenes"] for a in scene.get("actors", [])]
+        self.assertTrue(actors)
+        self.assertTrue(all(a["look"] == "ava" for a in actors))
+        self.assertTrue(all(a["id"] == "protagonist" for a in actors))
+
+    def test_male_protagonist_keeps_male_rig(self):
+        narration = [{"text": "This is a story about a man named Ryan. He felt anxious.", "start": 0, "end": 5}]
+        plan = w.plan_from_narration(narration, group=False)
+        brainmod._enforce_protagonist_identity(plan, narration)
+        actor = plan["scenes"][0]["actors"][0]
+        self.assertEqual(actor["look"], "leo")
+        self.assertEqual(actor["id"], "protagonist")
+
     def test_always_failing_llm_falls_back_to_rules(self):
         plan, rep = w.Brain(lambda s, u: "nope", max_tries=2).plan(SEGS)
         self.assertEqual(rep["source"], "rules-fallback"); self.assertEqual(w.check_plan(plan), [])
