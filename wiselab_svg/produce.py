@@ -24,16 +24,15 @@ def load_narration(path, duration=None):
 def get_brain(kind="gemini", model=None, api_key=None):
     if kind == "rules":
         return Brain(llm=None)
-    # LLM scene plans are creative input, not a hard dependency. If a provider
-    # returns truncated or malformed JSON, Brain retries and then uses its
-    # deterministic storyboard so a temporary model-format failure cannot kill
-    # the entire video render.
+    # AI-directed production must never silently switch to the repetitive
+    # legacy rules storyboard. A failed AI plan should fail visibly so the
+    # provider/model can be corrected instead of shipping a misleading video.
     if kind == "groq":
-        return Brain(llm=GroqLLM(api_key=api_key, model=model), max_tries=2, fallback=True)
+        return Brain(llm=GroqLLM(api_key=api_key, model=model), max_tries=2, fallback=False)
     if kind == "gemini":
-        return Brain(llm=GeminiLLM(api_key=api_key, model=model), max_tries=2, fallback=True)
+        return Brain(llm=GeminiLLM(api_key=api_key, model=model), max_tries=2, fallback=False)
     if kind == "openrouter":
-        return Brain(llm=OpenRouterLLM(api_key=api_key, model=model), max_tries=2, fallback=True)
+        return Brain(llm=OpenRouterLLM(api_key=api_key, model=model), max_tries=2, fallback=False)
     raise ValueError("unknown brain provider: %s" % kind)
 
 
