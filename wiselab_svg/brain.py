@@ -107,10 +107,10 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    Compose major props specifically for the scene; keep the overall composition readable and uncluttered.
 
 CINEMATIC ILLUSTRATED STORY FRAMES — QUALITY BAR
-- Think like a premium survival-documentary storyboard artist. The reference format uses detailed still
-  illustrations held for 2-3 seconds; it does NOT depend on complex character animation. Prioritize the
-  quality, specificity and completeness of each frame over adding many moving limbs. Every scene must have a deliberate
-  shot purpose: establish, reveal, confront, isolate, compare, escalate, release, or resolve.
+- Think like a premium animated-documentary storyboard artist. Every shot is a detailed illustration
+  with visible, story-specific action; it is not a static slideshow. Prioritize clear acting, purposeful prop
+  movement and cinematic composition over decorative motion. Every scene must have a deliberate shot purpose:
+  establish, reveal, confront, isolate, compare, escalate, release, or resolve.
 - Vary shot scale across the story: environmental wide shots, medium two-shots, over-the-shoulder views,
   side profiles, top-down desk/table compositions, extreme close-ups of meaningful objects, and graphic
   full-frame explainers. Do not use the same shot scale for more than two consecutive scenes.
@@ -152,8 +152,8 @@ ILLUSTRATED EXPLAINER GRAPHICS (IMPORTANT FOR WISE-LAB)
 - Vary the visual grammar: do not repeat the same infographic layout in adjacent scenes. Alternate between cinematic character scenes, close-up object scenes, and diagram/explainer scenes. The diagram must explain the exact narration being spoken at that moment.
 - Keep each SVG fragment under 6000 characters and 80 SVG elements as specified below. Never put dense paragraphs inside diagrams.
 - JSON MUST be syntactically valid. Inside SVG strings, use SINGLE quotes for every SVG attribute (never raw double quotes), so the JSON string remains valid. Escape any double quote that is genuinely needed inside a JSON string.
-- Scene count follows the 2-3 second frame rhythm: aim for approximately TOTAL/2.5 scenes, with a practical
-  range of 2.0-3.0 seconds per frame. For long videos, do not collapse the story into 8-12 scenes; preserve
+- Scene count follows the animated shot rhythm: aim for approximately TOTAL/2.0 scenes, with a practical
+  range of 1.5-2.5 seconds per shot, while respecting narration segment boundaries. For long videos, do not collapse the story into 8-12 scenes; preserve
   the frame rhythm and prioritize visual changes at meaningful narration beats. Each background should use
   roughly 25-50 purposeful SVG elements when the location needs that detail, not decorative clutter. Each custom object should use 3-12 elements. Stay comfortably below all SVG size limits.
 
