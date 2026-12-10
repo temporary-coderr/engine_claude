@@ -206,7 +206,7 @@ class BrainTests(unittest.TestCase):
         self.assertIn("CINEMATIC ILLUSTRATED STORY FRAMES", seen["s"])
         self.assertIn("narration-matched motion beat", seen["s"])
         self.assertIn("18-26 shots for 40 seconds", seen["s"])
-        self.assertIn("Do not repeat the previous shot's composition with only a changed expression or caption", seen["s"])
+        self.assertIn("Do not repeat the previous shot's composition with only a changed expression or caption", " ".join(seen["s"].split()))
         self.assertNotIn("Hold each carefully composed frame for about 2-3 seconds", seen["s"])
         self.assertIn("over-the-shoulder", seen["s"])
         self.assertIn("foreground, midground and background", seen["s"])
@@ -247,7 +247,8 @@ class BrainTests(unittest.TestCase):
         self.assertLessEqual(len(sc["terms"]), 2)
         if sc["terms"]:
             self.assertLessEqual(len(sc["terms"][0]["text"]), 40)
-        self.assertTrue(rep["warnings"])
+        self.assertEqual(rep["source"], "rules-fallback")
+        self.assertTrue(rep["errors"])
         self.assertEqual(w.check_plan(plan), [])
 
     def test_timings_snap_to_narration_boundaries(self):
