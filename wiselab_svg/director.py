@@ -151,9 +151,21 @@ def build_scene(text, start, end, idx, prev_bg):
         s["actors"] = [_leo(-80, [[0, "stand"], [d * .18, "cook", .35], [d * .62, "cook", .35], [d * .88, "confident", .4]])]
         s["props"] = [{"type": "cafe_table", "x": 300, "y": 740, "z": 55}, {"type": "icon_badge", "x": 250, "y": 260, "icon": "heart", "color": "#7BDFB5", "show": [.25, None]}, {"type": "icon_badge", "x": -300, "y": 350, "icon": "clock", "color": "#FFB703", "show": [.8, None]}, {"type": "particles", "x": 260, "y": 430, "count": 16, "color": "#FFB703", "w": 300, "h": 260}]
     elif activity == "sleep":
-        s.update(background="bedroom", mood="warm")
-        s["actors"] = [_leo(390, [[0, "sit+think"], [d * .25, "sit+sleep", .6], [d * .78, "sit+sleep", .6]])]
-        s["props"] = [{"type": "clock", "x": -280, "y": 240, "speed": .35}, {"type": "icon_badge", "x": 130, "y": 260, "icon": "clock", "color": "#8ECAE6", "show": [.25, None]}, {"type": "thought_bubble", "x": 560, "y": 250, "icon": "spark", "text": "Zzz", "show": [.7, None]}, {"type": "particles", "x": 480, "y": 390, "count": 12, "color": "#8ECAE6", "w": 280, "h": 260}]
+        # Sleep is staged on an unmistakable bed, never on the generic chair pose.
+        s.update(background="bedroom", mood="warm", camera={"preset": "focus", "actor": "leo", "zoom": 1.12})
+        s["actors"] = [_leo(130, [[0, "sit+think"], [d * .22, "sit+sleep", .55], [d * .72, "sit+sleep", .55]])]
+        bed = ("<g><rect x='-190' y='-238' width='48' height='238' rx='12' fill='#674B43'/>"
+               "<rect x='-175' y='-112' width='350' height='70' rx='18' fill='#D9E2EC'/>"
+               "<rect x='-175' y='-132' width='350' height='34' rx='14' fill='#F7F2E8'/>"
+               "<rect x='-155' y='-166' width='112' height='45' rx='14' fill='#FFF8E8'/>"
+               "<path d='M-38 -132 Q35 -180 175 -132 L175 -42 L-38 -42 Z' fill='#4D78A8'/>"
+               "<path d='M-165 -42 H178 L164 -10 H-150 Z' fill='#8A624B'/>"
+               "<path d='M-142 -10 V0 M145 -10 V0' stroke='#523D35' stroke-width='12'/>"
+               "<path d='M-34 -122 Q40 -142 150 -115' fill='none' stroke='#A9C4E2' stroke-width='7'/></g>")
+        s["props"] = [{"type": "custom_svg", "svg": bed, "x": 260, "y": 720, "scale": 1.45, "z": 18},
+                      {"type": "clock", "x": -300, "y": 235, "speed": .35},
+                      {"type": "lamp", "x": -260, "y": 720, "scale": 1.05},
+                      {"type": "thought_bubble", "x": 470, "y": 250, "icon": "spark", "text": "Zzz", "show": [d * .38, None]}]
     elif finance:
         bg = {"phone": "bedroom", "car": "abstract", "food": "abstract", "work": "office",
               "time": "abstract", "saving": "bedroom"}[finance]
