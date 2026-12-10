@@ -262,8 +262,10 @@ class BrainTests(unittest.TestCase):
         self.assertTrue(any(p.get("type") == "custom_svg" and "674B43" in p.get("svg", "")
                             for p in scene.get("props", [])))
         self.assertFalse(any(p.get("type") == "chair" for p in scene.get("props", [])))
-        self.assertTrue(any("sleep" in "+".join(str(k[1]) for k in a.get("poses", []))
-                            for a in scene.get("actors", [])))
+        sleeper = next(a for a in scene.get("actors", []) if any(
+            "sleep" in str(k[1]) for k in a.get("poses", [])))
+        self.assertEqual(sleeper.get("rotation"), 90)
+        self.assertEqual(sleeper.get("view"), "side")
 
     def test_female_story_protagonist_replaces_legacy_male_host(self):
         narration = [
