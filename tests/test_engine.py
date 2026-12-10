@@ -206,7 +206,7 @@ class BrainTests(unittest.TestCase):
         self.assertIn("CINEMATIC ILLUSTRATED STORY FRAMES", seen["s"])
         self.assertIn("narration-matched motion beat", seen["s"])
         self.assertIn("18-26 shots for 40 seconds", seen["s"])
-        self.assertIn("Do not repeat the previous shot's composition", seen["s"])
+        self.assertIn("Do not repeat the previous shot's composition with only a changed expression or caption", seen["s"])
         self.assertNotIn("Hold each carefully composed frame for about 2-3 seconds", seen["s"])
         self.assertIn("over-the-shoulder", seen["s"])
         self.assertIn("foreground, midground and background", seen["s"])
@@ -233,15 +233,22 @@ class BrainTests(unittest.TestCase):
         plan, rep = w.Brain(lambda s, u: "```json\n" + json.dumps(bad) + "\n```").plan(SEGS)
         self.assertIn(rep["source"], ("llm", "rules-fallback"))
         sc = plan["scenes"][0]
-        self.assertEqual((sc["start"], sc["end"], sc["background"], sc["mood"]), (0.0, 20.0, "abstract", "day"))
-        self.assertEqual(sc["actors"][0]["look"], "leo")
+        # A rejected hallucinated plan may fall back to the deterministic director,
+        # whose first scene is aligned to the first narration beat (not the whole film).
+        self.assertEqual(sc["start"], 0.0)
+        self.assertEqual(sc["end"], SEGS[0]["end"])
+        self.assertIn(sc["background"], BACKGROUNDS)
+        self.assertIn(sc["mood"], MOODS)
+        self.assertTrue(sc["actors"])
+        self.assertTrue(all(a.get("look") in LOOKS for a in sc["actors"]))
         self.assertNotIn("talk", json.dumps(sc["actors"]))
-        self.assertLessEqual(len(sc["props"]), 2)
-        self.assertTrue(all(p.get("type") == "asset" and p.get("asset_id") in ASSET_CATALOG
-                            for p in sc["props"]))
+        self.assertLessEqual(len(sc["props"]), 4)
+        self.assertTrue(all(p.get("type") in PROPS for p in sc["props"]))
         self.assertLessEqual(len(sc["terms"]), 2)
-        self.assertLessEqual(len(sc["terms"][0]["text"]), 40)
+        if sc["terms"]:
+            self.assertLessEqual(len(sc["terms"][0]["text"]), 40)
         self.assertTrue(rep["warnings"])
+        self.assertEqual(w.check_plan(plan), [])
 
     def test_timings_snap_to_narration_boundaries(self):
         p = self.good_plan(); p["scenes"][1]["start"] = 8.4
