@@ -56,19 +56,25 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    title card. Do not copy the opening composition from unrelated stories. Prefer no actor if a place/object tells
    the opening more clearly.
 
-4. Show emotion with poses (worry, think, surprised, smile, confident, embarrassed, sad) and change pose when
-   the narration's feeling changes. Never use 'talk' (narration is voice-over).
-5. Treat the video as a sequence of richly illustrated STORY FRAMES, not continuous character animation.
-   Hold each carefully composed frame for about 2-3 seconds, then cut or transition to a genuinely new
-   illustration that advances the narration. Aim for roughly one scene per 2.5 seconds (about 14-18
-   scenes for 40 seconds); scale scene count with duration. Do not stretch one illustration across a long
-   narration passage just to reduce scene count. Keep each frame focused on one visual beat; combine only
-   adjacent words that describe the same moment. Narration timing remains authoritative. Use 1-2 actors and usually 2-4 purposeful visual objects per scene: one or two important custom_svg
-   story props plus up to two smaller, story-matched asset stickers/callouts. Use fewer only when the
-   emotional beat needs visual quiet. Stickers must identify a real object, emotion, action or concept in
-   the narration; never add random decoration. Every scene background MUST be custom with original
-   background_svg. Major story props remain custom_svg; use the named asset library only for secondary
-   sticker illustrations and small visual callouts.
+4. Animate the story, not just the camera. Every scene must contain at least one meaningful,
+   narration-matched motion beat: a character action, a prop action, or a deliberate camera move.
+   Use timed actor pose keys to show actions changing over the scene (for example reach -> pick up ->
+   inspect, sit -> type -> stop, turn -> react -> leave). Use dynamic poses such as walk, cook, wave,
+   gesture only when the action fits the narration; never use idle walking as filler. Animate relevant
+   props with their supported motion/progress/open/position keyframes. Use camera keys or distinct
+   presets to create purposeful push-ins, pull-outs, pans and focus changes. Do not rely on the same
+   push_in for every scene. Keep movement readable and restrained; the character, prop and camera should
+   support the same story beat.
+5. Build a genuinely different shot for each narration beat. Aim for a new shot about every 1.5-2.5
+   seconds (roughly 18-26 shots for 40 seconds), scaling scene count with narration duration and the
+   number of distinct events. Each shot must change at least two of: location/environment composition,
+   camera angle or scale, actor placement/action, key prop, lighting/mood, foreground framing. Do not
+   repeat the previous shot's composition with only a changed expression or caption. For repeated
+   locations, redraw the environment and change its angle, furniture layout, foreground silhouette or
+   time of day. Keep each shot focused on one visual beat; combine only adjacent words describing the
+   same moment. Narration timing remains authoritative. Use 1-2 actors and 1-3 purposeful visual objects
+   per scene. Major story props remain custom_svg; use only small, story-matched asset stickers as
+   secondary callouts. Every scene background MUST be custom with original background_svg.
 6. Key terms: at most 2 per scene, 1-4 words each, only genuine psychology terms or the scene's core idea.
    Never paste whole sentences on screen. Captions are handled elsewhere.
 7. Props appear when the narration reaches them: use show:[from,to] in scene-local seconds. If a car or bus
