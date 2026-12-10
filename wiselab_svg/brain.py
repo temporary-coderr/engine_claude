@@ -190,6 +190,8 @@ class OpenRouterLLM:
     def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
         self.key = api_key or os.environ.get("OPENROUTER_API_KEY")
         self.model = model or os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
+        fallback_raw = os.environ.get("OPENROUTER_FALLBACK_MODELS", "openrouter/free")
+        self.fallback_models = [item.strip() for item in fallback_raw.split(",") if item.strip() and item.strip() != self.model]
         self.temperature, self.timeout = temperature, timeout
         if not self.key:
             raise LLMError("set OPENROUTER_API_KEY to use the OpenRouter brain")
@@ -201,7 +203,9 @@ class OpenRouterLLM:
         except (TypeError, ValueError):
             max_tokens = 32768
         body = {
-            "model": self.model,
+            # OpenRouter's model-level failover routes around a model-wide outage
+            # or shared-pool 429. Keep fallback targets configurable and free by default.
+            "models": [self.model] + self.fallback_models,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
