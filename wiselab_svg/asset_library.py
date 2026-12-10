@@ -61,8 +61,13 @@ def sanitize_custom_svg(source):
             key = key.split("}")[-1]
             if key not in _SVG_ATTRS:
                 raise ValueError("custom SVG attribute %s is not allowed" % key)
-            if len(value) > 220 or "url(" in value.lower() or "http" in value.lower() or "javascript" in value.lower():
-                raise ValueError("custom SVG contains an unsafe attribute value")
+            # SVG path/point data can legitimately be longer than scalar attributes.
+            # Their dedicated character allowlists below still reject unsupported vector syntax.
+            max_value_length = 2400 if key == "d" else (1600 if key == "points" else 220)
+            if len(value) > max_value_length:
+                raise ValueError("custom SVG attribute %s is too long" % key)
+            if "url(" in value.lower() or "http" in value.lower() or "javascript" in value.lower():
+                raise ValueError("custom SVG attribute %s contains an unsafe value" % key)
             if key in ("fill", "stroke") and not _SVG_COLOR.fullmatch(value.strip()):
                 raise ValueError("custom SVG uses an unsupported color")
             if key == "d" and not _SVG_PATH.fullmatch(value.strip()):
