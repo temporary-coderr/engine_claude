@@ -317,6 +317,7 @@ class BrainTests(unittest.TestCase):
                 brainmod.OpenRouterLLM()
             client = brainmod.OpenRouterLLM(api_key="test-key")
             self.assertEqual(client.model, "google/gemma-4-31b-it:free")
+            self.assertEqual(client.fallback_models, ["openrouter/free"])
         finally:
             if old:
                 os.environ["OPENROUTER_API_KEY"] = old
