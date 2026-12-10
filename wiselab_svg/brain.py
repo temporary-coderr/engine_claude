@@ -437,12 +437,11 @@ def _repair_scene(sc, d, warns, top=True):
         try:
             sc["background_svg"] = sanitize_custom_svg(sc.get("background_svg", ""))
         except ValueError as exc:
-            warns.append("%s: invalid custom background (%s) -> abstract fallback" % (sid, exc))
-            sc["background"] = "abstract"
-            sc.pop("background_svg", None)
+            # Do not silently replace failed AI artwork with the same generic
+            # abstract background. Reject this plan so the model can repair it.
+            raise ValueError("%s: invalid custom background: %s" % (sid, exc))
     elif sc.get("background") not in BACKGROUNDS and not sc.get("split"):
-        warns.append("%s: unknown background %r -> abstract" % (sid, sc.get("background")))
-        sc["background"] = "abstract"
+        raise ValueError("%s: unknown background %r; use a valid custom SVG background" % (sid, sc.get("background")))
     sc.setdefault("background", "abstract")
     if sc.get("mood") not in MOODS:
         sc["mood"] = "day"
