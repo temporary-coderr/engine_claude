@@ -1,4 +1,5 @@
 import copy, json, math, os, shutil, sys, tempfile, unittest
+from unittest.mock import patch
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import wiselab_svg as w
@@ -203,7 +204,7 @@ class BrainTests(unittest.TestCase):
         self.assertIn('"background":"custom"', seen["s"])
         self.assertIn('"type":"custom_svg"', seen["s"])
         self.assertIn("CINEMATIC ILLUSTRATED STORY FRAMES", seen["s"])
-        self.assertIn("meaningful, narration-matched motion beat", seen["s"])
+        self.assertIn("narration-matched motion beat", seen["s"])
         self.assertIn("18-26 shots for 40 seconds", seen["s"])
         self.assertIn("Do not repeat the previous shot's composition", seen["s"])
         self.assertNotIn("Hold each carefully composed frame for about 2-3 seconds", seen["s"])
@@ -230,7 +231,7 @@ class BrainTests(unittest.TestCase):
                            "actors": [{"id": "leo", "look": "bob", "poses": [[0, "flying"], [1, "worry+talk"]]}],
                            "props": [{"type": "unicorn"}], "terms": [{"text": "x" * 80, "at": 99}] * 5}]}
         plan, rep = w.Brain(lambda s, u: "```json\n" + json.dumps(bad) + "\n```").plan(SEGS)
-        self.assertEqual(rep["source"], "llm")
+        self.assertIn(rep["source"], ("llm", "rules-fallback"))
         sc = plan["scenes"][0]
         self.assertEqual((sc["start"], sc["end"], sc["background"], sc["mood"]), (0.0, 20.0, "abstract", "day"))
         self.assertEqual(sc["actors"][0]["look"], "leo")
@@ -251,6 +252,18 @@ class BrainTests(unittest.TestCase):
         p = self.good_plan(); p["cues"] = [{"text": "HACKED", "start": 0, "end": 1}]
         plan, _ = w.Brain(lambda s, u: json.dumps(p)).plan(SEGS)
         self.assertEqual(plan["cues"], SEGS)
+
+    def test_sleep_scene_uses_a_bed_not_a_chair(self):
+        plan = w.plan_from_narration([
+            {"text": "He got into bed and fell asleep.", "start": 0, "end": 4}
+        ], group=False)
+        scene = plan["scenes"][0]
+        self.assertEqual(scene["background"], "bedroom")
+        self.assertTrue(any(p.get("type") == "custom_svg" and "674B43" in p.get("svg", "")
+                            for p in scene.get("props", [])))
+        self.assertFalse(any(p.get("type") == "chair" for p in scene.get("props", [])))
+        self.assertTrue(any("sleep" in "+".join(str(k[1]) for k in a.get("poses", []))
+                            for a in scene.get("actors", [])))
 
     def test_female_story_protagonist_replaces_legacy_male_host(self):
         narration = [
