@@ -153,7 +153,8 @@ def build_scene(text, start, end, idx, prev_bg):
     elif activity == "sleep":
         # Sleep is staged on an unmistakable bed, never on the generic chair pose.
         s.update(background="bedroom", mood="warm", camera={"preset": "focus", "actor": "leo", "zoom": 1.12})
-        s["actors"] = [_leo(130, [[0, "sit+think"], [d * .22, "sit+sleep", .55], [d * .72, "sit+sleep", .55]])]
+        s["actors"] = [_leo(260, [[0, "sleep"], [d * .22, "sleep", .55], [d * .72, "sleep", .55]],
+                               y=724, rotation=90, view="side")]
         bed = ("<g><rect x='-190' y='-238' width='48' height='238' rx='12' fill='#674B43'/>"
                "<rect x='-175' y='-112' width='350' height='70' rx='18' fill='#D9E2EC'/>"
                "<rect x='-175' y='-132' width='350' height='34' rx='14' fill='#F7F2E8'/>"
