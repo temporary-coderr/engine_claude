@@ -266,9 +266,16 @@ class Scene:
         if fade <= 0:
             return ""
         seed = a.d.get("seed", int(rng(a.id).random() * 100))
-        return draw_character(a.look, a.pose(t), t, x=a.x_at(t, s), y=resolve(a.d.get("y", 720), t), flip=a.flip_at(t),
-                              scale=resolve(a.d.get("scale", 1.0), t), seed=seed, alpha=fade, hold=a.d.get("hold"),
-                              view=resolve(a.d.get("view", "front"), t))
+        x = a.x_at(t, s)
+        y = resolve(a.d.get("y", 720), t)
+        svg = draw_character(a.look, a.pose(t), t, x=x, y=y, flip=a.flip_at(t),
+                             scale=resolve(a.d.get("scale", 1.0), t), seed=seed, alpha=fade, hold=a.d.get("hold"),
+                             view=resolve(a.d.get("view", "front"), t))
+        rotation = resolve(a.d.get("rotation", 0), t)
+        if rotation:
+            # Rotate around the character's torso centre, not the floor anchor.
+            svg = g(svg, "rotate(%s %s %s)" % (f(rotation), f(x), f(y - 195)))
+        return svg
 
     def _grade(self, ctx, m, vp):
         out = ""
