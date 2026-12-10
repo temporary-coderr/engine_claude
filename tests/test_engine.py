@@ -3,6 +3,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import wiselab_svg as w
 from wiselab_svg import brain as brainmod
+from wiselab_svg import produce as producemod
 from wiselab_svg.backgrounds import BACKGROUNDS
 from wiselab_svg.catalog import PROP_DOCS, PROP_EXAMPLES, capabilities
 from wiselab_svg.character import POSES, pose_dict, foot_drop
@@ -549,6 +550,17 @@ class AssetLibraryTests(unittest.TestCase):
         self.assertIn("#526B7A", svg)
         self.assertIn("#F4E7C1", svg)
         w.validate_svg(svg)
+
+    def test_invalid_ai_background_is_rejected_not_replaced_by_abstract(self):
+        raw = {"scenes":[{"start":0,"end":4,"background":"custom",
+                          "background_svg":"<script>alert(1)</script>"}]}
+        with self.assertRaisesRegex(ValueError, "invalid custom background"):
+            brainmod.repair_plan(raw, [{"text":"A scene.","start":0,"end":4}])
+
+    def test_ai_video_providers_disable_legacy_rules_fallback(self):
+        with patch.object(producemod, "OpenRouterLLM", return_value=lambda s, u: "{}"):
+            brain = producemod.get_brain("openrouter", api_key="test-key")
+        self.assertFalse(brain.fallback)
 
     def test_custom_svg_rejects_unsafe_markup(self):
         raw = {"scenes":[{"start":0,"end":4,"background":"office","props":[
