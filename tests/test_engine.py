@@ -575,6 +575,16 @@ class AssetLibraryTests(unittest.TestCase):
         self.assertIn("#F4E7C1", svg)
         w.validate_svg(svg)
 
+    def test_custom_svg_allows_long_but_safe_path_data(self):
+        # Detailed paths can exceed 220 chars; the path allowlist still
+        # constrains them to numeric coordinates and supported path commands.
+        path = "M0 0 " + "L1 1 " * 70 + "Z"
+        raw = {"scenes":[{"start":0,"end":4,"background":"custom",
+            "background_svg":"<rect x='0' y='0' width='10' height='10' fill='#26364A'/><path d='%s' fill='none' stroke='#FFFFFF'/>" % path}]}
+        fixed, warns = brainmod.repair_plan(raw, [{"text":"A detailed scene.","start":0,"end":4}])
+        self.assertTrue(fixed["scenes"][0]["background_svg"])
+        self.assertEqual(fixed["scenes"][0]["background"], "custom")
+
     def test_invalid_ai_background_is_rejected_not_replaced_by_abstract(self):
         raw = {"scenes":[{"start":0,"end":4,"background":"custom",
                           "background_svg":"<script>alert(1)</script>"}]}
