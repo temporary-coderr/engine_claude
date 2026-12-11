@@ -205,7 +205,7 @@ class BrainTests(unittest.TestCase):
         self.assertIn('"type":"custom_svg"', seen["s"])
         self.assertIn("CINEMATIC ILLUSTRATED STORY FRAMES", seen["s"])
         self.assertIn("narration-matched motion beat", seen["s"])
-        self.assertIn("18-26 shots for 40 seconds", seen["s"])
+        self.assertIn("10-13 shots for 40 seconds", seen["s"])
         self.assertIn("Do not repeat the previous shot's composition with only a changed expression or caption", " ".join(seen["s"].split()))
         self.assertNotIn("Hold each carefully composed frame for about 2-3 seconds", seen["s"])
         self.assertIn("over-the-shoulder", seen["s"])
