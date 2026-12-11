@@ -468,13 +468,13 @@ def _repair_scene(sc, d, warns, top=True):
             # Valid custom props remain available, so only the failed environment
             # is replaced; the scene timing, actors, actions and narration are kept.
             story = str(sc.get("text", "")).lower()
-            if re.search(r"\\b(kitchen|cook|cooking|dinner|meal|food|eat|eating|stove|plate)\\b", story):
+            if re.search(r"\b(kitchen|cook|cooking|dinner|meal|food|eat|eating|stove|plate)\\b", story):
                 fallback = "kitchen"
-            elif re.search(r"\\b(office|work|designer|design|laptop|computer|desk|client|meeting)\\b", story):
+            elif re.search(r"\b(office|work|designer|design|laptop|computer|desk|client|meeting)\\b", story):
                 fallback = "office"
-            elif re.search(r"\\b(park|garden|outside|street|sidewalk|walk|walking)\\b", story):
-                fallback = "park" if re.search(r"\\b(park|garden)\\b", story) else "street"
-            elif re.search(r"\\b(class|school|teacher|student|classroom)\\b", story):
+            elif re.search(r"\b(park|garden|outside|street|sidewalk|walk|walking)\\b", story):
+                fallback = "park" if re.search(r"\b(park|garden)\\b", story) else "street"
+            elif re.search(r"\b(class|school|teacher|student|classroom)\\b", story):
                 fallback = "classroom"
             else:
                 fallback = "bedroom"
