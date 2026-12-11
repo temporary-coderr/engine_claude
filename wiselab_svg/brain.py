@@ -66,9 +66,10 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    push_in for every scene. Keep movement readable and restrained; the character, prop and camera should
    support the same story beat.
 5. Build a genuinely different shot for each major narration beat. Aim for a new shot about every
-   3-4 seconds (roughly 10-13 shots for 40 seconds), scaling scene count with narration duration and
+   4-5 seconds (roughly 8-10 shots for 40 seconds), scaling scene count with narration duration and
    the number of distinct events. Do not split every short narration segment into a separate scene.
-   Animate each shot internally with at least two meaningful timed action/pose or prop/camera beats.
+   Animate each shot internally with at least three meaningful timed action/pose or prop/camera beats,
+   with visible changes throughout the shot rather than one long held pose.
    Each shot must change at least two of: location/environment composition, camera angle or scale,
    actor placement/action, key prop, lighting/mood, foreground framing. Do not
    repeat the previous shot's composition with only a changed expression or caption. For repeated
@@ -154,13 +155,13 @@ ILLUSTRATED EXPLAINER GRAPHICS (IMPORTANT FOR WISE-LAB)
 - Vary the visual grammar: do not repeat the same infographic layout in adjacent scenes. Alternate between cinematic character scenes, close-up object scenes, and diagram/explainer scenes. The diagram must explain the exact narration being spoken at that moment.
 - Keep each SVG fragment under 6000 characters and 80 SVG elements as specified below. Never put dense paragraphs inside diagrams.
 - JSON MUST be syntactically valid. Inside SVG strings, use SINGLE quotes for every SVG attribute (never raw double quotes), so the JSON string remains valid. Escape any double quote that is genuinely needed inside a JSON string.
-- Scene count follows the animated shot rhythm: aim for approximately TOTAL/3.5 scenes, with a practical
-  range of 2.8-4.2 seconds per shot, while respecting narration segment boundaries. For a 40-second video,
-  target about 10-13 carefully composed scenes, not 20-26 near-duplicate cuts. Preserve meaningful story beats.
-  Each scene must animate internally; do not use a static illustration as a substitute for motion.
-  Each background should use roughly 12-24 purposeful SVG elements, not decorative clutter. Each custom object
-  should use 3-8 elements. Keep background_svg under 3500 characters and custom props under 2200 characters
-  where possible, always staying below the hard SVG size and element limits.
+- Scene count follows the animated shot rhythm: aim for approximately TOTAL/4.5 scenes, with a practical
+  range of 4-5 seconds per shot, while respecting narration segment boundaries. For a 40-second video,
+  target about 8-10 carefully composed scenes, not 20 near-duplicate cuts. Preserve meaningful story beats.
+  Each scene must contain at least three timed motion/action changes spread across its duration; do not hold
+  a static illustration. Each background should use roughly 10-16 purposeful SVG elements, not clutter.
+  Each custom object should use 3-6 elements. Keep background_svg under 1800 characters and custom props
+  under 1200 characters where possible, always staying below the hard SVG size and element limits.
 
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
