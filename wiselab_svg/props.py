@@ -331,6 +331,49 @@ def speech_bubble(ctx, t, P, age, rem):
     return g(body + tx_, T(x, y))
 
 
+
+def smartphone_detail(ctx, t, P, age, rem):
+    """Detailed editorial smartphone, lying on a surface or staged upright. x,y,scale,tilt,screen,notification."""
+    x, y = _xy(P, t)
+    scale = P.get("scale", t, 1.0)
+    tilt = P.get("tilt", t, -7.0)
+    screen = P.raw("screen", "social")
+    notification = P.get("notification", t, 1.0)
+    pulse = 0.5 + 0.5 * math.sin(t * 3.2)
+    glow = 0.12 + 0.10 * pulse
+    # Soft contact shadow, machined metal rim, glass, speaker/camera and readable UI.
+    out = '<ellipse cx="0" cy="22" rx="126" ry="28" fill="#101827" opacity=".22"/>'
+    out += '<g transform="rotate(%s)">' % f(tilt)
+    out += '<rect x="-112" y="-292" width="224" height="292" rx="29" fill="#111827" stroke="#8C9AAE" stroke-width="8"/>'
+    out += '<rect x="-103" y="-283" width="206" height="274" rx="23" fill="#050B16" stroke="#29384D" stroke-width="3"/>'
+    out += '<rect x="-94" y="-270" width="188" height="248" rx="15" fill="#F3F6FB"/>'
+    out += '<rect x="-94" y="-270" width="188" height="29" rx="13" fill="#17243A"/>'
+    out += '<rect x="-17" y="-263" width="34" height="5" rx="2.5" fill="#8392A8"/>'
+    out += '<circle cx="28" cy="-260" r="3" fill="#5D7899"/>'
+    out += '<text x="-78" y="-249" font-size="8" font-weight="700" fill="#FFFFFF">9:41</text>'
+    if screen == "social":
+        out += '<circle cx="-67" cy="-215" r="12" fill="#E58B76"/><rect x="-48" y="-223" width="94" height="6" rx="3" fill="#27364B"/><rect x="-48" y="-212" width="65" height="4" rx="2" fill="#A8B4C4"/>'
+        out += '<rect x="-80" y="-194" width="160" height="91" rx="8" fill="#D9E8F4"/>'
+        out += '<circle cx="-27" cy="-156" r="25" fill="#E9B38F"/><path d="M-62 -120 Q-48 -159 -27 -130 Q-7 -160 9 -120Z" fill="#6E8DAB"/>'
+        out += '<circle cx="39" cy="-167" r="18" fill="#E9C7A2"/><path d="M16 -140 Q34 -167 61 -137Z" fill="#6FA58A"/>'
+        out += '<circle cx="-75" cy="-85" r="7" fill="#E66D78"/><rect x="-61" y="-89" width="116" height="5" rx="2" fill="#5B687B"/><rect x="-61" y="-78" width="83" height="4" rx="2" fill="#A8B4C4"/>'
+        out += '<rect x="-78" y="-58" width="156" height="23" rx="6" fill="#E5EBF2"/>'
+        out += '<circle cx="-62" cy="-46" r="5" fill="#E66D78"/><circle cx="-42" cy="-46" r="5" fill="#5D9BD1"/><circle cx="-22" cy="-46" r="5" fill="#E8B45F"/>'
+    else:
+        out += '<rect x="-78" y="-215" width="156" height="145" rx="9" fill="#FFFFFF" stroke="#D6DFEA" stroke-width="2"/>'
+        out += '<circle cx="-53" cy="-185" r="12" fill="#7BAF9A"/><rect x="-32" y="-192" width="92" height="6" rx="3" fill="#34465E"/>'
+        out += '<rect x="-60" y="-157" width="120" height="5" rx="2" fill="#B3BFCC"/><rect x="-60" y="-143" width="102" height="5" rx="2" fill="#B3BFCC"/>'
+        out += '<rect x="-60" y="-123" width="120" height="38" rx="6" fill="#E6F0F8"/>'
+    out += '<rect x="-94" y="-29" width="188" height="7" fill="#DCE3EC"/>'
+    out += '<circle cx="-55" cy="-14" r="5" fill="#6F8DAF"/><circle cx="-18" cy="-14" r="5" fill="#6F8DAF"/><circle cx="19" cy="-14" r="5" fill="#6F8DAF"/><circle cx="56" cy="-14" r="5" fill="#6F8DAF"/>'
+    out += '<circle cx="0" cy="9" r="5" fill="#536176"/>'
+    if notification > 0:
+        out += '<circle cx="78" cy="-228" r="%s" fill="#F05D67" opacity="%s"/>' % (f(7 + pulse * 2), f(notification))
+        out += '<circle cx="78" cy="-228" r="13" fill="#F05D67" opacity="%s"/>' % f(glow * notification)
+    out += '</g>'
+    return g(out, T(x, y) + " " + S(scale))
+
+
 def phone_charger(ctx, t, P, age, rem):
     """Phone connected by a visible cable to a wall plug, resting on a counter."""
     x, y = _xy(P, t)
@@ -518,6 +561,7 @@ PROPS = {
     "bus": (bus, dict(z=25)), "car": (car, dict(z=25)),
     "wallet": (wallet, dict(z=65, pop=True)), "photo": (photo, dict(z=65, pop=True)),
     "phone_charger": (phone_charger, dict(z=65, pop=True)),
+    "smartphone_detail": (smartphone_detail, dict(z=66, pop=True)),
     "rain": (rain, dict(z=82)), "bus_stop": (bus_stop, dict(z=28)),
     "spotlight": (spotlight, dict(z=45)),
     "spotlight_dim": (lambda c, t, P, a, r: spotlight(c, t, P, a, r, "dim"), dict(z=90)),
