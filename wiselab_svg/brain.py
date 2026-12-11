@@ -56,7 +56,9 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    title card. Do not copy the opening composition from unrelated stories. Prefer no actor if a place/object tells
    the opening more clearly.
 
-4. Animate the story, not just the camera. Every scene must contain at least one meaningful,
+4. Animate the story, not just the camera. Every actor pose key MUST use the exact supported pose
+   vocabulary listed in TECHNICAL RULES. Audit every pose string before returning JSON; never invent an action
+   name. Every scene must contain at least one meaningful,
    narration-matched motion beat: a character action, a prop action, or a deliberate camera move.
    Use timed actor pose keys to show actions changing over the scene (for example reach -> pick up ->
    inspect, sit -> type -> stop, turn -> react -> leave). Use dynamic poses such as walk, cook, wave,
@@ -159,9 +161,23 @@ ILLUSTRATED EXPLAINER GRAPHICS (IMPORTANT FOR WISE-LAB)
   range of 4-5 seconds per shot, while respecting narration segment boundaries. For a 40-second video,
   target about 8-10 carefully composed scenes, not 20 near-duplicate cuts. Preserve meaningful story beats.
   Each scene must contain at least three timed motion/action changes spread across its duration; do not hold
-  a static illustration. Each background should use roughly 10-16 purposeful SVG elements, not clutter.
-  Each custom object should use 3-6 elements. Keep background_svg under 1800 characters and custom props
-  under 1200 characters where possible, always staying below the hard SVG size and element limits.
+  a static illustration. Each background should use roughly 20-30 purposeful SVG elements arranged in
+  foreground, midground and background layers. Avoid empty walls made from a few rectangles, repeated window
+  grids, and abstract box-only rooms. Include perspective, architectural edges, believable furniture
+  construction, material details, cast shadows and practical light sources. Use 2200-3200 characters for
+  background_svg when the scene needs that detail, always below the 6000-character and 80-element hard limits.
+  Each important custom prop should use roughly 6-12 purposeful elements with silhouette, construction,
+  highlights, shadows and contact points; target 900-1800 characters where needed. Detail must clarify the
+  story beat, not become decoration. Do not compress illustrations into icon-like symbols merely to minimize
+  output size.
+
+  POSE VOCABULARY IS STRICT — use ONLY these renderer-supported pose names:
+  stand, sit, type, think, worry, sad, smile, surprised, confident, point, embarrassed, shrug, phone,
+  hands_up, sleep, cook, walk, wave, talk, gesture. Combine supported poses with '+' when needed
+  (examples: sit+type, sit+think, phone+talk). Do not invent action labels such as reach, hold, slump,
+  rub_face, listen, shock, nod, write, check_phone, phone_buzz, read, tap, talk_phone, laugh, pause,
+  type_confident or look_up. Unsupported labels are replaced with stand and destroy acting.
+  Use supported poses plus keyframed actor x/prop movement to express the event.
 
 TECHNICAL RULES
 - Output ONE JSON object, no markdown, no commentary.
