@@ -664,3 +664,25 @@ class AssetLibraryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SmartphoneDetailTests(unittest.TestCase):
+    def test_detailed_phone_is_registered_documented_and_animated(self):
+        self.assertIn("smartphone_detail", PROPS)
+        self.assertIn("smartphone_detail", PROP_DOCS)
+        self.assertIn("smartphone_detail", PROP_EXAMPLES)
+        pr = one_scene("bedroom", props=[{"type": "smartphone_detail", "x": 280, "y": 720,
+                                          "scale": 1.0, "screen": "social", "notification": 1}])
+        a, b = pr.svg_at(0.4), pr.svg_at(0.9)
+        w.validate_svg(a)
+        w.validate_svg(b)
+        self.assertIn("9:41", a)
+        self.assertIn("F05D67", a)
+        self.assertNotEqual(a, b)
+
+    def test_message_screen_variant_renders(self):
+        pr = one_scene("bedroom", props=[{"type": "smartphone_detail", "x": 250, "y": 720,
+                                          "screen": "message", "notification": 0}])
+        svg = pr.svg_at(1.0)
+        w.validate_svg(svg)
+        self.assertIn("E6F0F8", svg)
