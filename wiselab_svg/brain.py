@@ -463,9 +463,25 @@ def _repair_scene(sc, d, warns, top=True):
         try:
             sc["background_svg"] = sanitize_custom_svg(sc.get("background_svg", ""))
         except ValueError as exc:
-            # Do not silently replace failed AI artwork with the same generic
-            # abstract background. Reject this plan so the model can repair it.
-            raise ValueError("%s: invalid custom background: %s" % (sid, exc))
+            # A malformed AI background must not abort the entire film. Keep the
+            # story moving with the closest deterministic, fully rendered location.
+            # Valid custom props remain available, so only the failed environment
+            # is replaced; the scene timing, actors, actions and narration are kept.
+            story = str(sc.get("text", "")).lower()
+            if re.search(r"\\b(kitchen|cook|cooking|dinner|meal|food|eat|eating|stove|plate)\\b", story):
+                fallback = "kitchen"
+            elif re.search(r"\\b(office|work|designer|design|laptop|computer|desk|client|meeting)\\b", story):
+                fallback = "office"
+            elif re.search(r"\\b(park|garden|outside|street|sidewalk|walk|walking)\\b", story):
+                fallback = "park" if re.search(r"\\b(park|garden)\\b", story) else "street"
+            elif re.search(r"\\b(class|school|teacher|student|classroom)\\b", story):
+                fallback = "classroom"
+            else:
+                fallback = "bedroom"
+            sc["background"] = fallback
+            sc.pop("background_svg", None)
+            warns.append("%s: invalid AI background (%s); used story-matched %s environment" %
+                         (sid, exc, fallback))
     elif sc.get("background") not in BACKGROUNDS and not sc.get("split"):
         raise ValueError("%s: unknown background %r; use a valid custom SVG background" % (sid, sc.get("background")))
     sc.setdefault("background", "abstract")
