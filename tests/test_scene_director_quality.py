@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from wiselab_svg.brain import Brain, _enforce_visual_diversity, _enforce_story_stickers
+from wiselab_svg.brain import Brain, _enforce_visual_diversity, _enforce_story_stickers, _enforce_story_aware_blocking
 from wiselab_svg.asset_library import ASSET_CATALOG
 
 
@@ -108,6 +108,34 @@ class SceneDirectorQualityTests(unittest.TestCase):
         }
         _enforce_story_stickers(plan)
         self.assertEqual(plan["scenes"][0]["props"], [])
+
+
+    def test_meeting_story_stages_two_people_facing_across_table(self):
+        plan = {
+            "cues": [{"text": "Everyone was shouting ideas. David was quiet. His boss asked why he had no ideas.",
+                      "start": 0, "end": 5}],
+            "scenes": [{
+                "id": "meeting", "start": 0, "end": 5,
+                "text": "At work, there was a meeting. David listened while his boss spoke.",
+                "background": "bedroom",
+                "actors": [{"id": "leo", "look": "leo", "x": 0, "poses": [[0, "stand"]]}],
+                "props": []
+            }]
+        }
+        warnings = _enforce_story_aware_blocking(plan)
+        scene = plan["scenes"][0]
+        self.assertEqual(scene["background"], "office")
+        self.assertEqual(len(scene["actors"]), 2)
+        david, boss = scene["actors"]
+        self.assertLess(david["x"], 0)
+        self.assertGreater(boss["x"], 0)
+        self.assertEqual(david["flip"], 1)
+        self.assertEqual(boss["flip"], -1)
+        self.assertEqual(david["view"], "three_quarter")
+        self.assertEqual(boss["view"], "three_quarter")
+        self.assertTrue(any(p.get("type") == "custom_svg" and "M-300 -160" in p.get("svg", "")
+                            for p in scene["props"]))
+        self.assertTrue(warnings)
 
 
 if __name__ == "__main__":
