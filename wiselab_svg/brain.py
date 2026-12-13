@@ -1182,7 +1182,8 @@ class Brain:
         report = {"source": None, "tries": 0, "warnings": [], "errors": []}
         # A single giant JSON response is prone to hitting provider completion caps.
         # Keep short scripts on the original one-request path; batch longer films.
-        if self.llm and len(segs) > 1 and len(_plan_batch_segments(segs)) > 1:
+        batched = bool(self.llm and len(segs) > 1 and len(_plan_batch_segments(segs)) > 1)
+        if batched:
             try:
                 plan, warns, calls = _plan_long_narration(
                     self.llm, segs, fmt, fps, hint, self.max_tries)
@@ -1193,7 +1194,9 @@ class Brain:
                 if not self.fallback:
                     raise RuntimeError("LLM batched plan failed: %s" % str(exc))
         errors = prev = None
-        for attempt in range(1, self.max_tries + 1 if self.llm else 1):
+        # If batching failed, go straight to the deterministic director. Do not
+        # retry the same oversized whole-film request that caused the failure.
+        for attempt in range(1, self.max_tries + 1 if self.llm and not batched else 1):
             report["tries"] = attempt
             try:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
