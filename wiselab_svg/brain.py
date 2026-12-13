@@ -1041,6 +1041,99 @@ def _user_prompt(segs, fmt, hint, errors, prev, opening=True):
     return "\n".join(lines)
 
 
+def _split_segment_batches(segs, max_seconds=24.0):
+    """Partition narration on immutable segment boundaries into manageable LLM requests."""
+    batches, current, start = [], [], segs[0]["start"]
+    for seg in segs:
+        if current and seg["end"] - start > max_seconds:
+            batches.append(current)
+            current, start = [], seg["start"]
+        current.append(seg)
+    if current:
+        batches.append(current)
+    return batches
+
+
+def _generate_batched_plan(llm, segs, fmt, hint=None, errors=None, prev=None,
+                           max_batch_seconds=24.0):
+    """Generate long films in bounded requests; retry only a truncated batch at smaller sizes."""
+    batches = _split_segment_batches(segs, max_batch_seconds)
+    all_scenes = []
+    continuity = ""
+
+    def generate(batch, depth=0, include_feedback=False):
+        batch_start, batch_end = batch[0]["start"], batch[-1]["end"]
+        prompt = _user_prompt(batch, fmt, hint, errors if include_feedback else None,
+                              prev if include_feedback else None,
+                              opening=(batch_start <= 0.001))
+        prompt += (
+            "\\n\\nBATCH WINDOW (OVERRIDES WHOLE-FILM TIMING INSTRUCTIONS): "
+            "absolute timeline %.2f to %.2f seconds. Return scenes ONLY for this window. "
+            "The first scene must start at %.2f and the final scene must reach %.2f. "
+            "Keep scene start values on the absolute film timeline; do not reset timestamps to zero. "
+            "Actor pose, camera, prop and term keyframe times remain local to each scene. "
+            "Do not change, omit, paraphrase or reorder the supplied narration cues."
+            % (batch_start, batch_end, batch_start, batch_end)
+        )
+        if continuity:
+            prompt += "\\n\\nPREVIOUS BATCH CONTINUITY (preserve these identities and established details):\\n" + continuity
+        try:
+            raw = llm(SYSTEM, prompt)
+        except LLMError as exc:
+            if "truncated" not in str(exc).lower() and "finish_reason=length" not in str(exc).lower():
+                raise
+            if len(batch) < 2 or depth >= 8:
+                raise LLMError(
+                    "A single narration segment still exceeds the model output limit "
+                    "(%.2f-%.2f seconds). Shorten that segment or reduce SVG detail. Original error: %s"
+                    % (batch_start, batch_end, exc)
+                )
+            midpoint = len(batch) // 2
+            left, right = batch[:midpoint], batch[midpoint:]
+            generate(left, depth + 1, include_feedback)
+            generate(right, depth + 1, False)
+            return
+
+        parsed = extract_json(raw)
+        scenes = parsed.get("scenes") if isinstance(parsed, dict) else None
+        if not isinstance(scenes, list) or not scenes:
+            raise ValueError("LLM batch %.2f-%.2f returned no scenes" % (batch_start, batch_end))
+
+        # Some models ignore the absolute-time instruction for continuation batches.
+        # Detect a zero-based batch and shift only scene starts; animation keys stay scene-local.
+        first_start = _num(scenes[0].get("start"), 0.0) if isinstance(scenes[0], dict) else 0.0
+        if batch_start > 0.001 and first_start < batch_start - 0.75:
+            for scene in scenes:
+                if isinstance(scene, dict):
+                    scene["start"] = _num(scene.get("start"), 0.0) + batch_start
+        if isinstance(scenes[0], dict):
+            scenes[0]["start"] = batch_start
+        all_scenes.extend(scenes)
+
+        # Carry a compact identity/prop summary forward, not the large SVG payload.
+        actors, props = [], []
+        for scene in scenes[-2:]:
+            if not isinstance(scene, dict):
+                continue
+            for actor in scene.get("actors") or []:
+                item = {"id": actor.get("id"), "look": actor.get("look"),
+                        "view": actor.get("view"), "clothing": actor.get("clothing")}
+                if item not in actors:
+                    actors.append(item)
+            for prop in scene.get("props") or []:
+                kind = prop.get("type")
+                if kind and kind not in props:
+                    props.append(kind)
+        nonlocal continuity
+        continuity = json.dumps({"established_actors": actors[:6],
+                                 "recent_story_prop_types": props[:8]},
+                                ensure_ascii=False)
+
+    for index, batch in enumerate(batches):
+        generate(batch, include_feedback=(index == 0))
+    return {"scenes": all_scenes}
+
+
 def _infer_protagonist_look(narration):
     """Infer only clear gender cues; keep the legacy male default when the story is ambiguous."""
     if isinstance(narration, str):
@@ -1199,7 +1292,11 @@ class Brain:
         for attempt in range(1, self.max_tries + 1 if self.llm and not batched else 1):
             report["tries"] = attempt
             try:
-                prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
+                if segs[-1]["end"] > 24.0 or len(segs) > 6:
+                    batched = _generate_batched_plan(self.llm, segs, fmt, hint, errors, prev)
+                    prev = json.dumps(batched, ensure_ascii=False)
+                else:
+                    prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 _enforce_protagonist_identity(plan, segs)
                 _enforce_story_actions(plan)
