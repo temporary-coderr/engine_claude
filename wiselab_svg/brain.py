@@ -1327,9 +1327,15 @@ def _plan_long_narration(llm, segs, fmt, fps, hint, max_tries):
     warnings.extend(repair_warnings)
     _enforce_protagonist_identity(combined, segs)
     _enforce_story_actions(combined)
+    # Preserve narration timing so deterministic scene staging can match the
+    # actual words spoken in each scene, including across batch boundaries.
+    combined["cues"] = segs
     _enforce_story_stickers(combined)
     for scene in combined.get("scenes") or []:
         _layout_scene_elements(scene, warnings)
+    # This must run on the combined plan: the long-film path bypasses Brain.plan's
+    # single-request repair pipeline.
+    warnings.extend(_enforce_story_aware_blocking(combined))
     warnings.extend(_enforce_visual_diversity(combined))
     problems = check_plan(combined)
     if problems:
