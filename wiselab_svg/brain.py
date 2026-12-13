@@ -1062,6 +1062,7 @@ def _generate_batched_plan(llm, segs, fmt, hint=None, errors=None, prev=None,
     continuity = ""
 
     def generate(batch, depth=0, include_feedback=False):
+        nonlocal continuity
         batch_start, batch_end = batch[0]["start"], batch[-1]["end"]
         prompt = _user_prompt(batch, fmt, hint, errors if include_feedback else None,
                               prev if include_feedback else None,
@@ -1124,7 +1125,6 @@ def _generate_batched_plan(llm, segs, fmt, hint=None, errors=None, prev=None,
                 kind = prop.get("type")
                 if kind and kind not in props:
                     props.append(kind)
-        nonlocal continuity
         continuity = json.dumps({"established_actors": actors[:6],
                                  "recent_story_prop_types": props[:8]},
                                 ensure_ascii=False)
