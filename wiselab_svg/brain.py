@@ -1275,7 +1275,7 @@ class Brain:
         report = {"source": None, "tries": 0, "warnings": [], "errors": []}
         # A single giant JSON response is prone to hitting provider completion caps.
         # Keep short scripts on the original one-request path; batch longer films.
-        batched = bool(self.llm and len(segs) > 1 and len(_plan_batch_segments(segs)) > 1)
+        batched = bool(self.llm and len(segs) > 1 and float(segs[-1]["end"]) > 24.0)
         if batched:
             try:
                 plan, warns, calls = _plan_long_narration(
