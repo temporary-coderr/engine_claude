@@ -585,11 +585,18 @@ class AssetLibraryTests(unittest.TestCase):
         self.assertTrue(fixed["scenes"][0]["background_svg"])
         self.assertEqual(fixed["scenes"][0]["background"], "custom")
 
-    def test_invalid_ai_background_is_rejected_not_replaced_by_abstract(self):
+    def test_invalid_ai_background_uses_safe_story_matched_environment(self):
         raw = {"scenes":[{"start":0,"end":4,"background":"custom",
                           "background_svg":"<script>alert(1)</script>"}]}
-        with self.assertRaisesRegex(ValueError, "invalid custom background"):
-            brainmod.repair_plan(raw, [{"text":"A scene.","start":0,"end":4}])
+        fixed, warnings = brainmod.repair_plan(
+            raw, [{"text":"Anna rests in her bedroom.","start":0,"end":4}]
+        )
+        scene = fixed["scenes"][0]
+        self.assertEqual(scene["background"], "bedroom")
+        self.assertNotIn("background_svg", scene)
+        self.assertTrue(any("invalid AI background" in warning and "bedroom" in warning
+                            for warning in warnings))
+        w.validate_svg(w.Project(fixed).svg_at(1.0))
 
     def test_ai_video_providers_disable_legacy_rules_fallback(self):
         with patch.object(producemod, "OpenRouterLLM", return_value=lambda s, u: "{}"):
