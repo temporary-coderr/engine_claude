@@ -867,6 +867,79 @@ def _enforce_story_stickers(plan):
         previous = used
     return plan
 
+def _enforce_story_aware_blocking(plan):
+    """Translate explicit story events into concrete, readable character blocking.
+
+    In meeting/conversation scenes, the protagonist and counterpart occupy opposite
+    sides of the frame, face one another, and interact across a visible table.
+    This is deterministic so a model cannot silently turn a meeting into a bedroom.
+    """
+    warnings = []
+    for sc in plan.get("scenes") or []:
+        if sc.get("split"):
+            continue
+        start, end = _num(sc.get("start"), 0.0), _num(sc.get("end"), 0.0)
+        cue = " ".join(str(item.get("text", "")) for item in (plan.get("cues") or [])
+                       if _num(item.get("start"), 0.0) < end and _num(item.get("end"), 0.0) > start)
+        text = (str(sc.get("text", "")) + " " + cue).lower()
+        meeting = bool(re.search(
+            r"\b(meeting|conference room|meeting room|boss|manager|colleague|coworker|"
+            r"team meeting|after the meeting|during the meeting)\b", text))
+        if not meeting:
+            continue
+
+        sc["background"] = "office"
+        sc["mood"] = sc.get("mood") if sc.get("mood") in ("day", "cool", "warm") else "day"
+        duration = max(0.5, end - start)
+        existing = sc.get("actors") or []
+        lead = next((a for a in existing if a.get("id") in ("leo", "david") or a.get("look") == "leo"), {})
+        other = next((a for a in existing if a is not lead and
+                      (a.get("id") in ("boss", "manager", "coworker", "sam") or
+                       a.get("look") in ("sam", "coworker", "ben", "elder_man"))), {})
+        david = dict(lead)
+        david.update({
+            "id": "leo", "look": "leo", "x": -340, "y": 720, "flip": 1,
+            "view": "three_quarter", "auto_face": False, "scale": 0.92,
+            "poses": [[0, "sit+think"], [min(0.7, duration * 0.22), "sit+think", 0.3]]
+        })
+        boss = dict(other)
+        boss.update({
+            "id": "boss", "look": boss.get("look", "sam"), "x": 340, "y": 720, "flip": -1,
+            "view": "three_quarter", "auto_face": False, "scale": 0.92,
+            "poses": [[0, "sit+gesture"], [min(0.8, duration * 0.3), "sit+gesture", 0.35]]
+        })
+        # Preserve a speaking/listening beat when the narration identifies it.
+        if re.search(r"\b(boss|manager).{0,45}\b(said|asked|shouted|asked him)\b|\bwhy are you so quiet\b", text):
+            boss["poses"] = [[0, "sit+gesture"], [min(0.8, duration * 0.28), "sit+gesture", 0.35]]
+            david["poses"] = [[0, "sit+think"], [min(0.8, duration * 0.28), "sit+think", 0.35]]
+        if re.search(r"\b(david|he).{0,35}\b(said|answered|replied|spoke)\b|\bwhy didn't you say\b", text):
+            david["poses"] = [[0, "sit+think"], [min(0.7, duration * 0.22), "sit+gesture", 0.35]]
+            boss["poses"] = [[0, "sit+think"], [min(0.7, duration * 0.22), "sit+surprised", 0.35]]
+
+        sc["actors"] = [david, boss]
+        # A visible tabletop occupies the gap between the two seated characters.
+        table_svg = (
+            "<g><path d='M-300 -160 L300 -160 L250 -105 L-250 -105 Z' fill='#9A7252'/>"
+            "<path d='M-245 -105 L-230 0 L-205 0 L-215 -105 M215 -105 L205 0 L230 0 L245 -105' fill='#654936'/>"
+            "<path d='M-285 -151 H285' stroke='#D5AE83' stroke-width='8'/>"
+            "</g>"
+        )
+        props = [p for p in (sc.get("props") or [])
+                 if p.get("type") not in ("workstation", "cafe_table", "chair")]
+        if not any(p.get("type") == "custom_svg" and "M-300 -160" in p.get("svg", "") for p in props):
+            props.append({"type": "custom_svg", "svg": table_svg, "x": 0, "y": 820,
+                          "scale": 1.15, "z": 24})
+        if re.search(r"\b(notebook|wrote|writing|notes)\b", text):
+            props.append({"type": "asset", "asset_id": "open_book", "x": -80, "y": 620, "scale": 0.58})
+        if re.search(r"\b(paper|page|document|idea|proposal|one page)\b", text):
+            props.append({"type": "asset", "asset_id": "task_checklist", "x": 80, "y": 610, "scale": 0.58})
+        sc["props"] = props[:6]
+        sc["camera"] = {"preset": "push_in", "actor": "leo", "zoom": 1.06}
+        warnings.append("%s: enforced office meeting blocking; two seated characters face across a table" %
+                        sc.get("id", "scene"))
+    return warnings
+
+
 def _opening_story_text(plan):
     """Use the first few narration cues to understand the opening hook, not just the first sentence."""
     cues = plan.get("cues") or []
@@ -1300,6 +1373,7 @@ class Brain:
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 _enforce_protagonist_identity(plan, segs)
                 _enforce_story_actions(plan)
+                warns.extend(_enforce_story_aware_blocking(plan))
                 # Add restrained, narration-matched sticker illustrations after plan repair.
                 _enforce_story_stickers(plan)
                 for scene in plan.get("scenes") or []:
@@ -1325,7 +1399,8 @@ class Brain:
         plan["cues"] = segs
         _enforce_protagonist_identity(plan, segs)
         _enforce_story_actions(plan)
-        opening_warnings = _enforce_opening_hook(plan)
+        opening_warnings = _enforce_story_aware_blocking(plan)
+        opening_warnings +=  _enforce_opening_hook(plan)
         _enforce_story_stickers(plan)
         for scene in plan.get("scenes") or []:
             _layout_scene_elements(scene, opening_warnings)
