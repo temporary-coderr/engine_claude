@@ -261,6 +261,45 @@ class BrainTests(unittest.TestCase):
         plan, _ = w.Brain(lambda s, u: json.dumps(p)).plan(SEGS)
         self.assertEqual(plan["cues"], SEGS)
 
+    def test_long_scripts_are_planned_in_bounded_batches_and_reassembled(self):
+        calls = []
+        long_segs = [{"text": "Story beat %d: the character makes a meaningful choice." % i,
+                      "start": i * 4.0, "end": (i + 1) * 4.0} for i in range(12)]
+        def llm(system, user):
+            calls.append(user)
+            self.assertIn("TOTAL:", user)
+            self.assertIn("0.00-", user)
+            return json.dumps({"scenes": [{
+                "start": 0, "background": "social" if len(calls) % 2 else "park",
+                "actors": [{"id": "lead", "look": "leo", "x": 0,
+                            "poses": [[0, "think"], [2, "gesture"]]}],
+                "props": []}]})
+        plan, report = w.Brain(llm, max_tries=2, fallback=False).plan(long_segs)
+        self.assertGreater(len(calls), 1)
+        self.assertEqual(report["source"], "llm")
+        self.assertEqual(plan["cues"], long_segs)
+        self.assertAlmostEqual(plan["scenes"][0]["start"], 0.0)
+        self.assertAlmostEqual(plan["scenes"][-1]["end"], 48.0)
+        self.assertEqual(len(plan["scenes"]), len(calls))
+        self.assertTrue(any("MID-STORY CONTINUATION" in prompt for prompt in calls[1:]))
+        self.assertEqual(w.check_plan(plan), [])
+
+    def test_truncated_long_batch_is_split_and_retried_smaller(self):
+        calls = []
+        segs = [{"text": "Beat %d happens." % i, "start": i * 4.0, "end": (i + 1) * 4.0}
+                for i in range(8)]
+        def llm(system, user):
+            calls.append(user)
+            if len(calls) == 1:
+                raise brainmod.LLMError("OpenRouter output was truncated at max_tokens=32768 (finish_reason=length)")
+            return json.dumps({"scenes": [{"start": 0, "background": "park",
+                "actors": [{"id": "lead", "look": "leo", "poses": [[0, "stand"], [2, "think"]]}],
+                "props": []}]})
+        plan, report = w.Brain(llm, fallback=False).plan(segs)
+        self.assertGreater(len(calls), 2)
+        self.assertEqual(report["source"], "llm")
+        self.assertAlmostEqual(plan["scenes"][-1]["end"], 32.0)
+
     def test_sleep_scene_uses_a_bed_not_a_chair(self):
         plan = w.plan_from_narration([
             {"text": "He got into bed and fell asleep.", "start": 0, "end": 4}

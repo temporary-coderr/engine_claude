@@ -1012,17 +1012,23 @@ def _enforce_visual_diversity(plan):
         ))
     return warns
 
-def _user_prompt(segs, fmt, hint, errors, prev):
+def _user_prompt(segs, fmt, hint, errors, prev, opening=True):
     lines = ["FORMAT: %s" % fmt, "TOTAL: %.2f seconds" % segs[-1]["end"], "SEGMENT TIMINGS (immutable):"]
     lines += ["[%d] %.2f-%.2f | %s" % (i, s["start"], s["end"], s["text"]) for i, s in enumerate(segs)]
-    opening = " ".join(s["text"].strip() for s in segs[:3])
-    lines += ["", "OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE:",
-              "Build the 0-second scene from this opening context: " + opening,
-              "Choose a distinct setting, camera framing, angle and action that fit these exact words. " 
-              "Do not begin with a generic centered standing host, generic room, or default phone-holding pose. " 
-              "If this is only a character introduction, use the next sentence to find the real visual hook.",
-              "A city/state name alone does NOT justify a road, taxi, bus or car. Add vehicles only when the narration names a vehicle or a driving/traffic event.",
-              "Before finalizing, compare every scene with the whole video: do not reuse the same background + camera + actor pose/view + prop layout. Reuse a location only when the story stays there, and then change the action or shot composition."]
+    if opening:
+        opening_text = " ".join(s["text"].strip() for s in segs[:3])
+        lines += ["", "OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE:",
+                  "Build the 0-second scene from this opening context: " + opening_text,
+                  "Choose a distinct setting, camera framing, angle and action that fit these exact words. "
+                  "Do not begin with a generic centered standing host, generic room, or default phone-holding pose. "
+                  "If this is only a character introduction, use the next sentence to find the real visual hook."]
+    else:
+        lines += ["", "MID-STORY CONTINUATION — NOT A NEW OPENING:",
+                  "This batch continues an existing film. Start on the exact event in the first supplied segment. "
+                  "Do not create a title/introduction shot or reintroduce the protagonist. Preserve established "
+                  "character IDs, appearance, clothing, important props and story geography."]
+    lines += ["A city/state name alone does NOT justify a road, taxi, bus or car. Add vehicles only when the narration names a vehicle or a driving/traffic event.",
+              "Before finalizing, avoid repeating the same background + camera + actor pose/view + prop layout."]
     if hint:
         lines += ["", "AUTHORITATIVE CHARACTER AND VISUAL CONTINUITY RULES (must follow unless impossible):",
                   "The following writer instructions define the cast, locations, visual style and exclusions. They are production metadata, never narration.",
@@ -1031,7 +1037,7 @@ def _user_prompt(segs, fmt, hint, errors, prev):
         lines += ["", "YOUR PREVIOUS PLAN FAILED. Fix these problems and return the full corrected JSON:", errors if isinstance(errors, str) else "\n".join(errors)]
         if prev:
             lines += ["PREVIOUS OUTPUT (truncated):", prev[:3000]]
-    lines += ["", "Return the scene plan JSON now."]
+    lines += ["", "Return only the JSON scene plan for these supplied segments. Do not add scenes outside this batch."]
     return "\n".join(lines)
 
 
@@ -1070,6 +1076,101 @@ def _enforce_protagonist_identity(plan, narration):
     return plan
 
 
+def _plan_batch_segments(segs, max_seconds=None):
+    """Split long narration only at immutable cue boundaries."""
+    try:
+        limit = float(max_seconds if max_seconds is not None else os.environ.get("WISELAB_PLAN_BATCH_SECONDS", "16"))
+    except (TypeError, ValueError):
+        limit = 16.0
+    limit = min(24.0, max(8.0, limit))
+    batches, current = [], []
+    start = float(segs[0]["start"])
+    for seg in segs:
+        if current and float(seg["end"]) - start > limit:
+            batches.append(current)
+            current = []
+            start = float(seg["start"])
+        current.append(seg)
+    if current:
+        batches.append(current)
+    return batches
+
+
+def _localize_segments(segs):
+    offset = float(segs[0]["start"])
+    return [dict(s, start=float(s["start"]) - offset, end=float(s["end"]) - offset) for s in segs], offset
+
+
+def _generate_plan_batch(llm, segs, fmt, fps, hint, opening, max_tries, counter):
+    """Generate and repair one bounded batch; split again if the provider truncates it."""
+    local_segs, offset = _localize_segments(segs)
+    last_error = None
+    for _attempt in range(max_tries):
+        counter[0] += 1
+        try:
+            raw = llm(SYSTEM, _user_prompt(local_segs, fmt, hint, last_error, None, opening=opening))
+            parsed = extract_json(raw)
+            local_plan, warnings = repair_plan(parsed, local_segs, fmt, fps)
+            for scene in local_plan["scenes"]:
+                scene["start"] = round(scene["start"] + offset, 4)
+                scene["end"] = round(scene["end"] + offset, 4)
+            return local_plan["scenes"], warnings
+        except LLMError as exc:
+            message = str(exc)
+            if ("truncated" in message.lower() or "finish_reason=length" in message) and len(segs) > 1:
+                midpoint = len(segs) // 2
+                left, right = segs[:midpoint], segs[midpoint:]
+                left_scenes, left_warnings = _generate_plan_batch(
+                    llm, left, fmt, fps, hint, opening, max_tries, counter)
+                right_hint = (hint or "") + "\nContinue the same film and preserve the character IDs/look used in the previous batch."
+                right_scenes, right_warnings = _generate_plan_batch(
+                    llm, right, fmt, fps, right_hint, False, max_tries, counter)
+                return left_scenes + right_scenes, left_warnings + right_warnings
+            raise
+        except ValueError as exc:
+            last_error = str(exc)
+    raise ValueError("batch %.2f-%.2f failed after %d attempts: %s" %
+                     (segs[0]["start"], segs[-1]["end"], max_tries, last_error))
+
+
+def _plan_long_narration(llm, segs, fmt, fps, hint, max_tries):
+    """Create a long film in small LLM requests, then validate one combined timeline."""
+    batches = _plan_batch_segments(segs)
+    scenes, warnings = [], []
+    counter = [0]
+    previous_cast = ""
+    for index, batch in enumerate(batches):
+        batch_hint = hint or ""
+        if previous_cast:
+            batch_hint += ("\nCONTINUITY FROM PREVIOUS BATCH: Keep these established actor IDs and looks: "
+                           + previous_cast + ". Do not create replacement protagonists.")
+        part, part_warnings = _generate_plan_batch(
+            llm, batch, fmt, fps, batch_hint, index == 0, max_tries, counter)
+        scenes.extend(part)
+        warnings.extend(part_warnings)
+        cast = []
+        for scene in part:
+            for actor in scene.get("actors") or []:
+                if isinstance(actor, dict) and actor.get("id") and actor.get("look"):
+                    item = "%s=%s" % (actor["id"], actor["look"])
+                    if item not in cast:
+                        cast.append(item)
+        if cast:
+            previous_cast = ", ".join(cast[:6])
+    combined, repair_warnings = repair_plan({"scenes": scenes}, segs, fmt, fps)
+    warnings.extend(repair_warnings)
+    _enforce_protagonist_identity(combined, segs)
+    _enforce_story_actions(combined)
+    _enforce_story_stickers(combined)
+    for scene in combined.get("scenes") or []:
+        _layout_scene_elements(scene, warnings)
+    warnings.extend(_enforce_visual_diversity(combined))
+    problems = check_plan(combined)
+    if problems:
+        raise ValueError("combined batched plan failed validation: " + "; ".join(problems))
+    return combined, warnings, counter[0]
+
+
 class Brain:
     """llm: callable(system:str, user:str)->str. Pass GeminiLLM() for Gemini; any callable works (tests use a fake)."""
 
@@ -1079,6 +1180,18 @@ class Brain:
     def plan(self, narration, fmt="16:9", fps=30, total=None, hint=None):
         segs = _segments(narration, total)
         report = {"source": None, "tries": 0, "warnings": [], "errors": []}
+        # A single giant JSON response is prone to hitting provider completion caps.
+        # Keep short scripts on the original one-request path; batch longer films.
+        if self.llm and len(segs) > 1 and len(_plan_batch_segments(segs)) > 1:
+            try:
+                plan, warns, calls = _plan_long_narration(
+                    self.llm, segs, fmt, fps, hint, self.max_tries)
+                report.update(source="llm", tries=calls, warnings=warns)
+                return plan, report
+            except (LLMError, ValueError) as exc:
+                report["errors"].append(str(exc))
+                if not self.fallback:
+                    raise RuntimeError("LLM batched plan failed: %s" % str(exc))
         errors = prev = None
         for attempt in range(1, self.max_tries + 1 if self.llm else 1):
             report["tries"] = attempt
