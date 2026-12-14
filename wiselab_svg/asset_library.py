@@ -127,7 +127,7 @@ def render_asset(ctx,t,P,age,rem):
                '<rect x="-92" y="-190" width="184" height="92" rx="42" fill="#2F6FAD" stroke="%s" stroke-width="8"/>'
                '<path d="M-82 -144 H82" stroke="#DCEAF7" stroke-width="6"/>'
                '<path d="M62 -182 V-232" stroke="#E76F51" stroke-width="9"/>'
-               '<path d="M62 -232 H118 L102 -208 H62 Z" fill="#E76F51" stroke="%s" stroke-width="5"/>')%(ink,ink)
+               '<path d="M62 -232 H118 L102 -208 H62 Z" fill="#E76F51" stroke="%s" stroke-width="5"/>')%(ink,ink,ink)
     elif name=="envelope":
         art = ('<rect x="-112" y="-150" width="224" height="150" rx="12" fill="#F7F1E3" stroke="%s" stroke-width="8"/>'
                '<path d="M-108 -140 L0 -58 L108 -140 M-108 -8 L-28 -78 M108 -8 L28 -78" fill="none" stroke="#D69B75" stroke-width="7"/>'
