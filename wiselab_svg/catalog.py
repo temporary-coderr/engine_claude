@@ -53,6 +53,7 @@ PROP_DOCS = {
     "particles": "Ambient floating dots. x,y,count,color,w,h,seed.",
     "asset": "Curated detailed library object. Required asset_id from ASSET LIBRARY; x,y,scale(0.65-1.5),motion(float|still). Use story-specific assets.",
     "custom_svg": "One safe model-generated SVG fragment for a story-critical object missing from the library; svg,x,y,scale.",
+    "banner": "Optional editorial ribbon for a short chapter beat, named object or factual reveal; title (1-5 words), optional subtitle, x,y,w,h,color,accent. Use at most one per scene; never as subtitles or repeated filler.",
 }
 
 # Minimal valid configuration for each prop (used by tests and as prompt examples).
@@ -81,6 +82,7 @@ PROP_EXAMPLES = {
     "particles": {"x": 0, "y": 400, "count": 12},
     "asset": {"asset_id": "smartphone", "x": 180, "y": 690, "scale": 1.0},
     "custom_svg": {"svg": "<g><rect x='-30' y='-50' width='60' height='50' fill='#D9EAF7'/><circle cx='0' cy='-25' r='8' fill='#2A9D8F'/></g>", "x": 180, "y": 690},
+    "banner": {"title": "THE TURNING POINT", "subtitle": "A small decision changes everything", "x": 0, "y": 150, "w": 560, "h": 100},
 }
 
 
