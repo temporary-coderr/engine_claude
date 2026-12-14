@@ -29,8 +29,13 @@ CREATIVE RULES
    Visuals must explain the narration, not decorate it. Use a metaphor only if it makes the concept clearer
    (spotlight=attention/self-consciousness, mirror=self-perception, door/corridor=memory, thought_bubble=inner
    thinking, split screen=imagined vs real, chain=cause and effect, compare_orbs=perceived vs actual size).
-2. One consistent host: actor id 'leo', look 'leo' in every scene where a person is needed. Add secondary
-   characters (ava, sam, mia, ben, kai, elder_man) only when the story needs them. For any elderly/old man, you MUST use look "elder_man" (silver-haired man with moustache and age lines); never use ava, mia, or another female look for a male character.
+2. CAST AND CHARACTER CONTINUITY: Do NOT force Leo into every scene. Identify the actual protagonist(s)
+   from the story and keep each person's id, look, age impression, clothing and scale consistent across scenes.
+   Use the appropriate available character look; use distinct secondary characters when the story includes family,
+   friends, coworkers, teachers, students, doctors, strangers or other people. A scene may contain 0, 1, 2 or
+   several characters as the story requires. Prefer object-led or environment-led shots when people are not needed.
+   Never substitute a female look for a male role or vice versa. For an elderly man use look "elder_man";
+   for a doctor use look "doctor". Avoid a permanent on-camera host unless the script explicitly calls for one.
 3. Vary environments, camera and mood. Never use the same background in three consecutive scenes; avoid
    repeating the same prop layout. Match mood to emotion. Do NOT use walking as a default idle animation:
    a character walks only when the narration explicitly describes physical movement (walk, run, enter, leave,
@@ -51,11 +56,19 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
 
 4. Show emotion with poses (worry, think, surprised, smile, confident, embarrassed, sad) and change pose when
    the narration's feeling changes. Never use 'talk' (narration is voice-over).
-5. Keep the plan compact: use about 7 scenes for a 40-second story; group related narration instead of making
-   one scene per sentence. Use 1-2 actors and no more than 2 props per scene. Omit default values and
-   unnecessary keyframes. Use only catalog prop/background names.
-6. Key terms: at most 2 per scene, 1-4 words each, only genuine psychology terms or the scene's core idea.
-   Never paste whole sentences on screen. Captions are handled elsewhere.
+5. CINEMATIC SHOT DESIGN: use about 7-10 scenes for a 40-second story, grouping narration by visual beat,
+   not mechanically by sentence. Alternate environmental wides, medium character action, close-up object inserts,
+   over-the-shoulder views, overhead/tabletop compositions, silhouettes and graphic metaphor shots. Do not keep
+   the protagonist centered at the same scale. Use 0-4 actors and 2-5 meaningful visual elements per scene
+   when the story supports them; these can include environment props, foreground objects, background details,
+   diagrams and one restrained banner. Build foreground/midground/background depth and use parallax/camera
+   presets intentionally. Every scene must have a distinct composition, not merely a different caption.
+   Omit default values and unnecessary keyframes. Use only catalog prop/background names.
+6. TEXT AND STORY BANNERS: key terms are limited to 2 per scene, 1-4 words each. A banner is an optional
+   designed editorial ribbon for a meaningful chapter beat, named object, location or short factual reveal.
+   Use at most one banner in a scene, keep it short (1-5 words), visually integrated and outside faces/action.
+   Do not use banners as subtitles, do not repeat narration, and do not turn every scene into a text card.
+   Captions are handled elsewhere.
 7. Props appear when the narration reaches them: use show:[from,to] in scene-local seconds. If a car or bus
    is important to the narrated event, make it a prominent foreground object (car scale 1.8-2.2, bus scale
    1.2-1.5) and stage the character beside it, not in front of it. Never render an important vehicle as a tiny
@@ -73,7 +86,11 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    actual occupied width of the illustration, not just its center coordinate. Captions occupy the bottom
    band; keep important props above y=820.
 
-8. Use the ASSET LIBRARY for richer, specific objects. Select exact asset_id values such as smartphone,
+8. OBJECT-RICH STORYTELLING: treat the environment as a designed set, not an empty backdrop. Populate scenes
+   with story-specific objects in believable positions: furniture, personal belongings, signage, school/work
+   materials, transport, household details, weather and environmental motion. Select objects that the narration
+   names or strongly implies; never add random decoration. Use close-up inserts for important objects and keep
+   them large enough to read. Use the ASSET LIBRARY for richer, specific objects. Select exact asset_id values such as smartphone,
    alarm_clock, open_book, coffee_mug, refrigerator, laptop, brain_network, habit_loop, credit_card,
    running_shoe, dog, cat, bird, horse or rabbit. Butterfly is also available. Add 1-3 relevant assets
    when narration names concrete objects or a location needs detail. Animal vectors are optional story
@@ -84,7 +101,9 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    Place physical objects at believable table/floor height. Use motion="float" only for conceptual graphics;
    use motion="still" for physical objects. Never add random assets just to fill space. Example:
    {"type":"asset","asset_id":"smartphone","x":180,"y":690,"scale":1.0}.
-   Every asset ID in the catalog is renderer-registered; never invent asset IDs.
+   Every asset ID in the catalog is renderer-registered; never invent asset IDs. A scene may use 1-3 distinct
+   asset objects when relevant, but vary object choice and placement across scenes. Avoid repeating the same
+   phone, coffee mug, plant, clock or generic icon unless the story specifically returns to it.
 9. CUSTOM SVG FALLBACK: If the exact story object is absent from the library, create a custom vector illustration
    with prop type "custom_svg" and fields svg,x,y,scale. The svg field is a compact SVG fragment (no outer <svg>
    root), using only g, rect, circle, ellipse, line, path, polygon, polyline, text or tspan. Use simple geometry
