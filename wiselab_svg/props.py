@@ -494,6 +494,28 @@ def rain(ctx, t, P, age, rem):
     return g(out, T(x, y))
 
 
+
+def banner(ctx, t, P, age, rem):
+    """Short editorial story ribbon; reveal is time-based and all text is escaped by gfx.text."""
+    x, y = _xy(P, t)
+    title = str(P.raw("title", "STORY BEAT"))[:34]
+    subtitle = str(P.raw("subtitle", ""))[:52]
+    color = P.raw("color", "#14213D")
+    accent = P.raw("accent", "#FFB703")
+    w = max(300, min(760, P.get("w", t, 520)))
+    h = max(76, min(150, P.get("h", t, 104)))
+    reveal = clamp((age + 0.08) / 0.42)
+    left = -w / 2
+    body = ('<path d="M%s 0 L%s 0 L%s %s L%s %s L%s %s Z" fill="%s" opacity=".96"/>'
+            % (f(left + 18), f(w/2 - 12), f(w/2), f(-h/2), f(w/2 - 18), f(h/2), f(left), f(h/2), color))
+    body += '<rect x="%s" y="%s" width="%s" height="%s" rx="4" fill="%s"/>' % (
+        f(left + 18), f(-h/2), f(max(1, (w-36)*reveal)), f(7), accent)
+    body += text(0, -4 if subtitle else 10, title, min(42, h*0.38), "#FFFFFF", 900)
+    if subtitle:
+        body += text(0, h*0.31, subtitle, min(22, h*0.19), "#E8EEF7", 650)
+    return g(body, T(x, y), opacity=f(clamp((age + 0.02) / 0.25)))
+
+
 def bus_stop(ctx, t, P, age, rem):
     """Story prop: roadside bus-stop sign and shelter. P: x,y,w,h,color."""
     x, y = _xy(P, t)
@@ -528,4 +550,5 @@ PROPS = {
     "chain": (chain, dict(z=60)), "compare_orbs": (compare_orbs, dict(z=60, pop=True)), "particles": (particles, dict(z=10)),
     "asset": (render_asset, dict(z=65, pop=True)),
     "custom_svg": (render_custom_svg, dict(z=65, pop=True)),
+    "banner": (banner, dict(z=68, pop=True)),
 }
