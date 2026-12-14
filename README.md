@@ -52,7 +52,7 @@ w.render_frames(project, "frames/", workers=4)  # or w.make_video(project, "out.
 |---|---|
 | `character.py` | Articulated rig (18 joints + face), composable poses (`sit+worry`), walk/wave cycles, held items, ground-pinned feet, blinking/breathing |
 | `backgrounds.py` | 9 environments with parallax layers + mood grading (bedroom, office, classroom, café, park, street, social, abstract, corridor) |
-| `props.py` | 25 props incl. spotlight(+dim), mirror(morphing reflection), door, thought/speech bubbles, eyes, watchers, chain, compare_orbs |
+| `props.py` | Story props incl. spotlight(+dim), mirror, door, thought/speech bubbles, watchers, diagrams, object assets, and animated editorial banners |
 | `scene.py` | Plan model, camera presets/keys, parallax, 5 transitions, split-screen, 16:9 + 9:16 with per-format overrides |
 | `brain.py` | Gemini client, system prompt, repair, verification, retry, fallback |
 | `director.py` | Offline rule-based planner (also the safety net) |
@@ -65,6 +65,13 @@ a constant or keyframes `[[t, value], ...]`; `"portrait": {...}` overrides field
 ## Extending
 Add a prop: write `fn(ctx, t, P, age, rem)`, register it in `PROPS`, add one line each to `PROP_DOCS` and
 `PROP_EXAMPLES` in `catalog.py`. Gemini's prompt and the test-suite pick it up automatically (a test fails if you forget).
+
+## Cinematic story direction (v1)
+The AI director is not locked to a permanent on-camera host. It should preserve the actual story cast across scenes,
+use object-led/environment-led shots when people are unnecessary, vary shot scale and camera language, and build
+foreground/midground/background depth with narration-relevant objects. The new `banner` prop supports one short
+editorial ribbon for a meaningful chapter beat or factual reveal; it is not a subtitle system. The existing asset
+library remains the source of registered story objects, and the catalog prompt exposes the banner to the AI planner.
 
 ## Known limits (honest)
 * Fonts are a fallback stack (Inter → Segoe → Helvetica → Arial → DejaVu); no embedded fonts, so text metrics vary slightly by renderer.
