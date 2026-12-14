@@ -465,6 +465,16 @@ class AssetLibraryTests(unittest.TestCase):
         for tm in (0.2, 1.0, 2.5):
             w.validate_svg(pr.svg_at(tm))
 
+    def test_cinematic_story_objects_render(self):
+        names = ["mailbox", "envelope", "lunchbox", "report_card", "trophy",
+                 "baseball_glove", "skateboard", "house_keys", "family_photo"]
+        props = [{"type": "asset", "asset_id": name, "x": -700 + i * 175,
+                  "y": 690, "scale": 0.65, "motion": "still"}
+                 for i, name in enumerate(names)]
+        pr = one_scene("street", props=props)
+        for tm in (0.2, 1.0, 2.5):
+            w.validate_svg(pr.svg_at(tm))
+
     def test_custom_svg_missing_library_visual_is_rendered(self):
         raw = {"scenes":[{"start":0,"end":4,"background":"office","props":[
             {"type":"custom_svg","svg":"<g><rect x='-70' y='-120' width='140' height='120' rx='8' fill='#F4E7C1'/><path d='M-45 -85 H45 M-45 -55 H30' stroke='#26364A' stroke-width='5'/></g>","x":120,"y":680}]}]}
