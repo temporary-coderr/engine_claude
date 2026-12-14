@@ -5,16 +5,16 @@ import xml.etree.ElementTree as ET
 from .util import f, g, T, S
 
 _GROUPS = {
- "home":"bed sofa armchair bedside_table wardrobe window curtain rug mirror wall_clock bookshelf houseplant floor_lamp ceiling_light picture_frame house".split(),
+ "home":"bed sofa armchair bedside_table wardrobe window curtain rug mirror wall_clock bookshelf houseplant floor_lamp ceiling_light picture_frame house mailbox house_keys family_photo".split(),
  "kitchen":"refrigerator oven microwave kettle toaster saucepan frying_pan plate sandwich salad fruit_bowl water_glass coffee_mug dining_table kitchen_sink cutting_board".split(),
  "technology":"smartphone tablet laptop desktop_monitor headphones earbuds smartwatch game_controller camera television wifi_router".split(),
- "study":"open_book notebook textbook pencil pen pencil_case backpack desk_calendar sticky_notes paper_stack calculator graduation_cap".split(),
+ "study":"open_book notebook textbook pencil pen pencil_case backpack desk_calendar sticky_notes paper_stack calculator graduation_cap lunchbox report_card envelope".split(),
  "health":"brain heart lungs medical_cross medicine_bottle thermometer stethoscope first_aid_kit sleep_mask water_bottle yoga_mat".split(),
  "finance":"cash_stack credit_card coin_purse bank_building receipt shopping_cart price_tag piggy_bank investment_chart wallet_coin".split(),
  "transport":"car_taxi city_bus bicycle scooter train airplane traffic_light road_sign suitcase".split(),
  "social":"chat_bubbles message_notification phone_call group_people handshake gift_party birthday_cake coffee_to_go".split(),
  "psychology":"dopamine_spark habit_loop stress_cloud anxiety_knot focus_target thought_cloud idea_bulb memory_folder brain_network sleep_cycle progress_badge".split(),
- "fitness":"running_shoe dumbbell kettlebell stopwatch bicycle_helmet jump_rope sports_ball medal protein_shaker".split(),
+ "fitness":"running_shoe dumbbell kettlebell stopwatch bicycle_helmet jump_rope sports_ball medal protein_shaker baseball_glove skateboard trophy".split(),
  "nature":"potted_plant leafy_tree flower_cloud sun moon_stars rain_cloud mountain_cloud ocean_wave butterfly".split(),
  "animals":"dog cat bird horse rabbit".split(),
  "work":"office_chair conference_table presentation_screen briefcase desk_lamp filing_cabinet office_badge laptop_stand task_checklist".split(),
@@ -122,6 +122,51 @@ def render_asset(ctx,t,P,age,rem):
              '<rect x="72" y="-124" width="5" height="28" rx="2" fill="#64748B"/>'
              '<rect x="72" y="-86" width="5" height="18" rx="2" fill="#64748B"/>'
              '<path d="M-62 -10 L-50 0 H50 L62 -10" fill="none" stroke="#475569" stroke-width="3"/>')%(c,c)
+    elif name=="mailbox":
+        art = ('<path d="M0 0 V-118" stroke="#6B4A3A" stroke-width="18"/>'
+               '<rect x="-92" y="-190" width="184" height="92" rx="42" fill="#2F6FAD" stroke="%s" stroke-width="8"/>'
+               '<path d="M-82 -144 H82" stroke="#DCEAF7" stroke-width="6"/>'
+               '<path d="M62 -182 V-232" stroke="#E76F51" stroke-width="9"/>'
+               '<path d="M62 -232 H118 L102 -208 H62 Z" fill="#E76F51" stroke="%s" stroke-width="5"/>')%(ink,ink)
+    elif name=="envelope":
+        art = ('<rect x="-112" y="-150" width="224" height="150" rx="12" fill="#F7F1E3" stroke="%s" stroke-width="8"/>'
+               '<path d="M-108 -140 L0 -58 L108 -140 M-108 -8 L-28 -78 M108 -8 L28 -78" fill="none" stroke="#D69B75" stroke-width="7"/>'
+               '<rect x="-32" y="-124" width="64" height="12" rx="5" fill="#D9A47E"/>')%ink
+    elif name=="lunchbox":
+        art = ('<rect x="-112" y="-132" width="224" height="128" rx="22" fill="%s" stroke="%s" stroke-width="9"/>'
+               '<path d="M-48 -132 V-164 Q-48 -190 -20 -190 H20 Q48 -190 48 -164 V-132" fill="none" stroke="%s" stroke-width="12"/>'
+               '<path d="M-108 -76 H108" stroke="#F7F1E3" stroke-width="8"/>'
+               '<rect x="-20" y="-62" width="40" height="26" rx="8" fill="#E9C46A" stroke="%s" stroke-width="4"/>')%(c,ink,ink,ink)
+    elif name=="report_card":
+        art = ('<path d="M-100 -194 H66 L104 -156 V0 H-100 Z" fill="#F7F1E3" stroke="%s" stroke-width="8"/>'
+               '<path d="M66 -194 V-156 H104" fill="#E4D7C5" stroke="%s" stroke-width="6"/>'
+               '<text x="-58" y="-144" font-size="30" font-weight="800" fill="#26364A">REPORT</text>'
+               '<text x="-8" y="-64" font-size="68" font-weight="900" text-anchor="middle" fill="%s">A+</text>'
+               '<path d="M-64 -112 H60 M-64 -22 H60" stroke="#8A9AAE" stroke-width="6"/>')%(ink,ink,c)
+    elif name=="trophy":
+        art = ('<path d="M-64 -194 H64 V-124 Q64 -58 0 -42 Q-64 -58 -64 -124 Z" fill="%s" stroke="%s" stroke-width="9"/>'
+               '<path d="M-64 -172 H-108 V-132 Q-108 -82 -54 -82 M64 -172 H108 V-132 Q108 -82 54 -82" fill="none" stroke="%s" stroke-width="13"/>'
+               '<path d="M-12 -42 V-10 H12 V-42 M-52 -10 H52 V0 H-52 Z" fill="#E9C46A" stroke="%s" stroke-width="6"/>'
+               '<path d="M0 -160 L12 -132 L42 -130 L18 -110 L26 -82 L0 -98 L-26 -82 L-18 -110 L-42 -130 L-12 -132 Z" fill="#FFF3C4"/>')%(c,ink,ink,ink)
+    elif name=="baseball_glove":
+        art = ('<path d="M-104 -28 Q-126 -88 -94 -150 Q-78 -178 -58 -146 L-44 -208 Q-30 -232 -12 -204 L-4 -152 L8 -218 Q28 -238 40 -210 L44 -142 L64 -184 Q88 -198 96 -166 L80 -78 Q58 -10 0 0 Z" fill="#B97845" stroke="%s" stroke-width="9"/>'
+               '<path d="M-76 -92 Q0 -38 68 -104 M-44 -142 L-16 -92 M8 -146 L18 -92 M54 -132 L46 -92" fill="none" stroke="#F2D0A8" stroke-width="7"/>')%ink
+    elif name=="skateboard":
+        art = ('<path d="M-138 -52 Q-154 -52 -154 -70 Q-154 -88 -132 -88 H132 Q154 -88 154 -70 Q154 -52 138 -52 Z" fill="%s" stroke="%s" stroke-width="8"/>'
+               '<path d="M-84 -48 V-22 M84 -48 V-22" stroke="%s" stroke-width="9"/>'
+               '<circle cx="-84" cy="-12" r="18" fill="#26364A"/><circle cx="84" cy="-12" r="18" fill="#26364A"/>'
+               '<path d="M-64 -72 H64" stroke="#F7F1E3" stroke-width="5" stroke-dasharray="8 9"/>')%(c,ink,ink)
+    elif name=="house_keys":
+        art = ('<circle cx="-42" cy="-118" r="48" fill="none" stroke="#E9C46A" stroke-width="18"/>'
+               '<path d="M0 -82 L112 -10 M74 -34 L98 -58 M96 -20 L118 -42" stroke="#E9C46A" stroke-width="18" stroke-linecap="round"/>'
+               '<circle cx="44" cy="-170" r="28" fill="none" stroke="#C7D1DC" stroke-width="12"/>'
+               '<path d="M64 -148 L126 -92 L108 -74" fill="none" stroke="#C7D1DC" stroke-width="12" stroke-linecap="round"/>')
+    elif name=="family_photo":
+        art = ('<rect x="-132" y="-212" width="264" height="212" rx="12" fill="#8A6A52" stroke="%s" stroke-width="9"/>'
+               '<rect x="-112" y="-192" width="224" height="172" rx="5" fill="#B9D7E8"/>'
+               '<path d="M-112 -52 Q0 -124 112 -52 V-20 H-112 Z" fill="#6FAF78"/>'
+               '<circle cx="-56" cy="-126" r="30" fill="#E8B28C"/><circle cy="-140" r="34" fill="#D89A76"/><circle cx="58" cy="-126" r="30" fill="#E8B28C"/>'
+               '<path d="M-96 -56 Q-56 -112 -16 -56 M-48 -52 Q0 -132 48 -52 M18 -56 Q58 -112 98 -56" fill="%s"/>')%(ink,c)
     elif family=="technology":
         art='<rect x="-76" y="-166" width="152" height="166" rx="22" fill="%s" stroke="%s" stroke-width="9"/><rect x="-62" y="-148" width="124" height="122" rx="12" fill="#BFE6FF"/><path d="M-50 -112 Q-8 -145 42 -108 T52 -56" fill="none" stroke="%s" stroke-width="9"/><circle cy="-12" r="6" fill="#fff"/>'%(c,ink,c)
     elif family=="kitchen":
