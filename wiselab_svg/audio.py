@@ -23,12 +23,12 @@ def _sound_events(project):
     events = []
     last = {}
     rules = (
-        ("door", r"\\b(door|entered|entering|opened the door|closed the door)\\b"),
-        ("steps", r"\\b(walked|walking|footsteps|ran|running|approached|left the room)\\b"),
-        ("paper", r"\\b(paper|notebook|page|wrote|writing|handed him|handed her|document)\\b"),
-        ("typing", r"\\b(typed|typing|keyboard|computer|laptop)\\b"),
-        ("chair", r"\\b(sat down|stood up|chair|pulled out a seat)\\b"),
-        ("phone", r"\\b(phone buzzed|notification|message arrived|text message)\\b"),
+        ("door", r"\b(door|entered|entering|opened the door|closed the door)\b"),
+        ("steps", r"\b(walked|walking|footsteps|ran|running|approached|left the room)\b"),
+        ("paper", r"\b(paper|notebook|page|wrote|writing|handed him|handed her|document)\b"),
+        ("typing", r"\b(typed|typing|keyboard|computer|laptop)\b"),
+        ("chair", r"\b(sat down|stood up|chair|pulled out a seat)\b"),
+        ("phone", r"\b(phone buzzed|notification|message arrived|text message)\b"),
     )
     for scene in project.scenes:
         text = str(scene.d.get("text", ""))
