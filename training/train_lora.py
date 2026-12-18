@@ -16,7 +16,6 @@ from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
     BitsAndBytesConfig,
-    DataCollatorForLanguageModeling,
     Trainer,
     TrainingArguments,
 )
@@ -65,19 +64,38 @@ def main():
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    def render_chat(example):
-        return {"text": tokenizer.apply_chat_template(
-            example["messages"], tokenize=False, add_generation_prompt=False
-        )}
-
-    dataset = Dataset.from_list(rows).map(render_chat)
-
-    def tokenize(batch):
-        encoded = tokenizer(batch["text"], truncation=True, max_length=args.max_length)
-        encoded["labels"] = [ids.copy() for ids in encoded["input_ids"]]
+    def tokenize(example):
+        messages = example["messages"]
+        prompt = tokenizer.apply_chat_template(
+            messages[:-1], tokenize=False, add_generation_prompt=True
+        )
+        full_text = tokenizer.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=False
+        )
+        prompt_ids = tokenizer(prompt, add_special_tokens=False)["input_ids"]
+        encoded = tokenizer(full_text, truncation=True, max_length=args.max_length)
+        prefix_len = min(len(prompt_ids), len(encoded["input_ids"]))
+        labels = [-100] * prefix_len + encoded["input_ids"][prefix_len:]
+        if not any(token != -100 for token in labels):
+            raise ValueError("An example has no assistant tokens after truncation; increase --max-length or shorten it.")
+        encoded["labels"] = labels
         return encoded
 
-    tokenized = dataset.map(tokenize, batched=True, remove_columns=dataset.column_names)
+    tokenized = Dataset.from_list(rows).map(
+        tokenize, remove_columns=["messages"]
+    )
+
+    def collate(features):
+        labels = [feature["labels"] for feature in features]
+        model_features = [{"input_ids": f["input_ids"], "attention_mask": f["attention_mask"]}
+                          for f in features]
+        batch = tokenizer.pad(model_features, padding=True, return_tensors="pt")
+        max_len = batch["input_ids"].shape[1]
+        padded_labels = torch.full((len(labels), max_len), -100, dtype=torch.long)
+        for index, values in enumerate(labels):
+            padded_labels[index, :len(values)] = torch.tensor(values, dtype=torch.long)
+        batch["labels"] = padded_labels
+        return batch
     quant = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
@@ -122,7 +140,7 @@ def main():
         model=model,
         args=training_args,
         train_dataset=tokenized,
-        data_collator=DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False),
+        data_collator=collate,
     )
     trainer.train()
     Path(args.output).mkdir(parents=True, exist_ok=True)
