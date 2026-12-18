@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
-from .brain import Brain, GeminiLLM, GroqLLM, OpenRouterLLM, LLMError
+from .brain import Brain, GeminiLLM, GroqLLM, OpenRouterLLM, HuggingFaceLoRALLM, LLMError
 from .output import render_frames, rasterize_available
 from .scene import Project
 
@@ -30,6 +30,8 @@ def get_brain(kind="gemini", model=None, api_key=None):
         return Brain(llm=GeminiLLM(api_key=api_key, model=model), max_tries=2, fallback=False)
     if kind == "openrouter":
         return Brain(llm=OpenRouterLLM(api_key=api_key, model=model), max_tries=2, fallback=False)
+    if kind == "local_lora":
+        return Brain(llm=HuggingFaceLoRALLM(model=model), max_tries=2, fallback=False)
     raise ValueError("unknown brain provider: %s" % kind)
 
 
