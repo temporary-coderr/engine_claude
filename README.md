@@ -77,3 +77,17 @@ library remains the source of registered story objects, and the catalog prompt e
 * Fonts are a fallback stack (Inter → Segoe → Helvetica → Arial → DejaVu); no embedded fonts, so text metrics vary slightly by renderer.
 * The character is stylised (3/4 side view); no lip-sync (narration is voice-over).
 * Gemini REST client follows the public `generateContent` API but was **not exercised against the live service** in development (no key/network); the brain logic is tested with fake LLMs including malformed output.
+
+
+## Train a WISE-LAB director LoRA (optional)
+
+The SVG renderer, scene validation, narration timing and existing OpenRouter video workflow remain unchanged. LoRA is an optional local scene-director backend: it adapts a frozen open model to WISE-LAB scene-plan examples and returns the same JSON plan contract consumed by the existing renderer.
+
+1. Curate reviewed examples in `training/data/director_train.jsonl` using the schema in `training/data/README.md`. Do not use failed or unreviewed plans as labels. Aim for 100+ varied, approved examples; the trainer's minimum of 8 is only a guard against an empty dataset.
+2. Run `python training/train_lora.py --data training/data/director_train.jsonl --output artifacts/wiselab-director-lora` on a CUDA-enabled Linux GPU. The default base is `Qwen/Qwen2.5-3B-Instruct`; override with `--base-model` or `WISELAB_LORA_BASE_MODEL`.
+3. Set `WISELAB_LORA_ADAPTER` to the saved adapter directory and optionally `WISELAB_LORA_BASE_MODEL` to the exact same base model.
+4. Generate a video with `python -m wiselab_svg make test_inputs/the_last_seat_on_the_bus_40s.txt out.mp4 --brain local_lora --format 16:9 --duration 40 --plan-out scene-plan.json`.
+
+The manual `Train WISE-LAB Director LoRA` Actions workflow requires a CUDA-enabled **self-hosted Linux runner** labelled `gpu`. Standard GitHub-hosted runners do not supply the GPU needed for this QLoRA job. The workflow uploads the adapter as an Actions artifact; it does not replace or alter the normal video-render workflow. Training dependencies are isolated in `training/requirements.txt` and are not added to the renderer's default runtime.
+
+The adapter only learns from the quality and diversity of the curated examples. Keep a held-out validation set and compare generated plans against the unadapted base model before making the adapter your default.
