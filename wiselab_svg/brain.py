@@ -810,6 +810,54 @@ def _user_prompt(segs, fmt, hint, errors, prev):
     return "\n".join(lines)
 
 
+class HuggingFaceLoRALLM:
+    """Optional local Hugging Face base model + PEFT LoRA adapter. Requires torch, transformers and peft."""
+    def __init__(self, adapter=None, model=None, max_new_tokens=None):
+        self.adapter = adapter or os.environ.get("WISELAB_LORA_ADAPTER")
+        self.model_id = model or os.environ.get("WISELAB_LORA_BASE_MODEL", "Qwen/Qwen2.5-3B-Instruct")
+        if not self.adapter:
+            raise LLMError("set WISELAB_LORA_ADAPTER to a trained PEFT adapter directory or Hub repo")
+        try:
+            import torch
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+            from peft import PeftModel
+        except ImportError as e:
+            raise LLMError("local LoRA backend dependencies missing; install training/requirements.txt") from e
+        self.torch = torch
+        dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+        kwargs = {"torch_dtype": dtype, "low_cpu_mem_usage": True}
+        if torch.cuda.is_available():
+            kwargs["device_map"] = "auto"
+        try:
+            self.tokenizer = AutoTokenizer.from_pretrained(self.model_id, trust_remote_code=False)
+            base = AutoModelForCausalLM.from_pretrained(self.model_id, trust_remote_code=False, **kwargs)
+            self.model = PeftModel.from_pretrained(base, self.adapter)
+            if not torch.cuda.is_available():
+                self.model.to("cpu")
+            self.model.eval()
+        except Exception as e:
+            raise LLMError("could not load local LoRA adapter: %s" % e) from e
+        self.max_new_tokens = int(max_new_tokens or os.environ.get("WISELAB_LORA_MAX_NEW_TOKENS", "8192"))
+
+    def __call__(self, system, user):
+        try:
+            messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+            if getattr(self.tokenizer, "chat_template", None):
+                prompt = self.tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            else:
+                prompt = "SYSTEM:\\n%s\\n\\nUSER:\\n%s\\n\\nASSISTANT:\\n" % (system, user)
+            inputs = self.tokenizer(prompt, return_tensors="pt")
+            device = next(self.model.parameters()).device
+            inputs = {k: v.to(device) for k, v in inputs.items()}
+            with self.torch.inference_mode():
+                output = self.model.generate(**inputs, max_new_tokens=self.max_new_tokens,
+                    do_sample=False, use_cache=True, pad_token_id=self.tokenizer.eos_token_id)
+            generated = output[0, inputs["input_ids"].shape[1]:]
+            return self.tokenizer.decode(generated, skip_special_tokens=True)
+        except Exception as e:
+            raise LLMError("local LoRA generation failed: %s" % e) from e
+
+
 class Brain:
     """llm: callable(system:str, user:str)->str. Pass GeminiLLM() for Gemini; any callable works (tests use a fake)."""
 
