@@ -73,7 +73,7 @@ def main():
             messages, tokenize=False, add_generation_prompt=False
         )
         prompt_ids = tokenizer(prompt, add_special_tokens=False)["input_ids"]
-        encoded = tokenizer(full_text, truncation=True, max_length=args.max_length)
+        encoded = tokenizer(full_text, add_special_tokens=False, truncation=True, max_length=args.max_length)
         prefix_len = min(len(prompt_ids), len(encoded["input_ids"]))
         labels = [-100] * prefix_len + encoded["input_ids"][prefix_len:]
         if not any(token != -100 for token in labels):
