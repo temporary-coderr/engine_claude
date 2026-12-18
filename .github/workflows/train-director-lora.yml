@@ -1,0 +1,53 @@
+name: Train WISE-LAB Director LoRA
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Curated JSONL dataset path in this branch"
+        required: true
+        default: "training/data/director_train.jsonl"
+        type: string
+      epochs:
+        description: "Training epochs"
+        required: true
+        default: "3"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    # Requires a CUDA-enabled Linux self-hosted runner with an NVIDIA GPU.
+    # GitHub-hosted ubuntu-latest runners do not provide a CUDA GPU.
+    runs-on: [self-hosted, linux, x64, gpu]
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify CUDA
+        run: |
+          python -c "import torch; assert torch.cuda.is_available(), 'CUDA GPU is not available on this runner'"
+          nvidia-smi
+      - name: Install training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch
+          python -m pip install -r training/requirements.txt
+      - name: Train adapter
+        env:
+          DATASET: ${{ inputs.dataset }}
+          EPOCHS: ${{ inputs.epochs }}
+        run: |
+          test -f "$DATASET"
+          python training/train_lora.py --data "$DATASET" --epochs "$EPOCHS" --output artifacts/wiselab-director-lora
+      - name: Upload adapter
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiselab-director-lora
+          path: artifacts/wiselab-director-lora/
+          if-no-files-found: error
+          retention-days: 30
