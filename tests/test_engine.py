@@ -122,6 +122,14 @@ class Rendering(unittest.TestCase):
         self.assertNotEqual(start, end)
         w.validate_svg(pr.svg_at(2.8))
 
+    def test_hero_asset_has_depth_shading_and_tilt(self):
+        pr = one_scene("office", props=[{"type": "asset", "asset_id": "smartphone",
+                                         "x": 180, "y": 690, "scale": 1.2, "tilt": -12}])
+        svg = pr.svg_at(1.0)
+        self.assertIn("translate(9 11)", svg)
+        self.assertIn("rotate(-12", svg)
+        w.validate_svg(svg)
+
     def test_actor_faces_travel_direction(self):
         pr = one_scene("park", actors=[{"id": "leo", "x": [[0, 400], [3, -400]], "poses": [[0, "walk"]]}])
         self.assertIn("scale(-1", pr.svg_at(1.0).replace(" 1)", " 1)"))
