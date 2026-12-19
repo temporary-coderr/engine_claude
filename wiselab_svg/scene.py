@@ -180,26 +180,33 @@ class Scene:
             p = c.get("preset", "push_in")
             u = EASE["sine"](clamp(t / dur))
             cx, cy, z = 0.0, 500.0, 1.0
-            if p == "push_in":
-                z = 1.0 + 0.09 * u
-            elif p == "pull_out":
-                z = 1.14 - 0.14 * u
-            elif p == "pan_left":
-                cx = (110 - 220 * u) * s
-            elif p == "pan_right":
-                cx = (-110 + 220 * u) * s
-            elif p == "focus":
+            if p in ("push_in", "dolly_in"):
+                z = 1.0 + (float(c.get("zoom", 1.09)) - 1.0) * u
+            elif p in ("pull_out", "dolly_out"):
+                z = float(c.get("from_zoom", 1.14)) - (float(c.get("from_zoom", 1.14)) - 1.0) * u
+            elif p in ("pan_left", "truck_left"):
+                cx = (float(c.get("travel", 110)) - 2 * float(c.get("travel", 110)) * u) * s
+            elif p in ("pan_right", "truck_right"):
+                cx = (-float(c.get("travel", 110)) + 2 * float(c.get("travel", 110)) * u) * s
+            elif p == "crane_up":
+                cy = 500 + float(c.get("travel", 90)) * u
+            elif p == "crane_down":
+                cy = 500 - float(c.get("travel", 90)) * u
+            elif p in ("focus", "rack_focus"):
                 act = next((a for a in self.actors if a.id == c.get("actor")), None)
                 ax = act.for_portrait(vp.portrait).x_at(t, s) if act else 0
-                zz = c.get("zoom", 1.3)
-                k = EASE["sine"](clamp(t / min(1.2, dur)))
+                zz = float(c.get("zoom", 1.3))
+                k = EASE["sine"](clamp(t / min(float(c.get("ramp", 1.2)), dur)))
                 z = 1.0 + (zz - 1.0) * k
                 cx, cy = ax * 0.85 * k, 500 - 120 * k
-            elif p != "hold":
+            elif p not in ("hold", "wide_hold"):
                 raise PlanError("unknown camera preset %r" % p)
-        if c.get("shake", True):
-            cx += math.sin(t * 0.37) * 3 * s
-            cy += math.cos(t * 0.29) * 2
+        # Shake is opt-in and amplitude-controlled. Stable frames are the default.
+        shake = c.get("shake", 0)
+        shake = 1.0 if shake is True else 0.0 if shake is False else max(0.0, min(1.0, float(shake)))
+        if shake:
+            cx += math.sin(t * 0.37) * 3 * shake * s
+            cy += math.cos(t * 0.29) * 2 * shake
         return cx, cy, z
 
     def _layer_tf(self, d, cam, vp):
