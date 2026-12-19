@@ -6,7 +6,7 @@ from .palette import MOODS, LOOKS
 from .props import PROPS
 from .asset_library import ASSET_CATALOG, ASSET_DOCS, ASSET_EXAMPLES
 
-CAMERAS = ["push_in", "pull_out", "pan_left", "pan_right", "hold", "focus"]
+CAMERAS = ["push_in", "pull_out", "dolly_in", "dolly_out", "pan_left", "pan_right", "truck_left", "truck_right", "crane_up", "crane_down", "hold", "wide_hold", "focus", "rack_focus"]
 TRANSITIONS = ["fade", "slide", "iris", "wipe", "zoom"]
 DYNAMIC_POSES = ["walk", "wave", "talk", "gesture"]
 ICONS = ["question", "exclaim", "heart", "warning", "clock", "bulb", "eye", "x", "check", "people", "brain",
@@ -114,7 +114,7 @@ def prompt_catalog():
               "CHARACTER VIEWS: actor.view = front | three_quarter | side | back. Use side for profile scenes and back when facing away; vary views across scenes.",
               "HOLD ITEMS (actor.hold): " + ", ".join(c["hold_items"]),
               "CUSTOM SVG: use custom_svg only when a story-critical object is missing from the asset library; svg is a safe primitive-shape fragment, positioned with x/y/scale.",
-              "CAMERAS: " + ", ".join(c["cameras"]) + "  (focus needs camera.actor and optional camera.zoom)",
+              "CAMERAS: " + ", ".join(c["cameras"]) + "  (focus/rack_focus use camera.actor and optional zoom; pan/truck/crane accept travel; push_in/dolly_in accept zoom; shake is optional 0..1 and defaults off)",
               "TRANSITIONS: " + ", ".join(c["transitions"]),
               "ICONS: " + ", ".join(c["icons"]), "PROPS:"]
     lines += ["  %s: %s" % kv for kv in c["props"].items()]
