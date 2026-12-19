@@ -204,7 +204,11 @@ class Scene:
                 k = EASE["sine"](clamp(t / min(float(c.get("ramp", 1.2)), dur)))
                 z = 1.0 + (zz - 1.0) * k
                 cx, cy = ax * 0.85 * k, 500 + (ay - 500) * k
-            elif p not in ("hold", "wide_hold"):
+            elif p == "wide_hold":
+                z = float(c.get("zoom", 0.92))
+            elif p == "hold":
+                z = float(c.get("zoom", 1.0))
+            else:
                 raise PlanError("unknown camera preset %r" % p)
         # Shake is opt-in and amplitude-controlled. Stable frames are the default.
         shake = c.get("shake", 0)
