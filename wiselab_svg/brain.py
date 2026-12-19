@@ -798,13 +798,17 @@ def _enforce_visual_diversity(plan):
         if repeated or same_setup:
             camera = scene.setdefault("camera", {})
             current = camera.get("preset", "hold")
-            options = [c for c in CAMERAS if c != current]
-            # Cycle through meaningfully different shot grammar; no adjacent duplicate.
+            previous_preset = (previous.get("camera") or {}).get("preset", "hold") if previous else None
             preferred = ["wide_hold", "push_in", "pull_out", "truck_left", "truck_right",
                          "crane_up", "crane_down", "rack_focus", "hold"]
-            candidate = next((c for c in preferred if c != current), options[index % len(options)] if options else "push_in")
-            camera["preset"] = candidate
-            if repeated:
+            candidate = next((c for c in preferred if c != current and c != previous_preset),
+                             next((c for c in CAMERAS if c != current and c != previous_preset), current))
+            camera_changed = "keys" not in camera and candidate != current
+            if camera_changed:
+                camera["preset"] = candidate
+            # A keyframed move is intentional; vary actor view instead of silently
+            # shadowing the authored camera track with an unused preset.
+            if repeated or (same_setup and not camera_changed):
                 for actor in scene.get("actors") or []:
                     old_view = actor.get("view", "front")
                     actor["view"] = views[(views.index(old_view) + 1) % len(views)] if old_view in views else "three_quarter"
