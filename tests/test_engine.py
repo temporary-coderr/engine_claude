@@ -122,6 +122,13 @@ class Rendering(unittest.TestCase):
         self.assertNotEqual(start, end)
         w.validate_svg(pr.svg_at(2.8))
 
+    def test_wide_hold_is_a_real_wide_establishing_shot(self):
+        pr = one_scene("office", camera={"preset": "wide_hold"})
+        _, _, zoom = pr.scenes[0].camera(1.0, pr.vp)
+        self.assertAlmostEqual(zoom, 0.92)
+        custom = one_scene("office", camera={"preset": "wide_hold", "zoom": 0.84})
+        self.assertAlmostEqual(custom.scenes[0].camera(1.0, custom.vp)[2], 0.84)
+
     def test_hero_asset_has_depth_shading_and_tilt(self):
         pr = one_scene("office", props=[{"type": "asset", "asset_id": "smartphone",
                                          "x": 180, "y": 690, "scale": 1.2, "tilt": -12}])
