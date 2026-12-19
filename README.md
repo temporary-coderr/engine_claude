@@ -79,6 +79,31 @@ library remains the source of registered story objects, and the catalog prompt e
 * Gemini REST client follows the public `generateContent` API but was **not exercised against the live service** in development (no key/network); the brain logic is tested with fake LLMs including malformed output.
 
 
+## Cinematic visual director v2
+
+The v2 branch strengthens both the director's shot planning and the deterministic renderer:
+
+- **Cinematic camera grammar:** establishing wide holds, push/pull and dolly moves, lateral truck/pan, crane moves, character focus and coordinate-targeted hero-object focus. Camera shake is opt-in and smooth moves use eased timing.
+- **2.5D parallax:** background and foreground depth layers respond at different zoom and camera-travel rates, creating a stronger sense of space while preserving the flat-vector comic identity.
+- **Dimensional hero props:** curated library objects gain a restrained contact shadow, offset extrusion edge and highlight. Assets can be tilted with the optional `tilt` parameter.
+- **More creative planning:** cloud LLM defaults use a higher sampling temperature, and the prompt asks for story-specific visual metaphors, shot scale, hero-object inserts, coherent lighting and primary/secondary motion.
+- **Composition diversity:** repeated visual signatures and consecutive same-location/same-camera setups are redirected to different shot grammar. Authored camera keyframe tracks are preserved.
+- **Safety:** the camera and asset changes are covered by renderer tests; narration timing, voice/audio integration and existing output APIs are unchanged.
+
+Example camera and object settings:
+
+```json
+{
+  "camera": {"preset": "focus", "target": [260, 610], "zoom": 1.4, "ramp": 1.2},
+  "props": [
+    {"type": "asset", "asset_id": "smartphone", "x": 260, "y": 690,
+     "scale": 1.2, "tilt": -8, "motion": "still"}
+  ]
+}
+```
+
+The visual director upgrade is **not** a trained LoRA. LoRA training remains a separate optional step and must use a curated, reviewed dataset of successful story-plan/render pairs; do not treat the prompt/renderer changes as evidence that model training has occurred.
+
 ## Train a WISE-LAB director LoRA (optional)
 
 The SVG renderer, scene validation, narration timing and existing OpenRouter video workflow remain unchanged. LoRA is an optional local scene-director backend: it adapts a frozen open model to WISE-LAB scene-plan examples and returns the same JSON plan contract consumed by the existing renderer.
