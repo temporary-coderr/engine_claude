@@ -2,7 +2,7 @@
 import math
 import re
 import xml.etree.ElementTree as ET
-from .util import f, g, T, S
+from .util import f, g, T, S, R
 
 _GROUPS = {
  "home":"bed sofa armchair bedside_table wardrobe window curtain rug mirror wall_clock bookshelf houseplant floor_lamp ceiling_light picture_frame house mailbox house_keys family_photo".split(),
@@ -191,6 +191,10 @@ def render_asset(ctx,t,P,age,rem):
         art='<rect x="-108" y="-124" width="216" height="22" rx="8" fill="%s" stroke="%s" stroke-width="7"/><path d="M-88 -100 V0 M88 -100 V0" stroke="%s" stroke-width="12"/><rect x="-58" y="-178" width="116" height="74" rx="9" fill="#26364A" stroke="%s" stroke-width="7"/><rect x="-48" y="-168" width="96" height="54" rx="4" fill="#BFE6FF"/>'%(c,ink,ink,ink)
     else:
         art='<ellipse cx="0" cy="-56" rx="102" ry="82" fill="%s" stroke="%s" stroke-width="8"/><path d="M-70 -92 Q0 -142 70 -92 M-70 -28 Q0 18 70 -28" fill="none" stroke="#fff" stroke-width="7" opacity=".65"/><rect x="-72" y="-8" width="144" height="18" rx="8" fill="%s"/>'%(c,ink,c)
-    art='<ellipse cx="0" cy="10" rx="112" ry="16" fill="#14213D" opacity=".13"/>'+art+'<path d="M-78 -150 Q-40 -172 0 -164" fill="none" stroke="#fff" stroke-width="5" opacity=".55"/>'
+    # A restrained offset silhouette creates a dimensional edge; the top highlight keeps
+    # the object readable as premium 2.5D vector art rather than a flat sticker.
+    art='<ellipse cx="0" cy="10" rx="112" ry="16" fill="#14213D" opacity=".18"/>' + g(art, T(9, 11), opacity=".22") + art
+    art += '<path d="M-78 -150 Q-40 -172 0 -164" fill="none" stroke="#fff" stroke-width="5" opacity=".55"/>'
     bob=3*math.sin(t*2+(len(name)%7)) if P.raw("motion","float")=="float" else 0
-    return g(art,T(P.get("x",t,0),P.get("y",t,720)+bob)+" "+S(P.get("scale",t,1.0)))
+    tilt=P.get("tilt",t,0)
+    return g(art,T(P.get("x",t,0),P.get("y",t,720)+bob)+" "+R(tilt)+" "+S(P.get("scale",t,1.0)))
