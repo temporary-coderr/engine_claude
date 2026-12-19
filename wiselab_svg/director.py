@@ -36,7 +36,7 @@ CONCEPTS = [
     ("cause", r"because|leads? to|causes?|results? in|therefore|\bthen\b"),
     ("thinking", r"\bthink|thought|overthink|wonder|imagine|assum|believ|\bmind\b|ruminat"),
 ]
-CAMERAS = ["push_in", "pan_right", "pull_out", "pan_left", "push_in"]
+CAMERAS = ["wide_hold", "push_in", "pull_out", "truck_left", "rack_focus", "crane_up", "truck_right", "hold"]
 TRANSITIONS = ["fade", "slide", "iris", "wipe", "fade", "zoom"]
 LEO_X = [-140, 120, -60, 160, 0, -180]
 ICONS = ["bulb", "brain", "heart", "warning", "people", "eye"]
