@@ -114,7 +114,7 @@ def prompt_catalog():
               "CHARACTER VIEWS: actor.view = front | three_quarter | side | back. Use side for profile scenes and back when facing away; vary views across scenes.",
               "HOLD ITEMS (actor.hold): " + ", ".join(c["hold_items"]),
               "CUSTOM SVG: use custom_svg only when a story-critical object is missing from the asset library; svg is a safe primitive-shape fragment, positioned with x/y/scale.",
-              "CAMERAS: " + ", ".join(c["cameras"]) + "  (focus/rack_focus use camera.actor and optional zoom; pan/truck/crane accept travel; push_in/dolly_in accept zoom; shake is optional 0..1 and defaults off)",
+              "CAMERAS: " + ", ".join(c["cameras"]) + "  (focus/rack_focus use camera.actor or target:[x,y] and optional zoom; pan/truck/crane accept travel; push_in/dolly_in accept zoom; shake is optional 0..1 and defaults off)",
               "TRANSITIONS: " + ", ".join(c["transitions"]),
               "ICONS: " + ", ".join(c["icons"]), "PROPS:"]
     lines += ["  %s: %s" % kv for kv in c["props"].items()]
