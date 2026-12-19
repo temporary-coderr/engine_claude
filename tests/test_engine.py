@@ -91,6 +91,21 @@ class Rendering(unittest.TestCase):
         pr = one_scene("park", actors=[{"id": "leo", "x": [[0, -400], [3, 0]], "poses": [[0, "walk"]]}])
         self.assertNotEqual(pr.svg_at(0.5), pr.svg_at(0.6))
 
+    def test_cinematic_camera_presets_render(self):
+        presets = ("push_in", "pull_out", "dolly_in", "dolly_out", "pan_left", "pan_right",
+                   "truck_left", "truck_right", "crane_up", "crane_down", "hold", "wide_hold",
+                   "focus", "rack_focus")
+        for preset in presets:
+            camera = {"preset": preset, "actor": "lead", "zoom": 1.22, "travel": 75}
+            pr = one_scene("office", actors=[{"id": "lead", "x": 80, "poses": [[0, "stand"]]}], camera=camera)
+            w.validate_svg(pr.svg_at(0.4))
+            w.validate_svg(pr.svg_at(2.8))
+
+    def test_camera_shake_is_opt_in(self):
+        quiet = one_scene("office", camera={"preset": "hold"})
+        explicit = one_scene("office", camera={"preset": "hold", "shake": 1})
+        self.assertNotEqual(quiet.svg_at(0.7), explicit.svg_at(0.7))
+
     def test_actor_faces_travel_direction(self):
         pr = one_scene("park", actors=[{"id": "leo", "x": [[0, 400], [3, -400]], "poses": [[0, "walk"]]}])
         self.assertIn("scale(-1", pr.svg_at(1.0).replace(" 1)", " 1)"))
