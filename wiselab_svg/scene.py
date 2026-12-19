@@ -194,11 +194,16 @@ class Scene:
                 cy = 500 - float(c.get("travel", 90)) * u
             elif p in ("focus", "rack_focus"):
                 act = next((a for a in self.actors if a.id == c.get("actor")), None)
-                ax = act.for_portrait(vp.portrait).x_at(t, s) if act else 0
+                target = c.get("target")
+                if isinstance(target, (list, tuple)) and len(target) == 2:
+                    ax, ay = float(target[0]) * s, float(target[1])
+                else:
+                    ax = act.for_portrait(vp.portrait).x_at(t, s) if act else 0
+                    ay = 380 if act else 500
                 zz = float(c.get("zoom", 1.3))
                 k = EASE["sine"](clamp(t / min(float(c.get("ramp", 1.2)), dur)))
                 z = 1.0 + (zz - 1.0) * k
-                cx, cy = ax * 0.85 * k, 500 - 120 * k
+                cx, cy = ax * 0.85 * k, 500 + (ay - 500) * k
             elif p not in ("hold", "wide_hold"):
                 raise PlanError("unknown camera preset %r" % p)
         # Shake is opt-in and amplitude-controlled. Stable frames are the default.
@@ -211,7 +216,10 @@ class Scene:
 
     def _layer_tf(self, d, cam, vp):
         cx, cy, z = cam
-        return "%s %s %s" % (T(vp.x + vp.w / 2, vp.y + vp.h / 2), S(vp.base * z), T(-cx * d, -(500 + (cy - 500) * d)))
+        # Depth-aware zoom: distant layers move/scale less; foreground layers move/scale more.
+        # This gives the flat-vector artwork a restrained 2.5D parallax feel without 3D rendering.
+        depth_zoom = max(0.65, min(1.65, 1.0 + (z - 1.0) * d))
+        return "%s %s %s" % (T(vp.x + vp.w / 2, vp.y + vp.h / 2), S(vp.base * depth_zoom), T(-cx * d, -(500 + (cy - 500) * d)))
 
     def render(self, ctx, t, vp):
         """Scene-local time t -> svg fragment filling viewport vp."""
