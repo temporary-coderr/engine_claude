@@ -240,7 +240,7 @@ class OpenRouterLLM:
 class GeminiLLM:
     """Minimal Gemini REST client (stdlib only). Needs GEMINI_API_KEY; model via GEMINI_MODEL."""
 
-    def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
+    def __init__(self, api_key=None, model=None, temperature=0.72, timeout=180):
         self.key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         self.model = model or os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
         self.temperature, self.timeout = temperature, timeout
@@ -270,7 +270,7 @@ class GeminiLLM:
 
 class GroqLLM:
     """Groq OpenAI-compatible chat-completions client. Needs GROQ_API_KEY."""
-    def __init__(self, api_key=None, model=None, temperature=0.5, timeout=180):
+    def __init__(self, api_key=None, model=None, temperature=0.72, timeout=180):
         self.key = api_key or os.environ.get("GROQ_API_KEY")
         self.model = model or os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
         self.temperature, self.timeout = temperature, timeout
@@ -775,25 +775,43 @@ def _enforce_visual_diversity(plan):
     """Break genuinely repeated shot designs while preserving story-required locations."""
     warns, seen = [], set()
     views = ("front", "three_quarter", "side", "back")
+    previous = None
     for index, scene in enumerate(plan.get("scenes") or []):
         if scene.get("split"):
+            previous = None
             continue
         sig = _visual_signature(scene)
-        if sig not in seen:
-            seen.add(sig)
-            continue
-
-        # Keep the location and meaningful props, but change the shot language.
-        camera = scene.setdefault("camera", {})
-        current = camera.get("preset", "hold")
-        options = [c for c in CAMERAS if c != current]
-        camera["preset"] = options[index % len(options)] if options else "push_in"
-        for actor in scene.get("actors") or []:
-            old_view = actor.get("view", "front")
-            actor["view"] = views[(views.index(old_view) + 1) % len(views)] if old_view in views else "three_quarter"
-        new_sig = _visual_signature(scene)
-        seen.add(new_sig)
-        warns.append("%s: changed camera/view to avoid repeating an earlier shot design" % scene.get("id", "scene"))
+        repeated = sig in seen
+        # Even when props differ, consecutive scenes in the same place should not
+        # remain locked to the same framing and camera move.
+        same_setup = False
+        if previous is not None:
+            same_setup = (
+                scene.get("background") == previous.get("background")
+                and (scene.get("camera") or {}).get("preset", "hold") ==
+                    (previous.get("camera") or {}).get("preset", "hold")
+                and tuple((a.get("look", a.get("id", "")), a.get("view", "front"))
+                          for a in (scene.get("actors") or [])) ==
+                    tuple((a.get("look", a.get("id", "")), a.get("view", "front"))
+                          for a in (previous.get("actors") or []))
+            )
+        if repeated or same_setup:
+            camera = scene.setdefault("camera", {})
+            current = camera.get("preset", "hold")
+            options = [c for c in CAMERAS if c != current]
+            # Cycle through meaningfully different shot grammar; no adjacent duplicate.
+            preferred = ["wide_hold", "push_in", "pull_out", "truck_left", "truck_right",
+                         "crane_up", "crane_down", "rack_focus", "hold"]
+            candidate = next((c for c in preferred if c != current), options[index % len(options)] if options else "push_in")
+            camera["preset"] = candidate
+            if repeated:
+                for actor in scene.get("actors") or []:
+                    old_view = actor.get("view", "front")
+                    actor["view"] = views[(views.index(old_view) + 1) % len(views)] if old_view in views else "three_quarter"
+            sig = _visual_signature(scene)
+            warns.append("%s: changed shot grammar to prevent repeated visual composition" % scene.get("id", "scene"))
+        seen.add(sig)
+        previous = scene
     return warns
 
 
