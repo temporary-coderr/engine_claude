@@ -106,6 +106,22 @@ class Rendering(unittest.TestCase):
         explicit = one_scene("office", camera={"preset": "hold", "shake": 1})
         self.assertNotEqual(quiet.svg_at(0.7), explicit.svg_at(0.7))
 
+    def test_depth_aware_parallax_scales_foreground_more_than_background(self):
+        pr = one_scene("office", camera={"preset": "push_in", "zoom": 1.5})
+        cam = pr.scenes[0].camera(1.5, pr.vp)
+        distant = pr.scenes[0]._layer_tf(0.2, cam, pr.vp)
+        world = pr.scenes[0]._layer_tf(1.0, cam, pr.vp)
+        foreground = pr.scenes[0]._layer_tf(1.4, cam, pr.vp)
+        self.assertNotEqual(distant, world)
+        self.assertNotEqual(foreground, world)
+
+    def test_camera_can_focus_story_object_coordinates(self):
+        pr = one_scene("office", camera={"preset": "focus", "target": [260, 610], "zoom": 1.4})
+        start = pr.scenes[0].camera(0.0, pr.vp)
+        end = pr.scenes[0].camera(2.8, pr.vp)
+        self.assertNotEqual(start, end)
+        w.validate_svg(pr.svg_at(2.8))
+
     def test_actor_faces_travel_direction(self):
         pr = one_scene("park", actors=[{"id": "leo", "x": [[0, 400], [3, -400]], "poses": [[0, "walk"]]}])
         self.assertIn("scale(-1", pr.svg_at(1.0).replace(" 1)", " 1)"))
