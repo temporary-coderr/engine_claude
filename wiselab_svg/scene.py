@@ -132,8 +132,11 @@ class Actor:
             if isinstance(item.get("target"), (list, tuple)) and len(item["target"]) == 2:
                 item["target"] = [float(item["target"][0]) * s, item["target"][1]]
             actions.append(item)
+        seed = self.d.get("seed", int(rng(self.id).random() * 100))
+        breath = 0.012 * math.sin(t * 2.1 + seed)
         return apply_actions(p, actions, t, root_x=self.x_at(t, s),
-                             root_y=resolve(self.d.get("y", 720), t), flip=self.flip_at(t), scale=scale)
+                             root_y=resolve(self.d.get("y", 720), t), flip=self.flip_at(t),
+                             scale=scale, breath=breath)
 
     def hand_world(self, t, s=1.0, hand="right"):
         """World-space hand anchor for a prop attached to this actor."""
@@ -141,7 +144,9 @@ class Actor:
         scale = resolve(self.d.get("scale", 1.0), t) * (LOOKS[self.look].get("scale", 1.0) if isinstance(self.look, str) else self.look.get("scale", 1.0))
         flip = self.flip_at(t)
         hip_y = -foot_drop(pose) + pose.get("bob", 0.0)
-        hx, hy = hand_pos(pose, hand=hand)
+        seed = self.d.get("seed", int(rng(self.id).random() * 100))
+        breath = 0.012 * math.sin(t * 2.1 + seed)
+        hx, hy = hand_pos(pose, hand=hand, breath=breath)
         return (self.x_at(t, s) + flip * scale * hx,
                 resolve(self.d.get("y", 720), t) + scale * (hip_y + hy))
 
