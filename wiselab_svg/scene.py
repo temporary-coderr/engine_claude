@@ -126,7 +126,13 @@ class Actor:
         if not self.actions:
             return p
         scale = resolve(self.d.get("scale", 1.0), t) * (LOOKS[self.look].get("scale", 1.0) if isinstance(self.look, str) else self.look.get("scale", 1.0))
-        return apply_actions(p, self.actions, t, root_x=self.x_at(t, s),
+        actions = []
+        for action in self.actions:
+            item = dict(action)
+            if isinstance(item.get("target"), (list, tuple)) and len(item["target"]) == 2:
+                item["target"] = [float(item["target"][0]) * s, item["target"][1]]
+            actions.append(item)
+        return apply_actions(p, actions, t, root_x=self.x_at(t, s),
                              root_y=resolve(self.d.get("y", 720), t), flip=self.flip_at(t), scale=scale)
 
     def hand_world(self, t, s=1.0, hand="right"):
