@@ -5,7 +5,7 @@ import wiselab_svg as w
 from wiselab_svg import brain as brainmod
 from wiselab_svg.backgrounds import BACKGROUNDS
 from wiselab_svg.catalog import PROP_DOCS, PROP_EXAMPLES, capabilities
-from wiselab_svg.character import POSES, pose_dict, foot_drop
+from wiselab_svg.character import POSES, pose_dict, foot_drop, hand_pos, ACTION_TYPES
 from wiselab_svg.palette import LOOKS, MOODS
 from wiselab_svg.props import PROPS
 from wiselab_svg.asset_library import ASSET_CATALOG, ASSET_DOCS, ASSET_EXAMPLES
@@ -50,6 +50,51 @@ class Character(unittest.TestCase):
         a, b = pose_dict("walk", 0.0), pose_dict("walk", 0.26)
         self.assertNotAlmostEqual(a["r_hip"], b["r_hip"], places=1)
         self.assertAlmostEqual(pose_dict("walk", 0.0)["r_hip"], pose_dict("walk", 1 / 0.95)["r_hip"], places=4)
+
+    def test_inverse_kinematics_reaches_world_target(self):
+        pr = one_scene("office", actors=[{
+            "id": "lead", "look": "leo", "x": -100, "y": 720,
+            "poses": [[0, "stand"]],
+            "actions": [{"type": "reach", "start": 0, "duration": 0.6, "target": [0, 500]}]
+        }])
+        actor = pr.scenes[0].actors[0]
+        x, y = actor.hand_world(0.6, 1.0, "right")
+        self.assertAlmostEqual(x, 0.0, delta=1.0)
+        self.assertAlmostEqual(y, 500.0, delta=1.0)
+
+    def test_gesture_action_sequence_animates_grip_and_release(self):
+        pr = one_scene("office", actors=[{
+            "id": "lead", "poses": [[0, "stand"]],
+            "actions": [
+                {"type": "reach", "start": 0, "duration": 0.5, "target": [0, 500]},
+                {"type": "grasp", "start": 0.55, "duration": 0.2},
+                {"type": "release", "start": 1.2, "duration": 0.2}
+            ]
+        }])
+        actor = pr.scenes[0].actors[0]
+        self.assertGreater(actor.pose(0.7)["grip_r"], 0.8)
+        self.assertLess(actor.pose(1.4)["grip_r"], 0.1)
+
+    def test_unknown_character_action_is_rejected(self):
+        with self.assertRaises(ValueError):
+            one_scene("office", actors=[{"id": "lead", "actions": [{"type": "teleport", "start": 0}]}])
+
+    def test_attached_object_tracks_hand_and_renders(self):
+        pr = one_scene("office", actors=[{
+            "id": "lead", "x": -100, "poses": [[0, "stand"]],
+            "actions": [
+                {"type": "reach", "start": 0, "duration": 0.5, "target": [0, 500]},
+                {"type": "grasp", "start": 0.55, "duration": 0.2},
+                {"type": "pick_up", "start": 0.8, "duration": 0.8, "target": [0, 500]}
+            ]
+        }], props=[{
+            "type": "asset", "asset_id": "smartphone", "x": 0, "y": 690,
+            "attach_to": "lead", "attach_hand": "right", "attach_window": [0.7, 2.0],
+            "attach_offset": [0, -16], "release_to": [120, 690]
+        }], dur=3)
+        for tm in (0.3, 0.9, 1.5, 2.3):
+            w.validate_svg(pr.svg_at(tm))
+        self.assertIn("smartphone", pr.scenes[0].props[0]["asset_id"])
 
 
 class Rendering(unittest.TestCase):
@@ -418,6 +463,8 @@ class BrainTests(unittest.TestCase):
     def test_catalog_lists_everything(self):
         c = capabilities()
         self.assertEqual(set(c["props"]), set(PROPS)); self.assertEqual(set(c["backgrounds"]), set(BACKGROUNDS))
+        self.assertEqual(set(c["character_actions"]), ACTION_TYPES)
+        self.assertIn("pick_up", c["action_syntax"])
 
 
     def test_creator_story_opening_uses_story_hook_not_city_road(self):
