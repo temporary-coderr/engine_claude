@@ -50,7 +50,7 @@ w.render_frames(project, "frames/", workers=4)  # or w.make_video(project, "out.
 ## What is in the box
 | Module | Role |
 |---|---|
-| `character.py` | Articulated rig (18 joints + face), composable poses (`sit+worry`), walk/wave cycles, held items, ground-pinned feet, blinking/breathing |
+| `character.py` | Articulated SVG rig with composable poses, procedural gestures, two-joint arm IK, grip states, timed actions, held-item anchors, ground-pinned feet, blinking/breathing |
 | `backgrounds.py` | 9 environments with parallax layers + mood grading (bedroom, office, classroom, café, park, street, social, abstract, corridor) |
 | `props.py` | Story props incl. spotlight(+dim), mirror, door, thought/speech bubbles, watchers, diagrams, object assets, and animated editorial banners |
 | `scene.py` | Plan model, camera presets/keys, parallax, 5 transitions, split-screen, 16:9 + 9:16 with per-format overrides |
@@ -78,6 +78,47 @@ library remains the source of registered story objects, and the catalog prompt e
 * The character is stylised (3/4 side view); no lip-sync (narration is voice-over).
 * Gemini REST client follows the public `generateContent` API but was **not exercised against the live service** in development (no key/network); the brain logic is tested with fake LLMs including malformed output.
 
+
+## Character action rig
+
+The character rig now supports a second layer beyond pose labels: timed, composable body actions. An actor can keep its established identity and base pose while its arms, hands, torso and head perform a sequence.
+
+Supported actor action types are exposed in the generated catalog. The interaction set includes `reach`, `point`, `grasp`, `pick_up`, `carry`, `put_down`, `release`, `handoff`, `push`, `pull`, `open`, `turn_handle`, `wave`, `gesture`, `explain`, `shrug`, `nod`, `write`, `clap`, `cross_arms`, `hand_on_hip`, `sit_down`, `stand_up`. Reach targets use scene world coordinates and the arm solver calculates shoulder/elbow angles with a two-segment 2D IK chain. The hand rig changes between open and curled grip silhouettes.
+
+Example: reach for a phone, close the hand, lift it, carry it, then place it on a table:
+
+```json
+{
+  "actors": [{
+    "id": "maya",
+    "look": "ava",
+    "x": -100,
+    "poses": [[0, "stand"]],
+    "actions": [
+      {"type": "reach", "start": 0.2, "duration": 0.55, "target": [20, 560]},
+      {"type": "grasp", "start": 0.8, "duration": 0.18},
+      {"type": "pick_up", "start": 1.0, "duration": 0.7, "target": [20, 560]},
+      {"type": "carry", "start": 1.7, "duration": 0.2},
+      {"type": "put_down", "start": 2.1, "duration": 0.65, "target": [210, 650]}
+    ]
+  }],
+  "props": [{
+    "type": "asset",
+    "asset_id": "smartphone",
+    "x": 20,
+    "y": 690,
+    "attach_to": "maya",
+    "attach_hand": "right",
+    "attach_window": [0.8, 2.8],
+    "attach_offset": [0, -14],
+    "release_to": [210, 650]
+  }]
+}
+```
+
+Props with `attach_to` follow the selected actor hand during `attach_window`. The optional `attach_offset` places the object's grip point in the palm; `release_to` moves it to a final world position when released. The director prompt and capability catalog now describe this contract, so generated plans can request these actions rather than relying on a static `phone` or `think` pose.
+
+This is a deterministic 2D rig upgrade, not a full 3D skeleton or unrestricted physical simulator. It adds arm IK and hand attachment for believable stylized interactions; complex contact, collisions and finger-by-finger manipulation remain outside the current engine.
 
 ## Cinematic visual director v2
 
