@@ -113,7 +113,7 @@ def pose_dict(spec, t):
     return p
 
 
-def hand_pos(p, rotate=True, hand="right"):
+def hand_pos(p, rotate=True, hand="right", breath=0.0):
     """Hand position relative to the hip, using the same two-segment FK as the SVG arm."""
     left = hand in ("left", "l", "far")
     shoulder = p["l_sh"] if left else p["r_sh"]
@@ -121,7 +121,7 @@ def hand_pos(p, rotate=True, hand="right"):
     anchor = -3 if left else 4
     a1, a2 = math.radians(shoulder), math.radians(shoulder + elbow)
     x = anchor + 66 * math.sin(a1) + 62 * math.sin(a2)
-    y = -120 + 66 * math.cos(a1) + 62 * math.cos(a2)
+    y = (-120 + 66 * math.cos(a1) + 62 * math.cos(a2)) * (1.0 + breath)
     if not rotate:
         return x, y
     th = math.radians(p["lean"])
@@ -160,7 +160,7 @@ def _ease_action(u, name="inout"):
     return EASE.get(name, EASE["inout"])(clamp(u))
 
 
-def apply_actions(pose, actions, t, root_x=0.0, root_y=720.0, flip=1.0, scale=1.0):
+def apply_actions(pose, actions, t, root_x=0.0, root_y=720.0, flip=1.0, scale=1.0, breath=0.0):
     """Layer timed body/hand actions over pose keys; deterministic at any frame time."""
     p = dict(pose)
     for action in sorted(actions or [], key=lambda a: float(a.get("start", a.get("at", 0)))):
@@ -186,8 +186,14 @@ def apply_actions(pose, actions, t, root_x=0.0, root_y=720.0, flip=1.0, scale=1.
             target_y = float(target[1]) - lift
             hip_y = -foot_drop(p) + p.get("bob", 0.0)
             local_y = (target_y - root_y) / sx - hip_y
+            # Arms sit inside the breathing/leaning upper-body transform. Invert
+            # those transforms before solving the shoulder/elbow triangle.
+            theta = math.radians(p.get("lean", 0.0))
+            vx = local_x * math.cos(theta) + local_y * math.sin(theta)
+            vy = -local_x * math.sin(theta) + local_y * math.cos(theta)
+            vy /= max(0.01, 1.0 + breath)
             candidate = dict(p)
-            _ik_arm(candidate, (local_x, local_y), hand)
+            _ik_arm(candidate, (vx, vy), hand)
             p[sh] += (candidate[sh] - p[sh]) * u
             p[el] += (candidate[el] - p[el]) * u
 
@@ -227,17 +233,20 @@ def apply_actions(pose, actions, t, root_x=0.0, root_y=720.0, flip=1.0, scale=1.
             p[grip] = 1.0 if kind == "pull" else 0.0
         elif kind in ("wave", "gesture", "explain", "shrug", "nod", "write", "clap",
                       "cross_arms", "hand_on_hip"):
-            if kind in ("gesture", "explain", "shrug", "nod", "write"):
+            if kind in ("wave", "gesture", "explain", "shrug", "nod", "write"):
+                # Cyclic gestures are finite clips: ramp in, play, then return to
+                # the underlying pose instead of continuing forever after duration.
+                if elapsed > duration:
+                    continue
+                envelope = min(1.0, (elapsed / duration) * 5.0) * min(1.0, ((duration - elapsed) / duration) * 5.0)
                 dynamic = _dynamic(kind, elapsed, float(action.get("speed", 1.0))) or {}
                 for key, value in dynamic.items():
-                    p[key] += (value - p[key]) * min(1.0, u * 4.0 + 0.02)
+                    p[key] += (value - p[key]) * envelope
             else:
                 target_pose = pose_dict(kind, elapsed)
                 fade = min(1.0, u * 4.0 + 0.02)
                 for key in ("r_sh", "r_el", "l_sh", "l_el", "lean", "grip_r", "grip_l"):
                     p[key] += (target_pose[key] - p[key]) * fade
-                if kind == "wave":
-                    p["r_el"] += 18.0 * math.sin(elapsed * 11.0) * fade
         elif kind in ("sit_down", "stand_up"):
             target_pose = pose_dict("sit" if kind == "sit_down" else "stand", elapsed)
             for key in ("l_hip", "l_kn", "r_hip", "r_kn", "lean", "l_sh", "l_el", "r_sh", "r_el"):
