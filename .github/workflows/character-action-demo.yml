@@ -1,0 +1,87 @@
+name: WISE-LAB Character Action Rig Demo
+
+on:
+  push:
+    branches: [feature/cinematic-visual-director-v2]
+    paths:
+      - ".github/workflows/character-action-demo.yml"
+      - "demos/character_action_demo.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wise-lab-character-action-demo
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out rig branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install video tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg librsvg2-bin
+          python -m pip install --disable-pip-version-check edge-tts
+
+      - name: Run engine and rig tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Generate narrated character-action MP4
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import subprocess
+          from wiselab_svg.scene import Project
+          from wiselab_svg.produce import make_video
+
+          plan_path = "demos/character_action_demo.json"
+          with open(plan_path, encoding="utf-8") as f:
+              plan = json.load(f)
+          narration = " ".join(cue["text"] for cue in plan.get("cues", []))
+          if not narration.strip():
+              raise SystemExit("Demo plan has no narration cues.")
+
+          with open("character-action-narration.txt", "w", encoding="utf-8") as f:
+              f.write(narration)
+
+          subprocess.run([
+              "edge-tts", "--voice", "en-US-AndrewNeural", "--rate=+5%",
+              "--file", "character-action-narration.txt",
+              "--write-media", "character-action-narration.mp3"
+          ], check=True)
+
+          make_video(
+              Project(plan),
+              "wise-lab-character-action-demo.mp4",
+              audio="character-action-narration.mp3",
+              fps=24,
+              crf=20,
+              workers=2,
+              captions=True
+          )
+          print("Created wise-lab-character-action-demo.mp4")
+          PY
+
+      - name: Upload demo video and source plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: wise-lab-character-action-demo
+          path: |
+            wise-lab-character-action-demo.mp4
+            character-action-narration.mp3
+            demos/character_action_demo.json
+          if-no-files-found: error
+          retention-days: 14
