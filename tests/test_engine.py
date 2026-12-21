@@ -5,7 +5,7 @@ import wiselab_svg as w
 from wiselab_svg import brain as brainmod
 from wiselab_svg.backgrounds import BACKGROUNDS
 from wiselab_svg.catalog import PROP_DOCS, PROP_EXAMPLES, capabilities
-from wiselab_svg.character import POSES, pose_dict, foot_drop, hand_pos, ACTION_TYPES
+from wiselab_svg.character import POSES, pose_dict, foot_drop, hand_pos, ACTION_TYPES, apply_actions
 from wiselab_svg.palette import LOOKS, MOODS
 from wiselab_svg.props import PROPS
 from wiselab_svg.asset_library import ASSET_CATALOG, ASSET_DOCS, ASSET_EXAMPLES
@@ -74,6 +74,14 @@ class Character(unittest.TestCase):
         actor = pr.scenes[0].actors[0]
         self.assertGreater(actor.pose(0.7)["grip_r"], 0.8)
         self.assertLess(actor.pose(1.4)["grip_r"], 0.1)
+
+    def test_dynamic_gesture_returns_to_underlying_pose_after_clip(self):
+        base = pose_dict("stand", 0.0)
+        actions = [{"type": "wave", "start": 0.0, "duration": 0.6}]
+        active = apply_actions(base, actions, 0.3)
+        finished = apply_actions(base, actions, 0.9)
+        self.assertNotAlmostEqual(active["r_sh"], base["r_sh"])
+        self.assertAlmostEqual(finished["r_sh"], base["r_sh"])
 
     def test_unknown_character_action_is_rejected(self):
         with self.assertRaises(ValueError):
