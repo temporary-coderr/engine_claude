@@ -232,6 +232,12 @@ def apply_actions(pose, actions, t, root_x=0.0, root_y=720.0, flip=1.0, scale=1.
         elif kind in ("grasp", "grab", "carry", "release"):
             target = 0.0 if kind == "release" else 1.0
             p[grip] += (target - p[grip]) * u
+            if kind == "carry":
+                # A carry is body-relative, not pinned to the pickup's old world
+                # coordinate. This lets root travel move the held prop naturally.
+                pose = POSES["carry"]
+                p[sh] += (pose[sh] - p[sh]) * u
+                p[el] += (pose[el] - p[el]) * u
         elif kind in ("pick_up", "put_down", "handoff"):
             lift = 0.0
             if kind == "pick_up":
