@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from . import overlay
 from .backgrounds import BACKGROUNDS
-from .character import draw_character, pose_dict, blend
+from .character import draw_character, pose_dict, blend, apply_actions, ACTION_TYPES, hand_pos, foot_drop
 from .gfx import rad
 from .palette import LOOKS, mood as get_mood
 from .props import PROPS
@@ -89,6 +89,12 @@ class Actor:
         self.keys = sorted(([float(k[0]), k[1], float(k[2]) if len(k) > 2 else 0.5] for k in d.get("poses", [[0, "stand"]])), key=lambda k: k[0])
         for k in self.keys:
             pose_dict(k[1], 0.0)  # validates the spec
+        self.actions = sorted(d.get("actions", []), key=lambda a: float(a.get("start", a.get("at", 0))))
+        for action in self.actions:
+            if action.get("type") not in ACTION_TYPES:
+                raise PlanError("unknown character action %r" % action.get("type"))
+            if float(action.get("duration", 0.45)) <= 0:
+                raise PlanError("character action duration must be positive")
 
     def for_portrait(self, portrait):
         """Actor with the optional "portrait": {...} overrides applied (cached)."""
@@ -98,7 +104,7 @@ class Actor:
             self._pv = Actor({**{k: v for k, v in self.d.items() if k != "portrait"}, **self.d["portrait"]})
         return self._pv
 
-    def pose(self, t):
+    def _base_pose(self, t):
         ks = self.keys
         cur = None
         for i, k in enumerate(ks):
@@ -114,6 +120,24 @@ class Actor:
         if u >= 1:
             return now
         return blend(pose_dict(ks[cur - 1][1], t), now, EASE["inout"](clamp(u)))
+
+    def pose(self, t, s=1.0):
+        p = self._base_pose(t)
+        if not self.actions:
+            return p
+        scale = resolve(self.d.get("scale", 1.0), t) * (LOOKS[self.look].get("scale", 1.0) if isinstance(self.look, str) else self.look.get("scale", 1.0))
+        return apply_actions(p, self.actions, t, root_x=self.x_at(t, s),
+                             root_y=resolve(self.d.get("y", 720), t), flip=self.flip_at(t), scale=scale)
+
+    def hand_world(self, t, s=1.0, hand="right"):
+        """World-space hand anchor for a prop attached to this actor."""
+        pose = self.pose(t, s)
+        scale = resolve(self.d.get("scale", 1.0), t) * (LOOKS[self.look].get("scale", 1.0) if isinstance(self.look, str) else self.look.get("scale", 1.0))
+        flip = self.flip_at(t)
+        hip_y = -foot_drop(pose) + pose.get("bob", 0.0)
+        hx, hy = hand_pos(pose, hand=hand)
+        return (self.x_at(t, s) + flip * scale * hx,
+                resolve(self.d.get("y", 720), t) + scale * (hip_y + hy))
 
     def x_at(self, t, s):
         return resolve(_sx(self.d.get("x", 0), s), t)
@@ -238,7 +262,10 @@ class Scene:
         ents = []
         for i, p in enumerate(self.props):
             fn, defaults = PROPS[p["type"]]
-            ents.append((p.get("z", defaults.get("z", 40)), i, "prop", p, fn, defaults))
+            prop_z = p.get("z", defaults.get("z", 40))
+            if p.get("attach_to"):
+                prop_z = max(prop_z, 55)  # held items render above the actor's hand
+            ents.append((prop_z, i, "prop", p, fn, defaults))
         for i, a in enumerate(self.actors):
             ents.append((a.d.get("z", 50), 100 + i, "actor", a, None, {}))
         ents.sort(key=lambda e: (e[0], e[1]))
@@ -247,7 +274,7 @@ class Scene:
             if kind == "prop":
                 if vp.portrait and "portrait" in obj:
                     obj = {**{k: v for k, v in obj.items() if k != "portrait"}, **obj["portrait"]}
-                world += self._render_prop(ctx, t, obj, fn, defaults, s)
+                world += self._render_prop(ctx, t, obj, fn, defaults, s, {a.id: a.for_portrait(vp.portrait) for a in self.actors})
             else:
                 world += self._render_actor(ctx, t, obj.for_portrait(vp.portrait), s)
         out += g(world, self._layer_tf(1.0, cam, vp))
@@ -258,11 +285,45 @@ class Scene:
         ctx.portrait = prev_portrait
         return out
 
-    def _render_prop(self, ctx, t, p, fn, defaults, s):
+    def _render_prop(self, ctx, t, p, fn, defaults, s, actors=None):
         fade, age, rem = _fade(p.get("show"), t)
         if fade <= 0:
             return ""
-        params = Params(spread_params({k: v for k, v in p.items() if k not in ("type", "show", "z", "pop")}, s))
+        raw = {k: v for k, v in p.items()
+               if k not in ("type", "show", "z", "pop", "attach_to", "attach_hand",
+                            "attach_window", "attach_offset", "release_to")}
+        data = spread_params(raw, s)
+        attached = (actors or {}).get(p.get("attach_to"))
+        if attached:
+            hand = p.get("attach_hand", "right")
+            window = p.get("attach_window", [0, None])
+            attach_start = float(window[0]) if isinstance(window, (list, tuple)) and window else 0.0
+            attach_end = (float(window[1]) if isinstance(window, (list, tuple)) and len(window) > 1
+                          and window[1] is not None else None)
+            offset = p.get("attach_offset", [0, 0])
+            ox = float(offset[0]) * s if isinstance(offset, (list, tuple)) else 0.0
+            oy = float(offset[1]) if isinstance(offset, (list, tuple)) else 0.0
+
+            def hand_at(tm):
+                hx, hy = attached.hand_world(tm, s, hand)
+                return hx + ox, hy + oy
+
+            if t >= attach_start:
+                hx, hy = hand_at(min(t, attach_end) if attach_end is not None else t)
+                blend_time = max(0.05, float(p.get("attach_blend", 0.22)))
+                if t < attach_start + blend_time:
+                    base_x = resolve(_sx(p.get("x", 0), s), attach_start)
+                    base_y = resolve(p.get("y", 720), attach_start)
+                    u = EASE["inout"](clamp((t - attach_start) / blend_time))
+                    hx, hy = base_x + (hx - base_x) * u, base_y + (hy - base_y) * u
+                if attach_end is not None and t > attach_end:
+                    release_to = p.get("release_to")
+                    if isinstance(release_to, (list, tuple)) and len(release_to) == 2:
+                        rx, ry = float(release_to[0]) * s, float(release_to[1])
+                        u = EASE["out"](clamp((t - attach_end) / blend_time))
+                        hx, hy = hx + (rx - hx) * u, hy + (ry - hy) * u
+                data["x"], data["y"] = hx, hy
+        params = Params(data)
         svg = fn(ctx, t, params, age, rem)
         if p.get("pop", defaults.get("pop", False)):
             u = EASE["back"](clamp(age / 0.4))
@@ -275,7 +336,7 @@ class Scene:
         if fade <= 0:
             return ""
         seed = a.d.get("seed", int(rng(a.id).random() * 100))
-        return draw_character(a.look, a.pose(t), t, x=a.x_at(t, s), y=resolve(a.d.get("y", 720), t), flip=a.flip_at(t),
+        return draw_character(a.look, a.pose(t, s), t, x=a.x_at(t, s), y=resolve(a.d.get("y", 720), t), flip=a.flip_at(t),
                               scale=resolve(a.d.get("scale", 1.0), t), seed=seed, alpha=fade, hold=a.d.get("hold"),
                               view=resolve(a.d.get("view", "front"), t))
 
