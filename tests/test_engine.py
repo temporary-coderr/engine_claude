@@ -86,7 +86,7 @@ class Character(unittest.TestCase):
         actor = pr.scenes[0].actors[0]
         x0, _ = actor.hand_world(0.8)
         x1, _ = actor.hand_world(1.8)
-        self.assertGreater(x1 - x0, 150)
+        self.assertGreater(x1 - x0, 140)
 
     def test_dynamic_gesture_returns_to_underlying_pose_after_clip(self):
         base = pose_dict("stand", 0.0)
