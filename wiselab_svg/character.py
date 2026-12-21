@@ -194,6 +194,28 @@ def apply_actions(pose, actions, t, root_x=0.0, root_y=720.0, flip=1.0, scale=1.
             vy /= max(0.01, 1.0 + breath)
             candidate = dict(p)
             _ik_arm(candidate, (vx, vy), hand)
+            # Finish with a small numerical FK correction. This keeps the solved
+            # palm anchor aligned with the exact transform used by draw_character.
+            for _ in range(5):
+                hx, hy = hand_pos(candidate, hand=hand, breath=breath)
+                ex, ey = hx - local_x, hy - local_y
+                if abs(ex) + abs(ey) < 0.02:
+                    break
+                eps = 0.05
+                q_sh, q_el = dict(candidate), dict(candidate)
+                q_sh[sh] += eps
+                q_el[el] += eps
+                sx, sy = hand_pos(q_sh, hand=hand, breath=breath)
+                tx, ty = hand_pos(q_el, hand=hand, breath=breath)
+                j11, j21 = (sx - hx) / eps, (sy - hy) / eps
+                j12, j22 = (tx - hx) / eps, (ty - hy) / eps
+                det = j11 * j22 - j12 * j21
+                if abs(det) < 1e-8:
+                    break
+                d_sh = (-ex * j22 + ey * j12) / det
+                d_el = (-ey * j11 + ex * j21) / det
+                candidate[sh] += max(-25.0, min(25.0, d_sh))
+                candidate[el] += max(-25.0, min(25.0, d_el))
             p[sh] += (candidate[sh] - p[sh]) * u
             p[el] += (candidate[el] - p[el]) * u
 
