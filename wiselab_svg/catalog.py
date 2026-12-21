@@ -1,14 +1,14 @@
 """"Machine-readable capability catalog. The LLM prompt is generated from this, so the brain can only
 ask for things the renderer really has (a unit test fails if a prop lacks docs or an example)."""
 from .backgrounds import BACKGROUNDS
-from .character import POSES, HOLD
+from .character import POSES, HOLD, ACTION_TYPES
 from .palette import MOODS, LOOKS
 from .props import PROPS
 from .asset_library import ASSET_CATALOG, ASSET_DOCS, ASSET_EXAMPLES
 
 CAMERAS = ["push_in", "pull_out", "dolly_in", "dolly_out", "pan_left", "pan_right", "truck_left", "truck_right", "crane_up", "crane_down", "hold", "wide_hold", "focus", "rack_focus"]
 TRANSITIONS = ["fade", "slide", "iris", "wipe", "zoom"]
-DYNAMIC_POSES = ["walk", "wave", "talk", "gesture"]
+DYNAMIC_POSES = ["walk", "wave", "talk", "gesture", "explain", "shrug", "nod", "fidget", "write", "point_left"]
 ICONS = ["question", "exclaim", "heart", "warning", "clock", "bulb", "eye", "x", "check", "people", "brain",
          "magnifier", "star", "phone", "tshirt", "spark"]
 
@@ -96,6 +96,8 @@ def capabilities():
         "character_views": ["front", "three_quarter", "side", "back"],
         "pose_syntax": "Combine with '+', e.g. 'sit+type', 'sit+worry', 'stand+think'. Walk speed: 'walk:0.8'.",
         "hold_items": sorted(HOLD),
+        "character_actions": sorted(ACTION_TYPES),
+        "action_syntax": "Actor actions are scene-local timed objects: {type,start,duration,hand,target}. target=[world_x,world_y]. Sequence reach/grasp/pick_up/carry/put_down/release; attach props with attach_to, attach_hand, attach_window and optional release_to.",
         "cameras": CAMERAS,
         "transitions": TRANSITIONS,
         "icons": ICONS,
@@ -113,6 +115,9 @@ def prompt_catalog():
               "POSE SYNTAX: " + c["pose_syntax"],
               "CHARACTER VIEWS: actor.view = front | three_quarter | side | back. Use side for profile scenes and back when facing away; vary views across scenes.",
               "HOLD ITEMS (actor.hold): " + ", ".join(c["hold_items"]),
+              "CHARACTER ACTIONS (actor.actions): " + ", ".join(c["character_actions"]),
+              "ACTION TIMELINE: " + c["action_syntax"],
+              "For physical interactions, author a timeline: reach toward the object's actual world position, grasp/pick_up, carry or push/pull, then put_down/release. Example actor actions: [{\"type\":\"reach\",\"start\":0.2,\"duration\":0.55,\"target\":[180,590]},{\"type\":\"grasp\",\"start\":0.8,\"duration\":0.2}]. Attach the matching prop using {attach_to:actor_id,attach_hand:right,attach_window:[0.8,2.6],release_to:[180,690]}. Keep action timing and object timing coordinated; do not leave props floating independently.",
               "CUSTOM SVG: use custom_svg only when a story-critical object is missing from the asset library; svg is a safe primitive-shape fragment, positioned with x/y/scale.",
               "CAMERAS: " + ", ".join(c["cameras"]) + "  (focus/rack_focus use camera.actor or target:[x,y] and optional zoom; pan/truck/crane accept travel; push_in/dolly_in, hold and wide_hold accept zoom; wide_hold defaults to 0.92; shake is optional 0..1 and defaults off)",
               "TRANSITIONS: " + ", ".join(c["transitions"]),
