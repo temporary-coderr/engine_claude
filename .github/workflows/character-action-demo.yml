@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/character-action-demo.yml"
       - "demos/character_action_demo.json"
+      - "tests/**"
   workflow_dispatch:
 
 permissions:
