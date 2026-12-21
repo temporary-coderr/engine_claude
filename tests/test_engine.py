@@ -75,6 +75,19 @@ class Character(unittest.TestCase):
         self.assertGreater(actor.pose(0.7)["grip_r"], 0.8)
         self.assertLess(actor.pose(1.4)["grip_r"], 0.1)
 
+    def test_carry_pose_moves_with_character_root(self):
+        pr = one_scene("office", actors=[{
+            "id": "lead", "x": [[0, -100], [2, 100]], "poses": [[0, "stand"]],
+            "actions": [
+                {"type": "grasp", "start": 0, "duration": 0.1},
+                {"type": "carry", "start": 0.2, "duration": 0.4}
+            ]
+        }], dur=2)
+        actor = pr.scenes[0].actors[0]
+        x0, _ = actor.hand_world(0.8)
+        x1, _ = actor.hand_world(1.8)
+        self.assertGreater(x1 - x0, 150)
+
     def test_dynamic_gesture_returns_to_underlying_pose_after_clip(self):
         base = pose_dict("stand", 0.0)
         actions = [{"type": "wave", "start": 0.0, "duration": 0.6}]
