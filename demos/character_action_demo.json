@@ -1,0 +1,202 @@
+{
+  "format": "16:9",
+  "fps": 24,
+  "duration": 10.5,
+  "cues": [
+    {
+      "text": "Maya walks over to the phone on her desk.",
+      "start": 0,
+      "end": 1.7
+    },
+    {
+      "text": "She reaches out, grips it, and lifts it from the table.",
+      "start": 1.7,
+      "end": 3.6
+    },
+    {
+      "text": "She carries the phone with her and checks the screen.",
+      "start": 3.6,
+      "end": 5.7
+    },
+    {
+      "text": "Then she lowers it and places it back on the desk.",
+      "start": 5.7,
+      "end": 7.8
+    },
+    {
+      "text": "With the task finished, Maya gives a quick wave.",
+      "start": 7.8,
+      "end": 10.5
+    }
+  ],
+  "scenes": [
+    {
+      "id": "character-action-rig-demo",
+      "start": 0,
+      "end": 10.5,
+      "background": "office",
+      "mood": "warm",
+      "camera": {
+        "preset": "push_in",
+        "zoom": 1.06
+      },
+      "actors": [
+        {
+          "id": "maya",
+          "look": "ava",
+          "x": [
+            [
+              0,
+              -300
+            ],
+            [
+              1.7,
+              -45
+            ],
+            [
+              3.4,
+              -45
+            ],
+            [
+              5,
+              25
+            ],
+            [
+              6.2,
+              25
+            ],
+            [
+              10.5,
+              25
+            ]
+          ],
+          "y": 720,
+          "view": "three_quarter",
+          "poses": [
+            [
+              0,
+              "walk"
+            ],
+            [
+              1.7,
+              "stand+smile",
+              0.35
+            ]
+          ],
+          "actions": [
+            {
+              "type": "look_at",
+              "start": 1.7,
+              "duration": 0.3,
+              "target": [
+                50,
+                525
+              ]
+            },
+            {
+              "type": "reach",
+              "start": 2,
+              "duration": 0.6,
+              "target": [
+                50,
+                525
+              ],
+              "hand": "right"
+            },
+            {
+              "type": "grasp",
+              "start": 2.58,
+              "duration": 0.18,
+              "hand": "right"
+            },
+            {
+              "type": "pick_up",
+              "start": 2.75,
+              "duration": 0.6,
+              "target": [
+                50,
+                525
+              ],
+              "hand": "right"
+            },
+            {
+              "type": "carry",
+              "start": 3.35,
+              "duration": 0.4,
+              "hand": "right"
+            },
+            {
+              "type": "point",
+              "start": 4,
+              "duration": 0.6,
+              "target": [
+                50,
+                460
+              ],
+              "hand": "left"
+            },
+            {
+              "type": "put_down",
+              "start": 6.1,
+              "duration": 0.65,
+              "target": [
+                120,
+                525
+              ],
+              "hand": "right"
+            },
+            {
+              "type": "release",
+              "start": 6.75,
+              "duration": 0.18,
+              "hand": "right"
+            },
+            {
+              "type": "wave",
+              "start": 8,
+              "duration": 1,
+              "hand": "right"
+            }
+          ],
+          "z": 50
+        }
+      ],
+      "props": [
+        {
+          "type": "workstation",
+          "x": 180,
+          "y": 720,
+          "w": 460,
+          "z": 38
+        },
+        {
+          "type": "asset",
+          "asset_id": "smartphone",
+          "x": 50,
+          "y": 604,
+          "scale": 0.9,
+          "z": 55,
+          "attach_to": "maya",
+          "attach_hand": "right",
+          "attach_window": [
+            2.75,
+            6.9
+          ],
+          "attach_offset": [
+            0,
+            90
+          ],
+          "release_to": [
+            120,
+            604
+          ],
+          "attach_blend": 0.18
+        }
+      ],
+      "transition": {
+        "type": "fade",
+        "duration": 0.35
+      }
+    }
+  ]
+}
