@@ -7,13 +7,13 @@ y=0 automatically, so poses never float or sink.
 import math
 
 from .palette import LOOKS
-from .util import T, R, S, g, f, shade, rng
+from .util import T, R, S, g, f, shade, rng, clamp, EASE
 
 NEUTRAL = dict(lean=0, head_tilt=0, head_turn=0.35,
                l_sh=4, l_el=8, r_sh=-4, r_el=8,            # l = far side, r = near side
                l_hip=7, l_kn=0, r_hip=-7, r_kn=0,
                brow=0, brow_tilt=0, mouth=0.3, open=0, eyes=1, px=0.3, py=0,
-               bob=0, sweat=0, blush=0)
+               bob=0, sweat=0, blush=0, grip_l=0, grip_r=0)
 
 POSES = {
     "stand": {},
@@ -37,6 +37,18 @@ POSES = {
     "phone": dict(r_sh=46, r_el=100, l_sh=6, l_el=10, head_tilt=12, py=0.9, px=0.2, mouth=0.15, lean=3),
     "hands_up": dict(r_sh=120, r_el=30, l_sh=108, l_el=26, brow=0.6, open=0.4, mouth=0.1),
     "sleep": dict(lean=8, head_tilt=18, brow_tilt=0.8, mouth=0.05, eyes=0.12, r_sh=18, r_el=92, l_sh=12, l_el=88, py=0.4),
+    "reach": dict(r_sh=58, r_el=28, grip_r=0.0),
+    "grasp": dict(r_sh=58, r_el=28, grip_r=1.0),
+    "carry": dict(r_sh=42, r_el=82, grip_r=1.0),
+    "offer": dict(r_sh=72, r_el=38, grip_r=0.25, l_sh=18, l_el=45),
+    "cross_arms": dict(r_sh=-24, r_el=112, l_sh=-20, l_el=108, lean=-1),
+    "hand_on_hip": dict(r_sh=-78, r_el=88, l_sh=8, l_el=18),
+    "clap": dict(r_sh=48, r_el=72, l_sh=44, l_el=74),
+    "push": dict(r_sh=82, r_el=8, grip_r=0.0, lean=4),
+    "pull": dict(r_sh=48, r_el=112, grip_r=1.0, lean=-4),
+    "listen": dict(r_sh=12, r_el=38, l_sh=28, l_el=88, head_tilt=4),
+    "inspect": dict(r_sh=52, r_el=106, head_tilt=9, py=0.7),
+    "open_hand": dict(r_sh=62, r_el=42, grip_r=0.0),
 }
 
 
@@ -57,9 +69,25 @@ def _dynamic(name, t, speed=1.0):
     if name == "talk":
         a = abs(math.sin(t * 9.5)) * (0.55 + 0.45 * math.sin(t * 3.1) ** 2)
         return dict(open=a * 0.7, mouth=0.25, head_tilt=1.5 * math.sin(t * 2.3))
-    if name == "gesture":
-        return dict(r_sh=40 + 12 * math.sin(t * 2.6), r_el=60 + 14 * math.sin(t * 2.6 + 1),
-                    l_sh=14 + 6 * math.sin(t * 2.1), l_el=40)
+    if name == "gesture" or name == "explain":
+        p = t * 2.8
+        return dict(r_sh=42 + 24 * math.sin(p), r_el=62 + 24 * math.sin(p + 1),
+                    l_sh=18 + 18 * math.sin(p + 2.1), l_el=48 + 15 * math.sin(p + 0.4))
+    if name == "point_left":
+        return dict(l_sh=86, l_el=8, grip_l=0.0, brow=0.2)
+    if name == "shrug":
+        return dict(r_sh=12 + 5 * math.sin(t * 3), r_el=70, l_sh=10 + 5 * math.sin(t * 3), l_el=66,
+                    head_tilt=-6, brow=0.4, mouth=-0.2)
+    if name == "fidget":
+        p = t * 7.0
+        return dict(r_sh=18 + 7 * math.sin(p), r_el=54 + 8 * math.sin(p + 1),
+                    l_sh=12 + 6 * math.sin(p + 2), l_el=46 + 7 * math.sin(p))
+    if name == "nod":
+        return dict(head_tilt=5 * math.sin(t * 8), brow=0.12)
+    if name == "write":
+        p = t * 11.0
+        return dict(r_sh=48 + 5 * math.sin(p), r_el=88 + 8 * math.sin(p + 0.5),
+                    l_sh=12, l_el=28, head_tilt=4)
     return None
 
 
@@ -85,15 +113,141 @@ def pose_dict(spec, t):
     return p
 
 
-def hand_pos(p, rotate=True):
-    """Near-hand position relative to the hip (forward kinematics), used for held props."""
-    a1, a2 = math.radians(p["r_sh"]), math.radians(p["r_sh"] + p["r_el"])
-    x = 4 + 66 * math.sin(a1) + 62 * math.sin(a2)
+def hand_pos(p, rotate=True, hand="right"):
+    """Hand position relative to the hip, using the same two-segment FK as the SVG arm."""
+    left = hand in ("left", "l", "far")
+    shoulder = p["l_sh"] if left else p["r_sh"]
+    elbow = p["l_el"] if left else p["r_el"]
+    anchor = -3 if left else 4
+    a1, a2 = math.radians(shoulder), math.radians(shoulder + elbow)
+    x = anchor + 66 * math.sin(a1) + 62 * math.sin(a2)
     y = -120 + 66 * math.cos(a1) + 62 * math.cos(a2)
     if not rotate:
         return x, y
     th = math.radians(p["lean"])
     return x * math.cos(th) - y * math.sin(th), x * math.sin(th) + y * math.cos(th)
+
+
+ACTION_TYPES = {
+    "reach", "point", "wave", "gesture", "explain", "shrug", "nod", "look_at",
+    "grasp", "grab", "carry", "release", "pick_up", "put_down", "handoff",
+    "push", "pull", "open", "turn_handle", "write", "clap", "cross_arms",
+    "hand_on_hip", "sit_down", "stand_up",
+}
+
+
+def _ik_arm(p, target, hand="right"):
+    """Two-bone 2D inverse kinematics. Target is local to the hip joint."""
+    left = hand in ("left", "l", "far")
+    anchor = -3.0 if left else 4.0
+    dx, dy = float(target[0]) - anchor, float(target[1]) + 120.0
+    length1, length2 = 66.0, 62.0
+    distance = math.hypot(dx, dy)
+    distance = max(abs(length1 - length2) + 0.5, min(length1 + length2 - 0.5, distance))
+    theta = math.degrees(math.atan2(dx, dy))
+    cosine = clamp((length1 * length1 + distance * distance - length2 * length2) /
+                   (2.0 * length1 * distance), -1.0, 1.0)
+    phi = math.degrees(math.acos(cosine))
+    shoulder, elbow = theta - phi, 2.0 * phi
+    if left:
+        p["l_sh"], p["l_el"] = shoulder, elbow
+    else:
+        p["r_sh"], p["r_el"] = shoulder, elbow
+    return p
+
+
+def _ease_action(u, name="inout"):
+    return EASE.get(name, EASE["inout"])(clamp(u))
+
+
+def apply_actions(pose, actions, t, root_x=0.0, root_y=720.0, flip=1.0, scale=1.0):
+    """Layer timed body/hand actions over pose keys; deterministic at any frame time."""
+    p = dict(pose)
+    for action in sorted(actions or [], key=lambda a: float(a.get("start", a.get("at", 0)))):
+        kind = str(action.get("type", "")).lower()
+        if kind not in ACTION_TYPES:
+            raise ValueError("unknown character action %r" % kind)
+        start = float(action.get("start", action.get("at", 0)))
+        duration = max(0.05, float(action.get("duration", 0.45)))
+        if t < start:
+            continue
+        elapsed = t - start
+        u = _ease_action(elapsed / duration, action.get("ease", "inout"))
+        hand = action.get("hand", "right")
+        left = hand in ("left", "l", "far")
+        sh, el = ("l_sh", "l_el") if left else ("r_sh", "r_el")
+        grip = "grip_l" if left else "grip_r"
+
+        def aim(target, lift=0.0):
+            if not isinstance(target, (list, tuple)) or len(target) != 2:
+                return
+            sx = max(0.01, abs(float(scale)))
+            local_x = (float(target[0]) - root_x) / (flip * sx)
+            target_y = float(target[1]) - lift
+            hip_y = -foot_drop(p) + p.get("bob", 0.0)
+            local_y = (target_y - root_y) / sx - hip_y
+            candidate = dict(p)
+            _ik_arm(candidate, (local_x, local_y), hand)
+            p[sh] += (candidate[sh] - p[sh]) * u
+            p[el] += (candidate[el] - p[el]) * u
+
+        if kind in ("reach", "point", "open", "turn_handle"):
+            if action.get("target") is not None:
+                aim(action.get("target"))
+            else:
+                p[sh] += (float(action.get("shoulder", 68)) - p[sh]) * u
+                p[el] += (float(action.get("elbow", 24)) - p[el]) * u
+            if kind == "point":
+                p[grip] = 0.0
+            if kind in ("open", "turn_handle"):
+                p[grip] = max(p[grip], 0.35 * u)
+        elif kind in ("grasp", "grab", "carry", "release"):
+            target = 0.0 if kind == "release" else 1.0
+            p[grip] += (target - p[grip]) * u
+        elif kind in ("pick_up", "put_down", "handoff"):
+            lift = 0.0
+            if kind == "pick_up":
+                lift = 72.0 * clamp((u - 0.48) / 0.52)
+                grip_target = clamp((u - 0.35) / 0.22)
+            elif kind == "put_down":
+                lift = 72.0 * (1.0 - clamp(u / 0.7))
+                grip_target = 1.0 - clamp((u - 0.72) / 0.2)
+            else:
+                grip_target = 1.0 - clamp((u - 0.76) / 0.18)
+            aim(action.get("target"), lift=lift)
+            p[grip] += (grip_target - p[grip]) * min(1.0, u * 3.0 + 0.02)
+        elif kind in ("push", "pull"):
+            if action.get("target") is not None:
+                aim(action["target"])
+            else:
+                target_sh, target_el = ((82, 8) if kind == "push" else (48, 112))
+                p[sh] += (target_sh - p[sh]) * u
+                p[el] += (target_el - p[el]) * u
+            p["lean"] += ((4 if kind == "push" else -4) - p["lean"]) * u
+            p[grip] = 1.0 if kind == "pull" else 0.0
+        elif kind in ("wave", "gesture", "explain", "shrug", "nod", "write", "clap",
+                      "cross_arms", "hand_on_hip"):
+            if kind in ("gesture", "explain", "shrug", "nod", "write"):
+                dynamic = _dynamic(kind, elapsed, float(action.get("speed", 1.0))) or {}
+                for key, value in dynamic.items():
+                    p[key] += (value - p[key]) * min(1.0, u * 4.0 + 0.02)
+            else:
+                target_pose = pose_dict(kind, elapsed)
+                fade = min(1.0, u * 4.0 + 0.02)
+                for key in ("r_sh", "r_el", "l_sh", "l_el", "lean", "grip_r", "grip_l"):
+                    p[key] += (target_pose[key] - p[key]) * fade
+                if kind == "wave":
+                    p["r_el"] += 18.0 * math.sin(elapsed * 11.0) * fade
+        elif kind in ("sit_down", "stand_up"):
+            target_pose = pose_dict("sit" if kind == "sit_down" else "stand", elapsed)
+            for key in ("l_hip", "l_kn", "r_hip", "r_kn", "lean", "l_sh", "l_el", "r_sh", "r_el"):
+                p[key] += (target_pose[key] - p[key]) * u
+        elif kind == "look_at":
+            target = action.get("target", [root_x, root_y - 250])
+            dx = (float(target[0]) - root_x) / (flip * max(0.01, abs(scale)))
+            p["head_turn"] += (clamp(dx / 220.0, -1.0, 1.0) - p["head_turn"]) * u
+            p["px"] += (clamp(dx / 80.0, -1.0, 1.0) - p["px"]) * u
+    return p
 
 
 def _phone(t):
@@ -129,7 +283,19 @@ def foot_drop(p):
 
 
 # ------------------------------------------------------------------ parts
-def _arm(L, sh, el, x, far):
+def _hand(L, grip, far=False):
+    skin = shade(L["skin"], -0.12) if far else L["skin"]
+    if grip >= 0.5:
+        fingers = ('<path d="M-7 62 Q-15 66 -11 73 Q-7 77 -2 71 M-2 64 Q-7 72 -2 77 Q3 80 6 72 '
+                   'M3 63 Q1 72 7 75 Q12 76 13 69" fill="none" stroke="%s" stroke-width="5" stroke-linecap="round"/>'
+                   % skin)
+    else:
+        fingers = ('<path d="M-7 63 L-10 74 M-2 64 L-3 77 M4 64 L5 76 M9 62 L12 72" '
+                   'fill="none" stroke="%s" stroke-width="4.2" stroke-linecap="round"/>' % skin)
+    return '<ellipse cx="0" cy="62" rx="10.5" ry="11.5" fill="%s"/>' % skin + fingers
+
+
+def _arm(L, sh, el, x, far, grip=0.0):
     sk = shade(L["skin"], -0.12) if far else L["skin"]
     sl = shade(L["shirt"], -0.2) if far else L["shirt"]
     cuff = shade(L["shirt"], -0.3)
@@ -137,7 +303,7 @@ def _arm(L, sh, el, x, far):
         '<rect x="-10" y="-8" width="20" height="76" rx="10" fill="%s"/>' % sl +
         g('<rect x="-8.5" y="-6" width="17" height="66" rx="8.5" fill="%s"/>' % sk +
           '<rect x="-9.5" y="-7" width="19" height="15" rx="7" fill="%s"/>' % (shade(cuff, -0.1) if far else cuff) +
-          '<circle cx="0" cy="62" r="10.5" fill="%s"/>' % sk, T(0, 66) + " " + R(-el)),
+          _hand(L, grip, far), T(0, 66) + " " + R(-el)),
         T(x, -120) + " " + R(-sh))
 
 
@@ -316,8 +482,8 @@ def draw_character(look, pose, t, x=0, y=0, flip=1, scale=1.0, seed=0, alpha=1.0
     if hold:
         hx, hy = hand_pos(p, rotate=False)
         held = g(HOLD[hold](t), T(hx, hy))
-    upper = (_arm(L, p["l_sh"], p["l_el"], -3, True) + neck + _torso(L) + head +
-             _arm(L, p["r_sh"], p["r_el"], 4, False) + held)
+    upper = (_arm(L, p["l_sh"], p["l_el"], -3, True, p.get("grip_l", 0.0)) + neck + _torso(L) + head +
+             _arm(L, p["r_sh"], p["r_el"], 4, False, p.get("grip_r", 0.0)) + held)
     body = (_leg(L, p["l_hip"], p["l_kn"], -4, True) +
             g(upper, R(p["lean"]) + " " + S(1, 1 + breath)) +
             _leg(L, p["r_hip"], p["r_kn"], 5, False))
