@@ -376,15 +376,16 @@ class BrainTests(unittest.TestCase):
     def test_openrouter_requests_json_scene_plans(self):
         client = brainmod.OpenRouterLLM(api_key="test-key")
         captured = {}
+        expected = json.dumps({"ok": True})
 
         def fake_urlopen(request, timeout):
             captured["body"] = json.loads(request.data.decode("utf-8"))
-            payload = {"choices": [{"message": {"content": "{\\"ok\\": true}"}, "finish_reason": "stop"}]}
+            payload = {"choices": [{"message": {"content": expected}, "finish_reason": "stop"}]}
             return io.BytesIO(json.dumps(payload).encode("utf-8"))
 
         with mock.patch.object(brainmod.urllib.request, "urlopen", side_effect=fake_urlopen):
             output = client("system prompt", "scene brief")
-        self.assertEqual(output, "{\\"ok\\": true}")
+        self.assertEqual(output, expected)
         self.assertEqual(captured["body"]["response_format"], {"type": "json_object"})
         self.assertEqual(captured["body"]["max_tokens"], 24576)
         self.assertEqual(captured["body"]["reasoning"], {"effort": "low", "exclude": True})
@@ -392,19 +393,20 @@ class BrainTests(unittest.TestCase):
     def test_openrouter_uses_free_router_after_primary_model_error(self):
         client = brainmod.OpenRouterLLM(api_key="test-key")
         requested_models = []
+        expected = json.dumps({"scenes": []})
 
         def fake_urlopen(request, timeout):
             body = json.loads(request.data.decode("utf-8"))
             requested_models.append(body["model"])
             if len(requested_models) == 1:
                 raise HTTPError(request.full_url, 404, "model unavailable", {}, io.BytesIO(b"unknown model"))
-            payload = {"choices": [{"message": {"content": "{\\"scenes\\": []}"}, "finish_reason": "stop"}]}
+            payload = {"choices": [{"message": {"content": expected}, "finish_reason": "stop"}]}
             return io.BytesIO(json.dumps(payload).encode("utf-8"))
 
         with mock.patch.object(brainmod.urllib.request, "urlopen", side_effect=fake_urlopen):
             output = client("system prompt", "scene brief")
         self.assertEqual(requested_models, ["google/gemma-4-26b-a4b-it:free", "openrouter/free"])
-        self.assertEqual(output, "{\\"scenes\\": []}")
+        self.assertEqual(output, expected)
 
     def test_missing_api_key(self):
         old = {k: os.environ.pop(k, None) for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
