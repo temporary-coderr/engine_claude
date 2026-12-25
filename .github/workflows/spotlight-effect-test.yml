@@ -149,7 +149,7 @@ jobs:
       - name: Render MP4
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_MODEL: baidu/ernie-5.5-flash-preview:free
+          # Uses the current OpenRouter default (Gemma 4) with openrouter/free failover.
         shell: bash
         run: |
           set -euo pipefail
