@@ -155,88 +155,100 @@ class LLMError(RuntimeError):
 
 
 class OpenRouterLLM:
-    """OpenRouter OpenAI-compatible chat-completions client. Needs OPENROUTER_API_KEY."""
-    def __init__(self, api_key=None, model=None, temperature=0.72, timeout=180):
+    """OpenRouter chat-completions client with a current free-model default and automatic fallback."""
+
+    def __init__(self, api_key=None, model=None, temperature=0.82, timeout=180):
         self.key = api_key or os.environ.get("OPENROUTER_API_KEY")
-        self.model = model or os.environ.get("OPENROUTER_MODEL", "baidu/ernie-5.5-flash-preview:free")
+        self.model = model or os.environ.get(
+            "OPENROUTER_MODEL", "google/gemma-4-26b-a4b-it:free"
+        )
+        fallback = os.environ.get("OPENROUTER_FALLBACK_MODEL", "openrouter/free").strip()
+        self.fallback_model = fallback if fallback and fallback.lower() not in ("none", "off") and fallback != self.model else None
         self.temperature, self.timeout = temperature, timeout
         if not self.key:
             raise LLMError("set OPENROUTER_API_KEY to use the OpenRouter brain")
 
-    def __call__(self, system, user):
-        url = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/chat/completions")
-        try:
-            max_tokens = max(8192, int(os.environ.get("OPENROUTER_MAX_TOKENS", "32768")))
-        except (TypeError, ValueError):
-            max_tokens = 32768
-        body = {
-            "model": self.model,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            "temperature": self.temperature,
-            # Scene plans are large JSON documents. ERNIE's free route supports a
-            # much larger completion than the old 8k cap; disable hidden reasoning
-            # so the budget is spent on the renderable plan itself.
-            "max_tokens": max_tokens,
-            "reasoning": {"enabled": False},
-        }
+    def _request(self, body, url):
         headers = {
             "Content-Type": "application/json",
             "Authorization": "Bearer " + self.key,
             "HTTP-Referer": "https://github.com/temporary-coderr/engine_claude",
             "X-Title": "WISE-LAB Video Engine",
         }
-        req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
-        data = None
-        for attempt in range(4):
+        for attempt in range(3):
+            req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as response:
-                    data = json.load(response)
-                break
+                    return json.load(response)
             except urllib.error.HTTPError as e:
                 detail = e.read().decode("utf-8", "replace")[:3000]
-                if e.code == 429 and attempt < 3:
-                    # Free OpenRouter routes can be temporarily throttled by a shared
-                    # upstream pool. Respect Retry-After when present; otherwise back off.
-                    retry_after = e.headers.get("Retry-After")
+                if e.code in (408, 409, 425, 429, 500, 502, 503, 504) and attempt < 2:
+                    retry_after = e.headers.get("Retry-After") if e.headers else None
                     try:
-                        delay = min(60.0, max(1.0, float(retry_after))) if retry_after else (5.0, 15.0, 30.0)[attempt]
+                        delay = min(12.0, max(1.0, float(retry_after))) if retry_after else (2.0, 6.0)[attempt]
                     except (TypeError, ValueError):
-                        delay = (5.0, 15.0, 30.0)[attempt]
+                        delay = (2.0, 6.0)[attempt]
                     time.sleep(delay)
                     continue
                 raise LLMError("OpenRouter HTTP %s: %s" % (e.code, detail))
             except Exception as e:
                 raise LLMError("OpenRouter request failed: %s" % type(e).__name__)
-        if data is None:
-            raise LLMError("OpenRouter request exhausted retry attempts after repeated HTTP 429 rate limits")
-        try:
-            message = data["choices"][0].get("message") or {}
-            content = message.get("content")
-            if isinstance(content, list):
-                content = "".join(
-                    part.get("text", "") for part in content
-                    if isinstance(part, dict) and part.get("type") in ("text", "output_text")
-                )
-            finish_reason = data["choices"][0].get("finish_reason")
-            if finish_reason == "length":
-                usage = data.get("usage") or {}
-                raise LLMError(
-                    "OpenRouter output was truncated at max_tokens=%s (finish_reason=length, usage=%s); "
-                    "increase OPENROUTER_MAX_TOKENS or shorten the scene plan"
-                    % (os.environ.get("OPENROUTER_MAX_TOKENS", "32768"), usage)
-                )
-            if isinstance(content, str) and content.strip():
-                return content
-            raise LLMError(
-                "OpenRouter returned no usable text (finish_reason=%r, response_keys=%s)"
-                % (finish_reason, sorted(data.keys()))
-            )
-        except (KeyError, IndexError, TypeError):
-            raise LLMError("OpenRouter response missing choices/message structure (keys=%s)" % sorted(data.keys()))
+        raise LLMError("OpenRouter request exhausted retries")
 
+    def __call__(self, system, user):
+        url = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/chat/completions")
+        try:
+            max_tokens = int(os.environ.get("OPENROUTER_MAX_TOKENS", "24576"))
+        except (TypeError, ValueError):
+            max_tokens = 24576
+        # Gemma 4's free OpenRouter endpoint currently allows up to 32,768 output tokens.
+        max_tokens = min(32768, max(8192, max_tokens))
+
+        models = [self.model]
+        if self.fallback_model:
+            models.append(self.fallback_model)
+        errors = []
+        for model in models:
+            body = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+                "temperature": self.temperature,
+                "top_p": 0.95,
+                "max_tokens": max_tokens,
+                # Structured JSON mode reduces malformed scene plans before engine repair.
+                "response_format": {"type": "json_object"},
+                # Give the director some planning capacity without returning hidden reasoning.
+                "reasoning": {"effort": "low", "exclude": True},
+            }
+            try:
+                data = self._request(body, url)
+                choice = data["choices"][0]
+                message = choice.get("message") or {}
+                content = message.get("content")
+                if isinstance(content, list):
+                    content = "".join(
+                        part.get("text", "") for part in content
+                        if isinstance(part, dict) and part.get("type") in ("text", "output_text")
+                    )
+                finish_reason = choice.get("finish_reason")
+                if finish_reason == "length":
+                    usage = data.get("usage") or {}
+                    raise LLMError(
+                        "OpenRouter model %s truncated its scene plan at max_tokens=%s (usage=%s)"
+                        % (model, max_tokens, usage)
+                    )
+                if isinstance(content, str) and content.strip():
+                    return content
+                raise LLMError(
+                    "OpenRouter model %s returned no usable text (finish_reason=%r)"
+                    % (model, finish_reason)
+                )
+            except (LLMError, KeyError, IndexError, TypeError) as e:
+                errors.append("%s: %s" % (model, e))
+        raise LLMError("all OpenRouter model routes failed: %s" % " | ".join(errors))
 
 class GeminiLLM:
     """Minimal Gemini REST client (stdlib only). Needs GEMINI_API_KEY; model via GEMINI_MODEL."""
