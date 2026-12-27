@@ -37,10 +37,14 @@ world coordinates, with a full-bleed rect at x=-2400,y=-900,width=4800,height=26
 new environment when no catalog background genuinely fits (for example, a financial archive, psychology
 laboratory, crowded school corridor, courtroom, train station, sports arena, or distinctive US street).
 Use the same safe SVG primitives/attributes as custom_svg; no outer <svg>, scripts, styles, images, links,
-filters, gradients, or URLs. Keep it under 12,000 characters and 180 elements. Each custom background must
-be a complete environment, not a floating sticker, and should include architecture, depth planes, lighting,
-and specific set details. Use at most THREE custom backgrounds in a video; choose the most visually important
-locations. Reuse a custom world only when the story really returns to that place.
+filters, gradients, or URLs. Keep each custom background compact (usually 2,500-5,000 characters
+and about 28-65 vector elements) so the full scene plan still fits the model's output budget. Each custom
+background must be a complete environment, not a floating sticker, and should include a full-bleed base,
+recognizable architecture, foreground framing, midground details, practical light sources and story-specific
+set details. Avoid sparse rectangles and rows of decorative dots. Use at most THREE custom backgrounds in a
+video, and only when the existing catalog cannot tell the story; two strong original worlds are better than
+three rushed ones. Choose the most visually important locations. Reuse a custom world only when the story
+really returns to that place.
 For story-critical objects absent from the library, create a detailed custom_svg foreground illustration.
 Use custom_background for the world and custom_svg for objects; do not fake a new environment with piles
 of tiny stickers. Keep the WISE-LAB premium flat-vector/cinematic-comic look consistent while changing
