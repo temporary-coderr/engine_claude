@@ -73,6 +73,26 @@ foreground/midground/background depth with narration-relevant objects. The new `
 editorial ribbon for a meaningful chapter beat or factual reveal; it is not a subtitle system. The existing asset
 library remains the source of registered story objects, and the catalog prompt exposes the banner to the AI planner.
 
+## Cinematic story direction (v2): story-specific worlds
+
+The director now classifies the narration into a visual-world brief (for example money/status, social pressure,
+education, health, memory/attention, experiments, workplace power, relationships or inner conflict). The brief
+changes the recommended locations, supporting cast, objects, staging and dominant shot language. It explicitly
+allows object-led, environment-led and character-free scenes where those communicate the story better than a
+person walking through another generic room.
+
+A scene may include an optional `custom_background`: an AI-authored, full-frame SVG environment rendered behind
+the actors and props. Use it when none of the registered environments fits the actual story location. The
+separate `custom_svg` prop remains available for an original hero object or illustration. Both are sanitized
+against a strict SVG element/attribute allowlist; custom backgrounds must cover the full world-space canvas.
+The planner is budgeted for up to three original environments per video, favoring a few distinctive, detailed
+sets over repeated or decorative filler. Keep the established WISE-LAB vector/comic art direction consistent,
+while allowing each story to have different architecture, palette, object language and visual metaphors.
+
+These are original vector illustrations authored in the scene plan, not downloaded stock imagery or generated
+photorealistic bitmap images. The MP4 still needs visual inspection: a valid custom SVG proves it renders, not
+that every model-authored scene is artistically strong.
+
 ## Known limits (honest)
 * Fonts are a fallback stack (Inter → Segoe → Helvetica → Arial → DejaVu); no embedded fonts, so text metrics vary slightly by renderer.
 * The character is stylised (3/4 side view); no lip-sync (narration is voice-over).
