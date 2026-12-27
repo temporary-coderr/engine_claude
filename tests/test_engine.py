@@ -281,6 +281,21 @@ class Director(unittest.TestCase):
             bgs = [s.get("background") for s in plan["scenes"]]
             self.assertTrue(any(s.get("split") for s in plan["scenes"]) or len(set(bgs)) > 1)
 
+    def test_rules_director_uses_story_specific_new_environments(self):
+        cases = [
+            ("hospital", "A patient waited for her doctor in a hospital."),
+            ("library", "He read quietly inside a library."),
+            ("store", "She compared prices in a store."),
+            ("gym", "He trained at the gym."),
+            ("living_room", "They talked together in the living room."),
+            ("bus_interior", "She sat quietly on the bus."),
+        ]
+        for expected, text in cases:
+            with self.subTest(background=expected):
+                plan = w.plan_from_narration([{"text": text, "start": 0, "end": 4}], group=False)
+                self.assertEqual(plan["scenes"][0]["background"], expected)
+                self.assertEqual(w.check_plan(plan), [])
+
     def test_plain_text_uses_estimated_timing(self):
         plan = w.plan_from_narration("One short idea. Another short idea here.", total=10)
         self.assertAlmostEqual(plan["duration"], 10, places=3)
@@ -564,6 +579,14 @@ class BrainTests(unittest.TestCase):
         self.assertEqual(a["look"], b["look"])
         self.assertIn(a["look"], ("sam", "ben", "kai"))
         self.assertTrue(warnings)
+
+        other_story = {"cues": [
+            {"text": "Let's call him David. He lived alone and studied in a public library.", "start": 0, "end": 3}],
+            "scenes": [{"id": "other", "start": 0, "end": 3, "background": "library",
+                        "actors": [{"id": "david", "look": "sam", "poses": [[0, "think"]]}]}]}
+        brainmod._diversify_named_cast(other_story)
+        other_look = other_story["scenes"][0]["actors"][0]["look"]
+        self.assertNotEqual(a["look"], other_look)
 
     def test_story_composition_profiles_are_stable_but_not_one_template(self):
         a = [{"text": "David watched people at work and quietly saved money."}]
