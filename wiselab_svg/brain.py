@@ -232,9 +232,9 @@ class OpenRouterLLM:
     def __call__(self, system, user):
         url = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/chat/completions")
         try:
-            max_tokens = int(os.environ.get("OPENROUTER_MAX_TOKENS", "16384"))
+            max_tokens = int(os.environ.get("OPENROUTER_MAX_TOKENS", "32768"))
         except (TypeError, ValueError):
-            max_tokens = 16384
+            max_tokens = 32768
         # Keep enough room for the scene plan while preventing open-ended reasoning.
         max_tokens = min(32768, max(4096, max_tokens))
         try:
