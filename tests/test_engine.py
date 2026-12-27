@@ -285,7 +285,7 @@ class Director(unittest.TestCase):
         cases = [
             ("hospital", "A patient waited for her doctor in a hospital."),
             ("library", "He read quietly inside a library."),
-            ("store", "She compared prices in a store."),
+            ("store", "She bought groceries at a store."),
             ("gym", "He trained at the gym."),
             ("living_room", "They talked together in the living room."),
             ("bus_interior", "She sat quietly on the bus."),
