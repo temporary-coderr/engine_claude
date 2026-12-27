@@ -29,7 +29,11 @@ def get_brain(kind="gemini", model=None, api_key=None):
     if kind == "gemini":
         return Brain(llm=GeminiLLM(api_key=api_key, model=model), max_tries=2, fallback=False)
     if kind == "openrouter":
-        return Brain(llm=OpenRouterLLM(api_key=api_key, model=model), max_tries=2, fallback=True)
+        # Never silently publish a rules-only video when the production AI director
+        # is unavailable. Set OPENROUTER_ALLOW_RULES_FALLBACK=1 only for previews.
+        allow_rules_fallback = os.environ.get("OPENROUTER_ALLOW_RULES_FALLBACK", "0").strip().lower() in ("1", "true", "yes")
+        return Brain(llm=OpenRouterLLM(api_key=api_key, model=model), max_tries=2,
+                      fallback=allow_rules_fallback)
     if kind == "local_lora":
         return Brain(llm=HuggingFaceLoRALLM(model=model), max_tries=2, fallback=False)
     raise ValueError("unknown brain provider: %s" % kind)
