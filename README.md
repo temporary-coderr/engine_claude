@@ -121,7 +121,7 @@ Props with `attach_to` follow the selected actor hand during `attach_window`. Th
 This is a deterministic 2D rig upgrade, not a full 3D skeleton or unrestricted physical simulator. It adds arm IK and hand attachment for believable stylized interactions; complex contact, collisions and finger-by-finger manipulation remain outside the current engine.
 
 ## Cinematic visual director v2
-The OpenRouter director backend now defaults to `google/gemma-4-26b-a4b-it:free`, requests JSON-mode output, and falls back to `openrouter/free` if the pinned free endpoint is unavailable. Set `OPENROUTER_MODEL` to override the primary model, `OPENROUTER_FALLBACK_MODEL` to change or disable the fallback, and `OPENROUTER_MAX_TOKENS` to tune the completion budget. If both cloud routes fail, the normal OpenRouter pipeline uses the deterministic rule director so rendering can continue; the render report identifies that fallback.
+The OpenRouter director backend defaults to `google/gemma-4-26b-a4b-it:free` and uses the explicit `nvidia/nemotron-3.5-super-vl:free` fallback instead of the random `openrouter/free` router. Both routes request JSON output. The OpenRouter request caps hidden reasoning with `OPENROUTER_REASONING_MAX_TOKENS` (default 512) and sets a bounded completion budget with `OPENROUTER_MAX_TOKENS` (default 16384). Set `OPENROUTER_MODEL` or `OPENROUTER_FALLBACK_MODEL` to override either model. Production OpenRouter renders now fail clearly if both AI routes fail rather than silently publishing a rules-only video; set `OPENROUTER_ALLOW_RULES_FALLBACK=1` only when you deliberately want a quick, lower-quality rules preview.
 
 
 The v2 branch strengthens both the director's shot planning and the deterministic renderer:
