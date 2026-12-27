@@ -492,7 +492,7 @@ class BrainTests(unittest.TestCase):
             output = client("system prompt", "scene brief")
         self.assertEqual(output, expected)
         self.assertEqual(captured["body"]["response_format"], {"type": "json_object"})
-        self.assertEqual(captured["body"]["max_tokens"], 16384)
+        self.assertEqual(captured["body"]["max_tokens"], 32768)
         self.assertEqual(captured["body"]["reasoning"], {"max_tokens": 512, "exclude": True})
 
     def test_openrouter_uses_free_router_after_primary_model_error(self):
