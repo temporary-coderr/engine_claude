@@ -131,6 +131,10 @@ The v2 branch strengthens both the director's shot planning and the deterministi
 - **Dimensional hero props:** curated library objects gain a restrained contact shadow, offset extrusion edge and highlight. Assets can be tilted with the optional `tilt` parameter.
 - **More creative planning:** cloud LLM defaults use a higher sampling temperature, and the prompt asks for story-specific visual metaphors, shot scale, hero-object inserts, coherent lighting and primary/secondary motion.
 - **Composition diversity:** repeated visual signatures and consecutive same-location/same-camera setups are redirected to different shot grammar. Authored camera keyframe tracks are preserved.
+- **Cross-video identity:** the Leo mascot is no longer assigned as the default story protagonist. Named leads receive a stable, story-seeded cast look so different stories do not all reuse the same host character.
+- **Story-specific film grammar:** each narration receives one of four deterministic composition profiles (environment-led, character-blocking, hero-object or psychology-metaphor). The profile changes the dominant shot language while preserving the WISE-LAB 2D vector/comic identity.
+- **Larger environment library:** living room, library, store, hospital, gym and bus interior join the original sets. The AI and offline rule director can now select these locations from the narration rather than repeatedly falling back to office/cafe/abstract scenes.
+- **No forced creator intro:** creator/social-media stories are no longer rewritten into the same bedroom + phone + workstation opening. The model's script-specific opening composition is preserved.
 - **Safety:** the camera and asset changes are covered by renderer tests; narration timing, voice/audio integration and existing output APIs are unchanged.
 
 Example camera and object settings:
