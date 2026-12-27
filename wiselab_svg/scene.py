@@ -10,6 +10,7 @@ from .character import draw_character, pose_dict, blend, apply_actions, ACTION_T
 from .gfx import rad
 from .palette import LOOKS, mood as get_mood
 from .props import PROPS
+from .asset_library import sanitize_custom_background
 from .util import f, g, T, S, EASE, Track, Params, clamp, is_keyframes, resolve, rng
 
 FORMATS = {"16:9": (1920, 1080), "9:16": (1080, 1920)}
@@ -189,6 +190,12 @@ class Scene:
         if self.bg not in BACKGROUNDS:
             raise PlanError("unknown background %r" % self.bg)
         self.mood = d.get("mood", "day")
+        self.custom_background = None
+        if d.get("custom_background"):
+            try:
+                self.custom_background = sanitize_custom_background(d["custom_background"])
+            except ValueError as exc:
+                raise PlanError("scene %s has invalid custom background: %s" % (self.id, exc)) from exc
         self.actors = [Actor(a) for a in d.get("actors", [])]
         self.props = d.get("props", [])
         for p in self.props:
@@ -268,7 +275,10 @@ class Scene:
         m = get_mood(self.mood)
         s = vp.spread
         cam = self.camera(t, vp)
-        layers = sorted(BACKGROUNDS[self.bg](ctx, t, m), key=lambda l: l[0])
+        # A validated AI-authored environment replaces the stock backdrop for this shot.
+        # It stays on the distant parallax plane; actors and props remain independently animated.
+        layers = ([(0.88, self.custom_background)] if self.custom_background else
+                  sorted(BACKGROUNDS[self.bg](ctx, t, m), key=lambda l: l[0]))
         out = "".join(g(svg, self._layer_tf(d, cam, vp)) for d, svg in layers if d < 1.0)
         ents = []
         for i, p in enumerate(self.props):
