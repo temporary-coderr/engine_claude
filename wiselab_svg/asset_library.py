@@ -37,10 +37,14 @@ _SVG_COLOR = re.compile(r"^(?:#[0-9a-fA-F]{3,8}|none|white|black|red|green|blue|
 _SVG_PATH = re.compile(r"^[MmLlHhVvCcSsQqTtAaZz0-9eE.,+\- ]+$")
 _SVG_TRANSFORM = re.compile(r"^(?:(?:translate|scale|rotate)\([-+0-9.eE, ]+\)\s*)+$")
 
-def sanitize_custom_svg(source):
-    """Validate a compact SVG fragment and return sanitized vector markup."""
-    if not isinstance(source, str) or not source.strip() or len(source) > 6000:
-        raise ValueError("custom SVG must be a non-empty fragment under 6000 characters")
+def sanitize_custom_svg(source, max_chars=6000, max_elements=80, min_elements=2):
+    """Validate a compact SVG fragment and return sanitized vector markup.
+
+    Limits are configurable for full-frame environments, while the stricter
+    defaults remain in place for ordinary foreground props.
+    """
+    if not isinstance(source, str) or not source.strip() or len(source) > max_chars:
+        raise ValueError("custom SVG must be a non-empty fragment under %d characters" % max_chars)
     try:
         root = ET.fromstring('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -260 400 260">' + source + '</svg>')
     except ET.ParseError as exc:
@@ -53,8 +57,8 @@ def sanitize_custom_svg(source):
         tag = el.tag.split("}")[-1] if isinstance(el.tag, str) else ""
         if tag not in _SVG_TAGS:
             raise ValueError("custom SVG element <%s> is not allowed" % tag)
-        if count > 80:
-            raise ValueError("custom SVG exceeds 80 elements")
+        if count > max_elements:
+            raise ValueError("custom SVG exceeds %d elements" % max_elements)
         if el.text and len(el.text) > 120:
             raise ValueError("custom SVG text is too long")
         for key, value in el.attrib.items():
@@ -69,10 +73,31 @@ def sanitize_custom_svg(source):
                 raise ValueError("custom SVG path contains unsupported syntax")
             if key == "transform" and not _SVG_TRANSFORM.fullmatch(value.strip()):
                 raise ValueError("custom SVG transform is not allowed")
-    if count < 2:
-        raise ValueError("custom SVG needs at least two vector elements")
+    if count < min_elements:
+        raise ValueError("custom SVG needs at least %d vector elements" % min_elements)
     ET.register_namespace("", "http://www.w3.org/2000/svg")
     return "".join(ET.tostring(child, encoding="unicode") for child in list(root))
+
+def sanitize_custom_background(source):
+    """Validate a complete, full-bleed world-space background generated for one scene."""
+    art = sanitize_custom_svg(source, max_chars=12000, max_elements=180, min_elements=8)
+    root = ET.fromstring('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2400 -900 4800 2600">' + art + '</svg>')
+    full_bleed = False
+    for el in root.iter():
+        if el.tag.split("}")[-1] != "rect":
+            continue
+        try:
+            x, y = float(el.get("x", "0")), float(el.get("y", "0"))
+            width, height = float(el.get("width", "0")), float(el.get("height", "0"))
+        except ValueError:
+            continue
+        if x <= -1800 and y <= -600 and width >= 4000 and height >= 2000:
+            full_bleed = True
+            break
+    if not full_bleed:
+        raise ValueError("custom background needs a full-bleed world-space rectangle")
+    return art
+
 
 def render_custom_svg(ctx, t, P, age, rem):
     try:
