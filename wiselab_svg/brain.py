@@ -26,6 +26,25 @@ deterministic SVG engine renders. Prefer the reusable catalog, but when a story-
 missing, create one compact custom SVG illustration with the custom_svg prop. The renderer sanitizes it.
 
 CREATIVE RULES
+STORY WORLD + ORIGINAL ENVIRONMENT DESIGN
+Every script is its own short film, not another generic character-animation template. Read the full narration,
+identify its dominant subject and real-world world, and make the visual language serve that subject. Do not
+default to a boy/man/woman walking through bedroom → office → cafe → abstract. Some scenes should have no
+human character at all: use a striking location, a designed hero object, a close-up, a visual experiment,
+an infographic with real objects, or a symbolic environment when that communicates better.
+The scene schema supports an optional scene-level "custom_background" field: a complete SVG fragment in
+world coordinates, with a full-bleed rect at x=-2400,y=-900,width=4800,height=2600. Use it to create a
+new environment when no catalog background genuinely fits (for example, a financial archive, psychology
+laboratory, crowded school corridor, courtroom, train station, sports arena, or distinctive US street).
+Use the same safe SVG primitives/attributes as custom_svg; no outer <svg>, scripts, styles, images, links,
+filters, gradients, or URLs. Keep it under 12,000 characters and 180 elements. Each custom background must
+be a complete environment, not a floating sticker, and should include architecture, depth planes, lighting,
+and specific set details. Use at most THREE custom backgrounds in a video; choose the most visually important
+locations. Reuse a custom world only when the story really returns to that place.
+For story-critical objects absent from the library, create a detailed custom_svg foreground illustration.
+Use custom_background for the world and custom_svg for objects; do not fake a new environment with piles
+of tiny stickers. Keep the WISE-LAB premium flat-vector/cinematic-comic look consistent while changing
+the actual world, objects, palette and composition for each story.
 1. For each phrase: name the psychological idea, the feeling to convey, then pick the visual that explains it.
    Visuals must explain the narration, not decorate it. Use a metaphor only if it makes the concept clearer
    (spotlight=attention/self-consciousness, mirror=self-perception, door/corridor=memory, thought_bubble=inner
@@ -472,6 +491,13 @@ def _repair_scene(sc, d, warns, top=True):
         a["poses"] = keys
         acts.append(a)
     sc["actors"] = acts
+    if sc.get("custom_background"):
+        from .asset_library import sanitize_custom_background
+        try:
+            sc["custom_background"] = sanitize_custom_background(sc["custom_background"])
+        except ValueError as exc:
+            sc.pop("custom_background", None)
+            warns.append("%s: dropped invalid custom background (%s)" % (sid, exc))
     props = []
     for p in sc.get("props") or []:
         if not isinstance(p, dict):
@@ -631,6 +657,16 @@ def repair_plan(plan, segs, fmt="16:9", fps=30, tol=0.75):
         _repair_scene(s, s["end"] - s["start"], warns)
         _layout_scene_elements(s, warns)
         _enforce_motion_semantics(s, warns)
+    # Custom environments are expensive plan tokens; spend them on only the most distinctive
+    # locations rather than flooding every shot with near-duplicate generated scenery.
+    custom_count = 0
+    for scene in out:
+        if scene.get("custom_background"):
+            custom_count += 1
+            if custom_count > 3:
+                scene.pop("custom_background", None)
+                warns.append("%s: removed custom background beyond the three-environment video budget" %
+                             scene.get("id", "scene"))
     bgs = [s["background"] for s in out if not s.get("split")]
     for i in range(2, len(bgs)):
         if bgs[i] == bgs[i - 1] == bgs[i - 2]:
@@ -874,6 +910,82 @@ def _diversify_named_cast(plan):
 
 
 
+def _story_world(segs):
+    """Classify the story's dominant subject and return a concrete visual-world brief."""
+    story = " ".join(str(segment.get("text", "")) for segment in segs).lower()
+    worlds = (
+        ("money_status", "Money, Status & Financial Freedom",
+         ("money", "rich", "broke", "saving", "savings", "spend", "spending", "invest", "investment",
+          "dollar", "payday", "salary", "rent", "loan", "budget", "cash", "bank", "credit", "debt", "purchase"),
+         "Build a material world: US homes, supermarket aisles, checkout lanes, parking lots, bank interiors, "
+         "kitchen meal prep, receipts, price tags, wallets, cash and clear financial comparisons. Show the "
+         "difference between looking wealthy and building security through real objects and places. Do not "
+         "turn every money beat into a generic abstract chart or office scene."),
+        ("social_pressure", "Social Pressure & Group Behaviour",
+         ("party", "friends", "friend", "crowd", "group", "peer", "popular", "lonely", "rejection",
+          "judged", "staring", "embarrass", "belong", "social", "classmates", "strangers", "audience"),
+         "Build social spaces with groups that have different body language: school cafeteria, party, queue, "
+         "public transit, sports stands or a crowded street. Use crowd scale, distance, eye-lines and empty "
+         "space to show belonging, exclusion and perceived attention. Do not solve every beat with one isolated "
+         "person standing in a room."),
+        ("learning_growth", "Learning, School & Personal Growth",
+         ("school", "student", "teacher", "classroom", "exam", "grade", "homework", "college", "lesson",
+          "learning", "learned", "study", "studied", "test paper", "graduation", "principal", "campus"),
+         "Build an educational world: classroom rows, school corridors, library stacks, lockers, playgrounds, "
+         "exam desks, notebooks, graded papers and real teacher/student interactions. Show time passing and "
+         "growth through changing work, environments and meaningful objects, not repetitive walking shots."),
+        ("health_habits", "Health, Habits & the Body",
+         ("doctor", "hospital", "patient", "health", "sugar", "sleep", "exercise", "workout", "food", "diet",
+          "pain", "heart", "medicine", "clinic", "gym", "habit", "tired", "recovery", "breathing"),
+         "Build grounded health environments: examination rooms, kitchens, bedrooms, gyms, parks and recovery "
+         "spaces. Use anatomically simple body diagrams, food packaging, medical equipment and habit objects "
+         "only when relevant. Balance people-led scenes with close-ups of the body or the specific object."),
+        ("memory_attention", "Memory, Attention & Perception",
+         ("memory", "remember", "forgot", "forget", "attention", "focus", "recall", "distraction", "notice",
+          "perception", "blind", "concentration", "recognition", "illusion", "awareness"),
+         "Use a distinctive visual grammar for the mind: archive shelves, layered corridors, fragmented rooms, "
+         "magnified details, occlusion, split viewpoints, visual search fields and physical memory objects. "
+         "Alternate real locations with carefully designed mental-space environments; avoid generic floating "
+         "orbs unless they clarify the mechanism."),
+        ("science_experiment", "Psychology Experiments & Evidence",
+         ("experiment", "participant", "participants", "placebo", "research", "laboratory", "lab", "scientist",
+          "study group", "control group", "trial", "hypothesis", "evidence", "researcher", "university study"),
+         "Stage research as a real experiment: laboratory benches, observation rooms, participant groups, "
+         "test materials, clipboards, measurement instruments and clear data visualizations. Show the setup, "
+         "what participants experience, the comparison/control and the result as distinct visual beats. Do not "
+         "invent scientific equipment or data not supported by the script."),
+        ("workplace_power", "Work, Career & Power Dynamics",
+         ("boss", "coworker", "coworkers", "manager", "promotion", "meeting", "office", "job", "career",
+          "employee", "company", "layoff", "workplace", "colleague", "interview", "pay raise"),
+         "Build varied work worlds: a real meeting room, warehouse, workshop, reception, elevator lobby, "
+         "commute or office kitchen as the narration requires. Include several coworkers when the story is "
+         "about status or power; use table geography, seating hierarchy and who controls the space."),
+        ("relationships", "Relationships, Family & Trust",
+         ("relationship", "partner", "marriage", "dating", "couple", "argument", "trust", "love", "mother",
+          "father", "parent", "child", "family", "sibling", "husband", "wife", "breakup"),
+         "Build intimate shared spaces: kitchen tables, family living rooms, doorways, restaurants, cars or "
+         "shared public places. The visual story is in two-person blocking, posture, distance, shared objects "
+         "and who turns away or reaches out. Use a real supporting cast, not one person representing everyone."),
+        ("emotion_identity", "Emotion, Identity & Inner Conflict",
+         ("anxiety", "fear", "shame", "confidence", "identity", "self-esteem", "stress", "jealousy", "anger",
+          "grief", "insecure", "insecurity", "guilt", "emotion", "overthink", "worry"),
+         "Create an expressive psychological world: mirrors, thresholds, shadows, crowded spaces, weather, "
+         "silhouettes and carefully controlled color contrasts. Keep real-world situations visible; use a "
+         "symbolic environment only for the internal mechanism or turning point."),
+    )
+    scored = []
+    for key, label, tokens, guidance in worlds:
+        score = sum(len(re.findall(r"(?<![a-z0-9_])" + re.escape(token) + r"(?![a-z0-9_])", story))
+                    for token in tokens)
+        scored.append((score, key, label, guidance))
+    score, key, label, guidance = max(scored, key=lambda item: item[0])
+    if score < 2:
+        return ("human_story", "Human Behaviour Story",
+                "Treat the script as a specific short film. Derive its locations, cast, objects, visual motif "
+                "and scene changes from the actual events; do not force it into a stock office, bedroom or cafe.")
+    return key, label, guidance
+
+
 def _story_visual_profile(segs):
     """Give each script a stable, different composition bias without changing WISE-LAB's art style."""
     story = " ".join(str(segment.get("text", "")) for segment in segs).lower()
@@ -957,7 +1069,13 @@ def _user_prompt(segs, fmt, hint, errors, prev):
     lines += ["[%d] %.2f-%.2f | %s" % (i, s["start"], s["end"], s["text"]) for i, s in enumerate(segs)]
     opening = " ".join(s["text"].strip() for s in segs[:3])
     profile_name, profile_guidance = _story_visual_profile(segs)
-    lines += ["", "THIS STORY'S COMPOSITION PROFILE: " + profile_name,
+    world_key, world_label, world_guidance = _story_world(segs)
+    lines += ["", "THIS STORY'S VISUAL WORLD: " + world_label + " [" + world_key + "]",
+              world_guidance,
+              "Do not make this look like another video with a different protagonist. Change the actual settings, "
+              "visual objects, scene architecture, supporting cast and dominant composition to match this script. "
+              "Use custom_background for up to three locations that are not represented by a suitable catalog backdrop.",
+              "THIS STORY'S COMPOSITION PROFILE: " + profile_name,
               profile_guidance,
               "This is a story-specific composition bias, not a new art style. Keep WISE-LAB's premium flat-vector/cinematic-comic identity, but let this profile change the dominant shot grammar.",
               "CAST RULE: Leo is only a named story character when the script itself says Leo. Do not use the host mascot for a protagonist named David, Jack, Anna, Alex or anyone else. Give named characters their own suitable non-host look.",
@@ -1056,7 +1174,9 @@ class Brain:
                 continue
             problems = check_plan(plan)
             if not problems:
-                report.update(source="llm", warnings=warns)
+                world_key, world_label, _ = _story_world(segs)
+                plan["visual_world"] = {"key": world_key, "label": world_label}
+                report.update(source="llm", warnings=warns, visual_world=world_key)
                 return plan, report
             errors = problems
             report["errors"].extend(problems)
@@ -1068,5 +1188,8 @@ class Brain:
         cast_warnings = _demote_default_host(plan)
         cast_warnings.extend(_diversify_named_cast(plan))
         diversity_warnings = _enforce_visual_diversity(plan)
-        report.update(source="rules-fallback", warnings=opening_warnings + cast_warnings + diversity_warnings)
+        world_key, world_label, _ = _story_world(segs)
+        plan["visual_world"] = {"key": world_key, "label": world_label}
+        report.update(source="rules-fallback", warnings=opening_warnings + cast_warnings + diversity_warnings,
+                      visual_world=world_key)
         return plan, report
