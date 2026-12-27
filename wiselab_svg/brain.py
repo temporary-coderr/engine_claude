@@ -784,7 +784,7 @@ def _infer_story_lead_name(plan):
         r"\b(?:a|the) (?:man|woman|boy|girl|person) called ([A-Z][a-z]{1,19})\b",
     )
     for pattern in patterns:
-        match = re.search(pattern, opening)
+        match = re.search(pattern, opening, re.I)
         if match:
             return match.group(1).lower()
     return None
