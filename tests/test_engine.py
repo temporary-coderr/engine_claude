@@ -1,6 +1,7 @@
 import copy, io, json, math, os, shutil, sys, tempfile, unittest
 from unittest import mock
 from urllib.error import HTTPError
+from wiselab_svg.produce import get_brain
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import wiselab_svg as w
@@ -383,7 +384,7 @@ class BrainTests(unittest.TestCase):
                 brainmod.OpenRouterLLM()
             client = brainmod.OpenRouterLLM(api_key="test-key")
             self.assertEqual(client.model, "google/gemma-4-26b-a4b-it:free")
-            self.assertEqual(client.fallback_model, "openrouter/free")
+            self.assertEqual(client.fallback_model, "nvidia/nemotron-3.5-super-vl:free")
         finally:
             for key, value in old.items():
                 if value is not None:
@@ -403,8 +404,8 @@ class BrainTests(unittest.TestCase):
             output = client("system prompt", "scene brief")
         self.assertEqual(output, expected)
         self.assertEqual(captured["body"]["response_format"], {"type": "json_object"})
-        self.assertEqual(captured["body"]["max_tokens"], 24576)
-        self.assertEqual(captured["body"]["reasoning"], {"effort": "low", "exclude": True})
+        self.assertEqual(captured["body"]["max_tokens"], 16384)
+        self.assertEqual(captured["body"]["reasoning"], {"max_tokens": 512, "exclude": True})
 
     def test_openrouter_uses_free_router_after_primary_model_error(self):
         client = brainmod.OpenRouterLLM(api_key="test-key")
@@ -421,8 +422,22 @@ class BrainTests(unittest.TestCase):
 
         with mock.patch.object(brainmod.urllib.request, "urlopen", side_effect=fake_urlopen):
             output = client("system prompt", "scene brief")
-        self.assertEqual(requested_models, ["google/gemma-4-26b-a4b-it:free", "openrouter/free"])
+        self.assertEqual(requested_models, ["google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3.5-super-vl:free"])
         self.assertEqual(output, expected)
+
+    def test_openrouter_production_does_not_silently_use_rules_fallback(self):
+        old = os.environ.pop("OPENROUTER_ALLOW_RULES_FALLBACK", None)
+        try:
+            brain = get_brain("openrouter", api_key="test-key")
+            self.assertFalse(brain.fallback)
+            os.environ["OPENROUTER_ALLOW_RULES_FALLBACK"] = "1"
+            preview_brain = get_brain("openrouter", api_key="test-key")
+            self.assertTrue(preview_brain.fallback)
+        finally:
+            if old is None:
+                os.environ.pop("OPENROUTER_ALLOW_RULES_FALLBACK", None)
+            else:
+                os.environ["OPENROUTER_ALLOW_RULES_FALLBACK"] = old
 
     def test_missing_api_key(self):
         old = {k: os.environ.pop(k, None) for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
