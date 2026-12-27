@@ -824,9 +824,10 @@ def _demote_default_host(plan):
 
 
 def _diversify_named_cast(plan):
-    """Replace accidental mascot-look assignments with deterministic, role-compatible cast looks."""
+    """Give each named lead a stable, story-seeded look; never reuse the host as a default."""
     story = _story_text(plan).lower()
     fingerprint = hashlib.sha256(story.encode("utf-8")).hexdigest()
+    lead_name = _infer_story_lead_name(plan)
     female_looks = ("ava", "mia")
     male_looks = ("sam", "ben", "kai")
     chosen = {}
@@ -834,23 +835,38 @@ def _diversify_named_cast(plan):
     for scene in plan.get("scenes") or []:
         for actor in _walk_scene_actors(scene):
             actor_id = re.sub(r"[^a-z0-9_]+", "_", str(actor.get("id", "")).lower()).strip("_")
-            if not actor_id or actor_id == "leo" or actor.get("look") != "leo":
+            if not actor_id or actor_id == "leo":
+                continue
+            current_look = actor.get("look")
+            # Keep age/medical specialist rigs intact. A named lead using one of the
+            # general cast silhouettes gets a per-story assignment, even if the
+            # model repeatedly chooses the same look across different videos.
+            if current_look in ("elder_man", "doctor"):
+                continue
+            is_named_lead = bool(lead_name and actor_id == lead_name)
+            is_mascot_assignment = current_look == "leo"
+            if not is_named_lead and not is_mascot_assignment:
                 continue
             if actor_id in _FEMALE_NAME_HINTS:
                 pool = female_looks
             elif actor_id in _MALE_NAME_HINTS or actor_id in _GENERIC_ACTOR_IDS:
                 pool = male_looks
-            else:
-                # If the planner chose Leo's masculine silhouette for an unnamed role,
-                # use a non-host masculine silhouette rather than repeat the mascot.
+            elif current_look == "leo":
+                # If the planner chose Leo's masculine silhouette for an unnamed
+                # role, replace it with a non-host masculine silhouette.
                 pool = male_looks
+            else:
+                continue
             if actor_id not in chosen:
                 digest = hashlib.sha256((fingerprint + ":" + actor_id).encode("utf-8")).digest()
                 chosen[actor_id] = pool[int.from_bytes(digest[:4], "big") % len(pool)]
+            previous_look = current_look
             actor["look"] = chosen[actor_id]
-            warnings.append("%s: replaced mascot look with story-cast look '%s'" %
-                            (actor.get("id", "actor"), actor["look"]))
+            if previous_look != actor["look"]:
+                warnings.append("%s: assigned story-specific cast look '%s'" %
+                                (actor.get("id", "actor"), actor["look"]))
     return sorted(set(warnings))
+
 
 
 def _story_visual_profile(segs):
