@@ -132,24 +132,24 @@ class Rendering(unittest.TestCase):
             '<rect x="820" y="40" width="700" height="760" fill="#1F344E"/>'
             '<circle cx="-920" cy="20" r="110" fill="#E9C46A"/>'
             '<circle cx="940" cy="40" r="80" fill="#E76F51"/>'
-            <circle cx="-1500" cy="320" r="18" fill="#E9C46A"/>
-            <circle cx="-1320" cy="460" r="12" fill="#E76F51"/>
-            <circle cx="-1120" cy="100" r="16" fill="#8ECAE6"/>
-            <circle cx="-880" cy="560" r="14" fill="#E9C46A"/>
-            <circle cx="-640" cy="420" r="11" fill="#E76F51"/>
-            <circle cx="-360" cy="180" r="18" fill="#8ECAE6"/>
-            <circle cx="-180" cy="520" r="12" fill="#E9C46A"/>
-            <circle cx="40" cy="80" r="13" fill="#E76F51"/>
-            <circle cx="250" cy="430" r="17" fill="#8ECAE6"/>
-            <circle cx="480" cy="540" r="12" fill="#E9C46A"/>
-            <circle cx="720" cy="260" r="15" fill="#E76F51"/>
-            <circle cx="1160" cy="430" r="14" fill="#8ECAE6"/>
-            <circle cx="1380" cy="580" r="19" fill="#E9C46A"/>
-            <rect x="-1780" y="610" width="130" height="18" fill="#8ECAE6"/>
-            <rect x="-980" y="650" width="160" height="14" fill="#E76F51"/>
-            <rect x="-260" y="680" width="180" height="16" fill="#8ECAE6"/>
-            <rect x="520" y="620" width="150" height="18" fill="#E9C46A"/>
-            <rect x="1120" y="690" width="190" height="14" fill="#E76F51"/>
+            '<circle cx="-1500" cy="320" r="18" fill="#E9C46A"/>'
+            '<circle cx="-1320" cy="460" r="12" fill="#E76F51"/>'
+            '<circle cx="-1120" cy="100" r="16" fill="#8ECAE6"/>'
+            '<circle cx="-880" cy="560" r="14" fill="#E9C46A"/>'
+            '<circle cx="-640" cy="420" r="11" fill="#E76F51"/>'
+            '<circle cx="-360" cy="180" r="18" fill="#8ECAE6"/>'
+            '<circle cx="-180" cy="520" r="12" fill="#E9C46A"/>'
+            '<circle cx="40" cy="80" r="13" fill="#E76F51"/>'
+            '<circle cx="250" cy="430" r="17" fill="#8ECAE6"/>'
+            '<circle cx="480" cy="540" r="12" fill="#E9C46A"/>'
+            '<circle cx="720" cy="260" r="15" fill="#E76F51"/>'
+            '<circle cx="1160" cy="430" r="14" fill="#8ECAE6"/>'
+            '<circle cx="1380" cy="580" r="19" fill="#E9C46A"/>'
+            '<rect x="-1780" y="610" width="130" height="18" fill="#8ECAE6"/>'
+            '<rect x="-980" y="650" width="160" height="14" fill="#E76F51"/>'
+            '<rect x="-260" y="680" width="180" height="16" fill="#8ECAE6"/>'
+            '<rect x="520" y="620" width="150" height="18" fill="#E9C46A"/>'
+            '<rect x="1120" y="690" width="190" height="14" fill="#E76F51"/>'
         )
         pr = one_scene("office", custom_background=art)
         frame = pr.svg_at(1.0)
@@ -391,24 +391,24 @@ class BrainTests(unittest.TestCase):
             '<rect x="820" y="40" width="700" height="760" fill="#1F344E"/>'
             '<circle cx="-920" cy="20" r="110" fill="#E9C46A"/>'
             '<circle cx="940" cy="40" r="80" fill="#E76F51"/>'
-            <circle cx="-1500" cy="320" r="18" fill="#E9C46A"/>
-            <circle cx="-1320" cy="460" r="12" fill="#E76F51"/>
-            <circle cx="-1120" cy="100" r="16" fill="#8ECAE6"/>
-            <circle cx="-880" cy="560" r="14" fill="#E9C46A"/>
-            <circle cx="-640" cy="420" r="11" fill="#E76F51"/>
-            <circle cx="-360" cy="180" r="18" fill="#8ECAE6"/>
-            <circle cx="-180" cy="520" r="12" fill="#E9C46A"/>
-            <circle cx="40" cy="80" r="13" fill="#E76F51"/>
-            <circle cx="250" cy="430" r="17" fill="#8ECAE6"/>
-            <circle cx="480" cy="540" r="12" fill="#E9C46A"/>
-            <circle cx="720" cy="260" r="15" fill="#E76F51"/>
-            <circle cx="1160" cy="430" r="14" fill="#8ECAE6"/>
-            <circle cx="1380" cy="580" r="19" fill="#E9C46A"/>
-            <rect x="-1780" y="610" width="130" height="18" fill="#8ECAE6"/>
-            <rect x="-980" y="650" width="160" height="14" fill="#E76F51"/>
-            <rect x="-260" y="680" width="180" height="16" fill="#8ECAE6"/>
-            <rect x="520" y="620" width="150" height="18" fill="#E9C46A"/>
-            <rect x="1120" y="690" width="190" height="14" fill="#E76F51"/>
+            '<circle cx="-1500" cy="320" r="18" fill="#E9C46A"/>'
+            '<circle cx="-1320" cy="460" r="12" fill="#E76F51"/>'
+            '<circle cx="-1120" cy="100" r="16" fill="#8ECAE6"/>'
+            '<circle cx="-880" cy="560" r="14" fill="#E9C46A"/>'
+            '<circle cx="-640" cy="420" r="11" fill="#E76F51"/>'
+            '<circle cx="-360" cy="180" r="18" fill="#8ECAE6"/>'
+            '<circle cx="-180" cy="520" r="12" fill="#E9C46A"/>'
+            '<circle cx="40" cy="80" r="13" fill="#E76F51"/>'
+            '<circle cx="250" cy="430" r="17" fill="#8ECAE6"/>'
+            '<circle cx="480" cy="540" r="12" fill="#E9C46A"/>'
+            '<circle cx="720" cy="260" r="15" fill="#E76F51"/>'
+            '<circle cx="1160" cy="430" r="14" fill="#8ECAE6"/>'
+            '<circle cx="1380" cy="580" r="19" fill="#E9C46A"/>'
+            '<rect x="-1780" y="610" width="130" height="18" fill="#8ECAE6"/>'
+            '<rect x="-980" y="650" width="160" height="14" fill="#E76F51"/>'
+            '<rect x="-260" y="680" width="180" height="16" fill="#8ECAE6"/>'
+            '<rect x="520" y="620" width="150" height="18" fill="#E9C46A"/>'
+            '<rect x="1120" y="690" width="190" height="14" fill="#E76F51"/>'
         )
         raw = {"scenes": [
             {"start": start, "background": "office", "custom_background": art}
