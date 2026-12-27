@@ -122,6 +122,28 @@ class Character(unittest.TestCase):
 
 
 class Rendering(unittest.TestCase):
+    def test_ai_custom_background_renders_as_a_full_frame_world(self):
+        art = (
+            '<rect x="-2400" y="-900" width="4800" height="2600" fill="#101B2D"/>'
+            '<rect x="-1800" y="80" width="620" height="700" fill="#243A59"/>'
+            '<rect x="-1120" y="180" width="460" height="600" fill="#35516C"/>'
+            '<rect x="-520" y="260" width="380" height="520" fill="#263D57"/>'
+            '<rect x="120" y="150" width="540" height="650" fill="#2D4964"/>'
+            '<rect x="820" y="40" width="700" height="760" fill="#1F344E"/>'
+            '<circle cx="-920" cy="20" r="110" fill="#E9C46A"/>'
+            '<circle cx="940" cy="40" r="80" fill="#E76F51"/>'
+        )
+        pr = one_scene("office", custom_background=art)
+        frame = pr.svg_at(1.0)
+        self.assertIn("#101B2D", frame)
+        self.assertNotIn("#FFFFFF", frame[:500])
+        w.validate_svg(frame)
+
+    def test_custom_background_must_be_a_complete_world(self):
+        art = '<rect x="-100" y="-100" width="200" height="200" fill="#101B2D"/>'
+        with self.assertRaises(w.PlanError):
+            one_scene("office", custom_background=art)
+
     def test_all_backgrounds_moods_formats_valid(self):
         for fmt in ("16:9", "9:16"):
             for bg in BACKGROUNDS:
@@ -329,6 +351,36 @@ class BrainTests(unittest.TestCase):
         self.assertIn("OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE", seen["u"])
         self.assertIn("first 2-3", seen["s"])
         self.assertIn("generic centered standing host", seen["u"])
+        self.assertIn("THIS STORY'S VISUAL WORLD:", seen["u"])
+        self.assertIn("custom_background", seen["s"])
+        self.assertIn("up to three locations", seen["u"])
+
+    def test_story_world_classifier_distinguishes_unrelated_narratives(self):
+        money = [{"text": "He saved money, avoided loans, invested cash and built financial freedom."}]
+        school = [{"text": "A student faced an exam, learned from a teacher in a classroom and studied every day."}]
+        social = [{"text": "At a party, friends formed a crowd and one person felt rejected and judged."}]
+        self.assertEqual(brainmod._story_world(money)[0], "money_status")
+        self.assertEqual(brainmod._story_world(school)[0], "learning_growth")
+        self.assertEqual(brainmod._story_world(social)[0], "social_pressure")
+
+    def test_custom_backgrounds_are_sanitized_and_limited_per_video(self):
+        art = (
+            '<rect x="-2400" y="-900" width="4800" height="2600" fill="#101B2D"/>'
+            '<rect x="-1800" y="80" width="620" height="700" fill="#243A59"/>'
+            '<rect x="-1120" y="180" width="460" height="600" fill="#35516C"/>'
+            '<rect x="-520" y="260" width="380" height="520" fill="#263D57"/>'
+            '<rect x="120" y="150" width="540" height="650" fill="#2D4964"/>'
+            '<rect x="820" y="40" width="700" height="760" fill="#1F344E"/>'
+            '<circle cx="-920" cy="20" r="110" fill="#E9C46A"/>'
+            '<circle cx="940" cy="40" r="80" fill="#E76F51"/>'
+        )
+        raw = {"scenes": [
+            {"start": start, "background": "office", "custom_background": art}
+            for start in (0, 4.2, 8, 14.5)
+        ]}
+        plan, warnings = brainmod.repair_plan(raw, SEGS)
+        self.assertEqual(sum(bool(sc.get("custom_background")) for sc in plan["scenes"]), 3)
+        self.assertTrue(any("three-environment video budget" in warning for warning in warnings))
 
     def test_junk_then_good_retries_with_error_feedback(self):
         outs = ["not json at all", json.dumps(self.good_plan())]; users = []
