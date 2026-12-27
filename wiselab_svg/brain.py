@@ -173,7 +173,7 @@ class OpenRouterLLM:
         self.model = model or os.environ.get(
             "OPENROUTER_MODEL", "google/gemma-4-26b-a4b-it:free"
         )
-        fallback = os.environ.get("OPENROUTER_FALLBACK_MODEL", "openrouter/free").strip()
+        fallback = os.environ.get("OPENROUTER_FALLBACK_MODEL", "nvidia/nemotron-3.5-super-vl:free").strip()
         self.fallback_model = fallback if fallback and fallback.lower() not in ("none", "off") and fallback != self.model else None
         self.temperature, self.timeout = temperature, timeout
         if not self.key:
@@ -209,11 +209,16 @@ class OpenRouterLLM:
     def __call__(self, system, user):
         url = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/chat/completions")
         try:
-            max_tokens = int(os.environ.get("OPENROUTER_MAX_TOKENS", "24576"))
+            max_tokens = int(os.environ.get("OPENROUTER_MAX_TOKENS", "16384"))
         except (TypeError, ValueError):
-            max_tokens = 24576
-        # Gemma 4's free OpenRouter endpoint currently allows up to 32,768 output tokens.
-        max_tokens = min(32768, max(8192, max_tokens))
+            max_tokens = 16384
+        # Keep enough room for the scene plan while preventing open-ended reasoning.
+        max_tokens = min(32768, max(4096, max_tokens))
+        try:
+            reasoning_tokens = int(os.environ.get("OPENROUTER_REASONING_MAX_TOKENS", "512"))
+        except (TypeError, ValueError):
+            reasoning_tokens = 512
+        reasoning_tokens = min(2048, max(128, reasoning_tokens))
 
         models = [self.model]
         if self.fallback_model:
@@ -232,7 +237,7 @@ class OpenRouterLLM:
                 # Structured JSON mode reduces malformed scene plans before engine repair.
                 "response_format": {"type": "json_object"},
                 # Give the director some planning capacity without returning hidden reasoning.
-                "reasoning": {"effort": "low", "exclude": True},
+                "reasoning": {"max_tokens": reasoning_tokens, "exclude": True},
             }
             try:
                 data = self._request(body, url)
