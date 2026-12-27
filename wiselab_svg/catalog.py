@@ -13,10 +13,16 @@ ICONS = ["question", "exclaim", "heart", "warning", "clock", "bulb", "eye", "x",
          "magnifier", "star", "phone", "tshirt", "spark"]
 
 BACKGROUND_DOCS = {
-    "bedroom": "home or apartment, night, alone, sleep, self-reflection (window, bed, lamp)",
+    "bedroom": "private bedroom, night, sleep, solitude and self-reflection (bed, lamp, window)",
+    "living_room": "shared home life, family conversations, waiting or quiet domestic moments (sofa, gallery wall, coffee table)",
     "office": "work, meetings, productivity, pressure (desks, skyline window, whiteboard)",
     "classroom": "learning, school, being judged (chalkboard, desks)",
-    "cafe": "social talk, relaxed conversation, warmth (brick wall, counter)",
+    "library": "research, reading, studying and quiet public spaces (tall book stacks, reading tables)",
+    "cafe": "small coffee shop, social talk and relaxed conversation (brick wall, counter)",
+    "store": "shopping, buying decisions, retail aisles and consumer behaviour (stocked shelves, checkout)",
+    "hospital": "medical visits, care, diagnosis or recovery (clinical bed, monitor, privacy curtain)",
+    "gym": "exercise, training, discipline and physical effort (mirrors, weights, treadmill)",
+    "bus_interior": "public transport, commuting and conversations while travelling (bus windows, paired seats, grab rails)",
     "park": "calm, walking, outdoors, change of pace (trees, path, sky)",
     "street": "commute, city, strangers, public transport (skyline, road, cars)",
     "social": "party, crowd, audience, being watched (string lights, silhouettes)",
@@ -110,7 +116,7 @@ def prompt_catalog():
     c = capabilities()
     lines = ["BACKGROUNDS:"] + ["  %s: %s" % kv for kv in c["backgrounds"].items()]
     lines += ["MOODS: " + ", ".join(c["moods"]) + "  (anxious = tense/uneasy, dusk/night = introspective, warm = comfort, cool = clinical/analytic)",
-              "LOOKS (characters): choose the look that fits each story role; ava, sam, mia, ben, kai, leo, elder_man (silver hair, moustache, age lines), doctor (white-coat medical professional). These are cast options, not a mandatory host. Use look='elder_man' for every elderly man and look='doctor' for doctors.",
+              "LOOKS (characters): choose the look that fits each story role; ava, sam, mia, ben, kai, leo, elder_man (silver hair, moustache, age lines), doctor (white-coat medical professional). The Leo look is the WISE-LAB host mascot: use it ONLY when the scripted character is actually named Leo or the user explicitly requests the host. Never assign Leo to David, Jack, Anna, Alex or another named protagonist. Use distinct non-host looks for story cast and keep each person consistent across all scenes. Use look='elder_man' for every elderly man and look='doctor' for doctors.",
               "POSES: " + ", ".join(c["poses_static"]) + " | dynamic: " + ", ".join(c["poses_dynamic"]),
               "POSE SYNTAX: " + c["pose_syntax"],
               "CHARACTER VIEWS: actor.view = front | three_quarter | side | back. Use side for profile scenes and back when facing away; vary views across scenes.",
