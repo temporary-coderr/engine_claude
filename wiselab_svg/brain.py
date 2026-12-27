@@ -3,6 +3,7 @@ the deterministic engine renders it. The brain can never break the video: its ou
 checked by really rendering sample frames, retried with the error text, and finally replaced by the
 rule-based director if it still fails. Narration timing is authoritative and never modified."""
 import copy
+import hashlib
 import json
 import os
 import re
@@ -29,13 +30,16 @@ CREATIVE RULES
    Visuals must explain the narration, not decorate it. Use a metaphor only if it makes the concept clearer
    (spotlight=attention/self-consciousness, mirror=self-perception, door/corridor=memory, thought_bubble=inner
    thinking, split screen=imagined vs real, chain=cause and effect, compare_orbs=perceived vs actual size).
-2. CAST AND CHARACTER CONTINUITY: Do NOT force Leo into every scene. Identify the actual protagonist(s)
-   from the story and keep each person's id, look, age impression, clothing and scale consistent across scenes.
-   Use the appropriate available character look; use distinct secondary characters when the story includes family,
-   friends, coworkers, teachers, students, doctors, strangers or other people. A scene may contain 0, 1, 2 or
-   several characters as the story requires. Prefer object-led or environment-led shots when people are not needed.
-   Never substitute a female look for a male role or vice versa. For an elderly man use look "elder_man";
-   for a doctor use look "doctor". Avoid a permanent on-camera host unless the script explicitly calls for one.
+2. CAST AND CHARACTER CONTINUITY: Identify the actual protagonist(s) and supporting cast from this script.
+   Leo is the WISE-LAB host mascot, NOT the default protagonist. Use look "leo" ONLY when the story character
+   is actually named Leo or the user explicitly asks for the host. Never represent David, Jack, Anna, Alex or
+   another named story character with Leo's mascot look. Use the actual character name as actor.id (lowercase),
+   and choose a suitable non-host look from ava, sam, mia, ben or kai based on the character described. Keep that
+   same look, clothing, age impression and scale consistent for that person across the entire story. Do not reuse
+   one protagonist look for unrelated characters. Use distinct secondary people when family, friends, coworkers,
+   teachers, students, doctors or strangers are present. A scene may contain 0, 1, 2 or several characters.
+   Prefer object-led/environment-led shots when people are not needed. Never mismatch gender or age. For an
+   elderly man use look "elder_man"; for a doctor use look "doctor".
 3. Vary environments, camera and mood. Never use the same background in three consecutive scenes; avoid
    repeating the same prop layout. Match mood to emotion. Do NOT use walking as a default idle animation:
    a character walks only when the narration explicitly describes physical movement (walk, run, enter, leave,
@@ -63,6 +67,13 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    when the story supports them; these can include environment props, foreground objects, background details,
    diagrams and one restrained banner. Build foreground/midground/background depth and use parallax/camera
    presets intentionally. Every scene must have a distinct composition, not merely a different caption.
+   Choose from the full environment catalog: living_room, library, store, hospital, gym and bus_interior are
+   available in addition to bedroom, office, kitchen, classroom, cafe, park, street, social, abstract and corridor.
+   Do not default to office/cafe/bedroom/abstract. Abstract is for genuinely conceptual beats, not filler.
+   For a real event, choose the actual place described or strongly implied. Within any five-scene span, vary at
+   least three visual compositions; do not repeat one background more than twice unless the story stays in that
+   same physical location, and when it does, change framing, character blocking and action. Every video needs
+   its own story-specific opening and dominant visual motif.
    Omit default values and unnecessary keyframes. Use only catalog prop/background names.
 6. TEXT AND STORY BANNERS: key terms are limited to 2 per scene, 1-4 words each. A banner is an optional
    designed editorial ribbon for a meaningful chapter beat, named object, location or short factual reveal.
@@ -739,36 +750,124 @@ def _enforce_opening_hook(plan):
         if len(sc["props"]) != before:
             warns.append("opening: removed vehicle not supported by narration")
 
-    # When the opening introduces a creator chasing fame, show the actual activity:
-    # making/posting videos and checking the audience—not a generic city-road tableau.
-    creator_hook = bool(re.search(
-        r"\b(famous|fame|followers?|likes|social media|instagram|tiktok|posted videos?|posting videos?|post videos?|"
-        r"make videos?|creator|influencer|views)\b", opening))
-    if creator_hook:
-        sc["background"], sc["mood"] = "bedroom", "dusk"
-        sc["camera"] = {"preset": "focus", "actor": "leo", "zoom": 1.16}
-        actors = sc.setdefault("actors", [])
-        actor = next((a for a in actors if a.get("id") == "leo" or a.get("look") == "leo"), None)
-        if actor is None:
-            actor = {"id": "leo", "look": "leo"}
-            actors.insert(0, actor)
-        actor.update({
-            "id": "leo", "look": "leo", "x": -170, "y": 720,
-            "view": "side", "hold": "phone",
-            "poses": [[0, "sit+phone"], [max(0.8, min(2.0, _num(sc.get("end"), 3.0) - _num(sc.get("start"), 0.0) - 0.7)), "sit+think", 0.5]]
-        })
-        # A desk and chair establish a believable creator setup; preserve only other
-        # story-relevant props, not the unsupported vehicle/street decoration.
-        props = [p for p in (sc.get("props") or [])
-                 if p.get("type") not in ("car", "bus", "bus_stop", "tree", "bench")]
-        if not any(p.get("type") == "workstation" for p in props):
-            props.append({"type": "workstation", "x": 150, "y": 720, "z": 30})
-        if not any(p.get("type") == "chair" for p in props):
-            props.append({"type": "chair", "x": -170, "y": 720, "z": 28})
-        sc["props"] = props
-        warns.append("opening: redirected fame/social-media story to a creator-at-work scene")
+    # Creator openings are deliberately not rewritten to a fixed bedroom/phone/host setup.
+    # The model's story-specific opening is preserved.
     return warns
 
+
+
+_FEMALE_NAME_HINTS = {
+    "ava", "mia", "anna", "sara", "sarah", "samantha", "emma", "olivia", "sophia",
+    "maya", "lily", "ella", "grace", "jane", "elizabeth", "rachel", "laura",
+    "jessica", "megan", "nicole", "emily", "kate", "katie", "lucy", "nora", "alice",
+}
+_MALE_NAME_HINTS = {
+    "leo", "david", "jack", "john", "michael", "mark", "daniel", "robert", "james",
+    "william", "richard", "thomas", "george", "alex", "sam", "ben", "kai", "jason",
+    "ryan", "chris", "matt", "matthew", "andrew", "joseph", "peter", "paul", "henry",
+}
+_GENERIC_ACTOR_IDS = {"lead", "main", "main_character", "protagonist", "hero", "host", "narrator", "character"}
+
+
+def _story_text(plan):
+    return " ".join(str(cue.get("text", "")) for cue in (plan.get("cues") or [])).strip()
+
+
+def _infer_story_lead_name(plan):
+    """Recover a clearly introduced first name for the rule director's generic host actor."""
+    cues = plan.get("cues") or []
+    opening = " ".join(str(cue.get("text", "")) for cue in cues[:6])
+    patterns = (
+        r"\blet['’]s call (?:him|her|them) ([A-Z][a-z]{1,19})\b",
+        r"\b(?:his|her|their) name (?:was|is) ([A-Z][a-z]{1,19})\b",
+        r"\b(?:a|the) (?:man|woman|boy|girl|person) named ([A-Z][a-z]{1,19})\b",
+        r"\b(?:a|the) (?:man|woman|boy|girl|person) called ([A-Z][a-z]{1,19})\b",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, opening)
+        if match:
+            return match.group(1).lower()
+    return None
+
+
+def _walk_scene_actors(scene):
+    for actor in scene.get("actors") or []:
+        if isinstance(actor, dict):
+            yield actor
+    for child in (scene.get("split") or {}).values():
+        if isinstance(child, dict):
+            yield from _walk_scene_actors(child)
+
+
+def _demote_default_host(plan):
+    """Do not let rule/LLM plans silently turn every unnamed lead into the channel mascot."""
+    story = _story_text(plan)
+    if re.search(r"\bleo\b", story, re.I):
+        return []
+    lead_name = _infer_story_lead_name(plan)
+    new_id = lead_name or "protagonist"
+    warnings = []
+    for scene in plan.get("scenes") or []:
+        for actor in _walk_scene_actors(scene):
+            if str(actor.get("id", "")).lower() != "leo":
+                continue
+            actor["id"] = new_id
+            warnings.append("%s: replaced default Leo host identity with story lead '%s'" %
+                            (scene.get("id", "scene"), new_id))
+            for prop in scene.get("props") or []:
+                if prop.get("attach_to") == "leo":
+                    prop["attach_to"] = new_id
+            camera = scene.get("camera") or {}
+            if camera.get("actor") == "leo":
+                camera["actor"] = new_id
+    return sorted(set(warnings))
+
+
+def _diversify_named_cast(plan):
+    """Replace accidental mascot-look assignments with deterministic, role-compatible cast looks."""
+    story = _story_text(plan).lower()
+    fingerprint = hashlib.sha256(story.encode("utf-8")).hexdigest()
+    female_looks = ("ava", "mia")
+    male_looks = ("sam", "ben", "kai")
+    chosen = {}
+    warnings = []
+    for scene in plan.get("scenes") or []:
+        for actor in _walk_scene_actors(scene):
+            actor_id = re.sub(r"[^a-z0-9_]+", "_", str(actor.get("id", "")).lower()).strip("_")
+            if not actor_id or actor_id == "leo" or actor.get("look") != "leo":
+                continue
+            if actor_id in _FEMALE_NAME_HINTS:
+                pool = female_looks
+            elif actor_id in _MALE_NAME_HINTS or actor_id in _GENERIC_ACTOR_IDS:
+                pool = male_looks
+            else:
+                # If the planner chose Leo's masculine silhouette for an unnamed role,
+                # use a non-host masculine silhouette rather than repeat the mascot.
+                pool = male_looks
+            if actor_id not in chosen:
+                digest = hashlib.sha256((fingerprint + ":" + actor_id).encode("utf-8")).digest()
+                chosen[actor_id] = pool[int.from_bytes(digest[:4], "big") % len(pool)]
+            actor["look"] = chosen[actor_id]
+            warnings.append("%s: replaced mascot look with story-cast look '%s'" %
+                            (actor.get("id", "actor"), actor["look"]))
+    return sorted(set(warnings))
+
+
+def _story_visual_profile(segs):
+    """Give each script a stable, different composition bias without changing WISE-LAB's art style."""
+    story = " ".join(str(segment.get("text", "")) for segment in segs).lower()
+    digest = hashlib.sha256(story.encode("utf-8")).digest()
+    profiles = (
+        ("environment-led cinema",
+         "Favor distinctive real locations, layered wide establishing shots, foreground framing and profile/silhouette action."),
+        ("character-blocking drama",
+         "Favor human relationships, two-shots, over-the-shoulder views, meaningful spacing and visible hand gestures."),
+        ("hero-object storytelling",
+         "Choose one concrete story object as a visual motif; use object inserts, close-ups and believable hand interaction."),
+        ("psychology-metaphor editorial",
+         "Pair grounded real-world scenes with a few story-specific visual metaphors, split comparisons and clean diagrams."),
+    )
+    return profiles[digest[0] % len(profiles)]
 
 def _visual_signature(scene):
     """Compact signature for detecting repeated shot designs, not merely repeated locations."""
@@ -836,7 +935,13 @@ def _user_prompt(segs, fmt, hint, errors, prev):
     lines = ["FORMAT: %s" % fmt, "TOTAL: %.2f seconds" % segs[-1]["end"], "SEGMENT TIMINGS (immutable):"]
     lines += ["[%d] %.2f-%.2f | %s" % (i, s["start"], s["end"], s["text"]) for i, s in enumerate(segs)]
     opening = " ".join(s["text"].strip() for s in segs[:3])
-    lines += ["", "OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE:",
+    profile_name, profile_guidance = _story_visual_profile(segs)
+    lines += ["", "THIS STORY'S COMPOSITION PROFILE: " + profile_name,
+              profile_guidance,
+              "This is a story-specific composition bias, not a new art style. Keep WISE-LAB's premium flat-vector/cinematic-comic identity, but let this profile change the dominant shot grammar.",
+              "CAST RULE: Leo is only a named story character when the script itself says Leo. Do not use the host mascot for a protagonist named David, Jack, Anna, Alex or anyone else. Give named characters their own suitable non-host look.",
+              "ENVIRONMENT RULE: the expanded catalog includes living_room, library, store, hospital, gym and bus_interior. Use the place actually described; do not cycle the same office/cafe/abstract templates.",
+              "", "OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE:",
               "Build the 0-second scene from this opening context: " + opening,
               "Choose a distinct setting, camera framing, angle and action that fit these exact words. " 
               "Do not begin with a generic centered standing host, generic room, or default phone-holding pose. " 
@@ -918,6 +1023,8 @@ class Brain:
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 plan = _enforce_story_actions(plan)
                 warns.extend(_enforce_opening_hook(plan))
+                warns.extend(_demote_default_host(plan))
+                warns.extend(_diversify_named_cast(plan))
                 warns.extend(_enforce_visual_diversity(plan))
             except LLMError as e:
                 report["errors"].append(str(e))
@@ -937,6 +1044,8 @@ class Brain:
         plan = plan_from_narration(segs, fmt=fmt, fps=fps)
         plan["cues"] = segs
         opening_warnings = _enforce_opening_hook(plan)
+        cast_warnings = _demote_default_host(plan)
+        cast_warnings.extend(_diversify_named_cast(plan))
         diversity_warnings = _enforce_visual_diversity(plan)
-        report.update(source="rules-fallback", warnings=opening_warnings + diversity_warnings)
+        report.update(source="rules-fallback", warnings=opening_warnings + cast_warnings + diversity_warnings)
         return plan, report
