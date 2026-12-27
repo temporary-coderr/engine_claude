@@ -258,5 +258,141 @@ def corridor(ctx, t, m):
     return [(0, s + floor + ceil + wallL + wallR + end), (1.0, doors)]
 
 
-BACKGROUNDS = {"bedroom": bedroom, "office": office, "kitchen": kitchen, "classroom": classroom, "cafe": cafe, "park": park,
+def living_room(ctx, t, m):
+    """Apartment living room with sofa, gallery wall, window and low coffee table."""
+    w, fl = _wall_floor(ctx, m)
+    wall = w + _sky_window(ctx, m, t, -650, 120, 360, 300)
+    wall += r_(-160, 130, 250, 170, "#E9DCCB", 8, extra=' stroke="#8A6A52" stroke-width="8"')
+    wall += r_(-135, 155, 200, 120, "#6C5CE7", 4) + c_(-34, 215, 35, "#FFB703", .85)
+    wall += r_(190, 145, 170, 190, "#F4F1EA", 5, extra=' stroke="#8A6A52" stroke-width="8"')
+    wall += p_("M210 300 L275 175 L340 300 Z", "#7BDFB5", .9)
+    floor = fl + e_(20, 850, 650, 78, "#6C5CE7", .3)
+    # Three-seat sofa with separated cushions and feet.
+    floor += r_(-540, FLOOR - 230, 700, 185, "#587A91", 34)
+    floor += r_(-570, FLOOR - 170, 760, 135, "#6D91A8", 28)
+    floor += r_(-520, FLOOR - 310, 220, 145, "#7FA1B8", 24)
+    floor += r_(-280, FLOOR - 310, 220, 145, "#7FA1B8", 24)
+    floor += r_(-40, FLOOR - 310, 220, 145, "#7FA1B8", 24)
+    floor += r_(-505, FLOOR - 48, 24, 55, "#4B382F", 7) + r_(100, FLOOR - 48, 24, 55, "#4B382F", 7)
+    floor += r_(260, FLOOR - 150, 360, 22, "#8A6A52", 8) + r_(285, FLOOR - 128, 20, 128, "#6B4A3A", 5)
+    floor += r_(575, FLOOR - 128, 20, 128, "#6B4A3A", 5)
+    floor += r_(285, FLOOR - 190, 330, 48, "#B9835A", 8)
+    floor += r_(360, FLOOR - 238, 125, 48, "#F4F1EA", 12) + r_(378, FLOOR - 230, 90, 8, "#8ECAE6", 4)
+    return [(0.88, wall), (1.0, floor), (1.2, plant(ctx, t, Params({"x": 840, "y": 960, "scale": 1.4}), 0, 0))]
+
+
+def library(ctx, t, m):
+    """Public library with tall book stacks, reading lamps and long study tables."""
+    w, fl = _wall_floor(ctx, m)
+    wall = w
+    palette = ("#D97757", "#E9B44C", "#5C8D89", "#6C5CE7", "#8ECAE6", "#C46D8B")
+    for x in (-850, -330, 190, 710):
+        wall += r_(x, 70, 390, 490, "#79563F", 10)
+        wall += r_(x + 16, 88, 358, 450, "#B98A61", 5)
+        for row in range(4):
+            yy = 115 + row * 104
+            wall += r_(x + 15, yy + 74, 360, 10, "#6B4A3A", 3)
+            bx = x + 28
+            for col in range(8):
+                ww = 24 + ((row + col) % 3) * 5
+                hh = 46 + ((row * 3 + col) % 3) * 8
+                wall += r_(bx, yy + 72 - hh, ww, hh, palette[(row * 2 + col) % len(palette)], 3)
+                bx += ww + 15
+    for x in (-520, 0, 520):
+        glow = rad(ctx, [(0, "#FFE9A8", .35), (1, "#FFE9A8", 0)])
+        wall += g(c_(0, 25, 85, glow) + r_(-4, -90, 8, 100, "#4F362B") + r_(-48, -100, 96, 12, "#C9A27A", 5), T(x, 60))
+    floor = fl + r_(-570, FLOOR - 170, 1140, 24, "#8A6A52", 6)
+    floor += r_(-540, FLOOR - 145, 18, 145, "#6B4A3A", 4) + r_(520, FLOOR - 145, 18, 145, "#6B4A3A", 4)
+    floor += r_(-565, FLOOR - 220, 1130, 58, "#B9835A", 8)
+    floor += r_(-510, FLOOR - 238, 170, 14, "#E9DCCB", 5) + r_(340, FLOOR - 238, 170, 14, "#E9DCCB", 5)
+    return [(0.88, wall), (1.0, floor)]
+
+
+def store(ctx, t, m):
+    """Retail store aisle with stocked shelves, overhead signs and a checkout counter."""
+    w, fl = _wall_floor(ctx, m)
+    wall = w + r_(-1100, 90, 2200, 78, "#244B63", 10)
+    wall += text(0, 145, "STORE", 42, "#FFFFFF", 800)
+    for x in (-850, -260, 330):
+        wall += r_(x, 215, 500, 365, "#9A704F", 8, extra=' stroke="#5C4030" stroke-width="8"')
+        for row in range(3):
+            yy = 250 + row * 105
+            wall += r_(x + 15, yy + 78, 470, 10, "#6B4A3A", 3)
+            for col in range(7):
+                xx = x + 27 + col * 65
+                colr = ("#FFB703", "#16A3A0", "#E76F51", "#8ECAE6", "#6C5CE7")[(row + col) % 5]
+                wall += r_(xx, yy + 12, 42, 64, colr, 5)
+                wall += r_(xx + 5, yy + 18, 32, 7, "#FFFFFF", 3, .5)
+    floor = fl + p_("M-1100 730 L1100 730 L1600 1420 L-1600 1420 Z", "#C5A989", .42)
+    floor += r_(510, FLOOR - 185, 520, 28, "#5C4030", 8) + r_(535, FLOOR - 157, 18, 157, "#6B4A3A", 4)
+    floor += r_(980, FLOOR - 157, 18, 157, "#6B4A3A", 4) + r_(550, FLOOR - 245, 390, 62, "#E9DCCB", 8)
+    floor += r_(680, FLOOR - 315, 110, 70, "#8ECAE6", 7) + r_(695, FLOOR - 305, 80, 42, "#244B63", 4)
+    return [(0.88, wall), (1.0, floor)]
+
+
+def hospital(ctx, t, m):
+    """Bright clinical room with patient bed, privacy curtain and monitoring equipment."""
+    w, fl = _wall_floor(ctx, m)
+    wall = w + _sky_window(ctx, m, t, -610, 115, 420, 260)
+    wall += r_(-140, 120, 300, 150, "#F7F9FC", 8, extra=' stroke="#A9B8C8" stroke-width="6"')
+    wall += r_(-105, 155, 230, 78, "#DCEAF4", 5)
+    wall += text(10, 220, "CARE", 34, "#47758E", 800)
+    wall += r_(350, 40, 18, 500, "#D8E0E8", 6) + r_(350, 40, 360, 18, "#D8E0E8", 6)
+    wall += r_(710, 55, 22, 500, "#D8E0E8", 6)
+    floor = fl + r_(-760, FLOOR - 190, 1080, 30, "#E7EEF4", 9)
+    floor += r_(-700, FLOOR - 160, 950, 90, "#D9E6EF", 16)
+    floor += r_(-650, FLOOR - 235, 210, 92, "#FFFFFF", 24) + r_(-430, FLOOR - 230, 650, 80, "#FFFFFF", 22)
+    floor += r_(-700, FLOOR - 70, 24, 70, "#8A9BAA", 5) + r_(210, FLOOR - 70, 24, 70, "#8A9BAA", 5)
+    floor += r_(430, FLOOR - 310, 280, 210, "#F7F9FC", 12, extra=' stroke="#A9B8C8" stroke-width="8"')
+    floor += r_(455, FLOOR - 280, 230, 140, "#1F3548", 8)
+    floor += '<path d="M470 %s l35 0 22 -38 27 73 35 -54 30 0 32 18 22 0" fill="none" stroke="#7BDFB5" stroke-width="7" stroke-linejoin="round"/>' % f(FLOOR - 205)
+    floor += r_(500, FLOOR - 100, 10, 100, "#64748B", 4) + r_(640, FLOOR - 100, 10, 100, "#64748B", 4)
+    return [(0.88, wall), (1.0, floor)]
+
+
+def gym(ctx, t, m):
+    """Fitness room with mirrors, strength rack, treadmill and rubber flooring."""
+    w, fl = _wall_floor(ctx, m)
+    wall = w + r_(-940, 95, 1880, 360, "#A9C0D0", 8, extra=' stroke="#516477" stroke-width="9"')
+    wall += r_(-900, 125, 840, 300, "#D7E8F1", 5) + r_(65, 125, 840, 300, "#D7E8F1", 5)
+    wall += '<line x1="0" y1="125" x2="0" y2="425" stroke="#71889A" stroke-width="8"/>'
+    for x in (-760, -540, 610, 830):
+        wall += r_(x, 150, 42, 280, "#71889A", 8) + c_(x + 20, 148, 28, "#E9EEF3")
+    floor = fl + r_(-2400, FLOOR, 4800, 500, "#343A46")
+    # Strength rack and weights.
+    floor += r_(360, FLOOR - 390, 28, 390, "#273444", 8) + r_(790, FLOOR - 390, 28, 390, "#273444", 8)
+    floor += r_(330, FLOOR - 395, 520, 22, "#66788A", 8)
+    for x, rad_ in ((290, 54), (870, 54), (240, 38), (920, 38)):
+        floor += c_(x, FLOOR - 385, rad_, "#263444") + c_(x, FLOOR - 385, rad_ * .42, "#AAB7C4")
+    # Treadmill, shown as a distinct foreground silhouette.
+    floor += r_(-780, FLOOR - 115, 440, 20, "#273444", 8) + r_(-730, FLOOR - 95, 24, 95, "#273444", 6)
+    floor += r_(-390, FLOOR - 95, 24, 95, "#273444", 6)
+    floor += '<path d="M-700 %s L-440 %s" stroke="#8ECAE6" stroke-width="15" stroke-linecap="round"/>' % (f(FLOOR - 112), f(FLOOR - 112))
+    return [(0.88, wall), (1.0, floor)]
+
+
+def bus_interior(ctx, t, m):
+    """Inside a city bus with panoramic windows, paired seats and overhead grab rails."""
+    wall = r_(-2400, -700, 4800, 1800, "#26384A")
+    wall += r_(-1180, 105, 2360, 360, "#B9D9E7", 18, extra=' stroke="#526A7D" stroke-width="14"')
+    for x in (-780, -260, 260, 780):
+        wall += '<line x1="%s" y1="105" x2="%s" y2="465" stroke="#71889A" stroke-width="10"/>' % (f(x), f(x))
+    wall += '<path d="M-1500 20 L1500 20 M-1500 70 L1500 70" stroke="#D3DCE4" stroke-width="16" stroke-linecap="round"/>'
+    for x in range(-1200, 1300, 180):
+        wall += '<path d="M%s 70 q-35 20 -24 72 q12 20 24 0 q12 -20 0 -72" fill="none" stroke="#D3DCE4" stroke-width="8"/>' % f(x)
+    floor = r_(-2400, FLOOR - 28, 4800, 800, "#4B5866")
+    floor += r_(-2400, FLOOR - 28, 4800, 22, "#A9B8C8")
+    for x in (-950, -320, 310, 940):
+        floor += r_(x, FLOOR - 250, 300, 38, "#D2A56F", 10)
+        floor += r_(x + 16, FLOOR - 420, 268, 180, "#47758E", 24)
+        floor += r_(x + 30, FLOOR - 405, 238, 145, "#6B9BB2", 22)
+        floor += r_(x + 22, FLOOR - 42, 20, 42, "#273444", 5)
+        floor += r_(x + 255, FLOOR - 42, 20, 42, "#273444", 5)
+    floor += r_(-120, FLOOR - 170, 240, 170, "#8A9BAA", 8)
+    return [(0.88, wall), (1.0, floor)]
+
+
+BACKGROUNDS = {"bedroom": bedroom, "living_room": living_room, "office": office, "kitchen": kitchen,
+               "classroom": classroom, "library": library, "cafe": cafe, "store": store,
+               "hospital": hospital, "gym": gym, "bus_interior": bus_interior, "park": park,
                "street": street, "social": social, "abstract": abstract, "corridor": corridor}
