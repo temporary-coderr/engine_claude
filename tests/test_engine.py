@@ -330,7 +330,8 @@ class BrainTests(unittest.TestCase):
         self.assertEqual(rep["source"], "llm")
         sc = plan["scenes"][0]
         self.assertEqual((sc["start"], sc["end"], sc["background"], sc["mood"]), (0.0, 20.0, "abstract", "day"))
-        self.assertEqual(sc["actors"][0]["look"], "leo")
+        self.assertIn(sc["actors"][0]["look"], ("sam", "ben", "kai"))
+        self.assertNotEqual(sc["actors"][0]["id"], "leo")
         self.assertNotIn("talk", json.dumps(sc["actors"]))
         self.assertEqual(sc["props"], []); self.assertLessEqual(len(sc["terms"]), 2)
         self.assertLessEqual(len(sc["terms"][0]["text"]), 40)
@@ -527,25 +528,51 @@ class BrainTests(unittest.TestCase):
         self.assertIn("pick_up", c["action_syntax"])
 
 
-    def test_creator_story_opening_uses_story_hook_not_city_road(self):
+    def test_creator_story_opening_is_not_replaced_with_fixed_host_template(self):
         plan = {"cues": [
             {"text": "This is a story about a boy in New York. His name was Alex.", "start": 0, "end": 2},
             {"text": "Alex was 22. He had one dream. To be famous.", "start": 2, "end": 4},
             {"text": "Every day, he posted videos and checked likes and followers.", "start": 4, "end": 7}],
-            "scenes": [{"id": "s1", "start": 0, "end": 5, "background": "street",
+            "scenes": [{"id": "s1", "start": 0, "end": 5, "background": "social",
                         "camera": {"preset": "pull_out"},
-                        "actors": [{"id": "leo", "look": "leo", "x": 0, "view": "back",
+                        "actors": [{"id": "alex", "look": "sam", "x": -180, "view": "back",
                                     "poses": [[0, "stand"]]}],
-                        "props": [{"type": "car", "x": 250, "y": 800, "scale": 2.0}]}]}
+                        "props": [{"type": "asset", "asset_id": "smartphone", "x": 300, "y": 680}]}]}
         warnings = brainmod._enforce_opening_hook(plan)
         scene = plan["scenes"][0]
-        self.assertEqual(scene["background"], "bedroom")
-        self.assertFalse(any(p["type"] == "car" for p in scene["props"]))
-        self.assertEqual(scene["actors"][0]["view"], "side")
-        self.assertEqual(scene["actors"][0]["poses"][0][1], "sit+phone")
-        self.assertTrue(any(p["type"] == "workstation" for p in scene["props"]))
-        self.assertTrue(any("creator-at-work" in warning for warning in warnings))
+        self.assertEqual(scene["background"], "social")
+        self.assertEqual(scene["camera"]["preset"], "pull_out")
+        self.assertEqual(scene["actors"][0]["id"], "alex")
+        self.assertEqual(scene["actors"][0]["view"], "back")
+        self.assertTrue(any(p["type"] == "asset" and p.get("asset_id") == "smartphone" for p in scene["props"]))
+        self.assertFalse(any(p["type"] == "workstation" for p in scene["props"]))
+        self.assertFalse(any("creator-at-work" in warning for warning in warnings))
         self.assertEqual(w.check_plan(plan), [])
+
+    def test_named_story_lead_replaces_default_host_and_gets_non_host_look(self):
+        plan = {"cues": [
+            {"text": "Let's call him David. He worked quietly in a busy office.", "start": 0, "end": 3}],
+            "scenes": [
+                {"id": "s1", "start": 0, "end": 1.5, "background": "office",
+                 "actors": [{"id": "leo", "look": "leo", "poses": [[0, "stand"]]}]},
+                {"id": "s2", "start": 1.5, "end": 3, "background": "library",
+                 "actors": [{"id": "david", "look": "leo", "poses": [[0, "think"]]}]}]}
+        brainmod._demote_default_host(plan)
+        warnings = brainmod._diversify_named_cast(plan)
+        a, b = plan["scenes"][0]["actors"][0], plan["scenes"][1]["actors"][0]
+        self.assertEqual(a["id"], "david")
+        self.assertEqual(a["look"], b["look"])
+        self.assertIn(a["look"], ("sam", "ben", "kai"))
+        self.assertTrue(warnings)
+
+    def test_story_composition_profiles_are_stable_but_not_one_template(self):
+        a = [{"text": "David watched people at work and quietly saved money."}]
+        b = [{"text": "Anna feared speaking in class and learned to face her anxiety."}]
+        first = brainmod._story_visual_profile(a)
+        second = brainmod._story_visual_profile(b)
+        self.assertEqual(first, brainmod._story_visual_profile(a))
+        self.assertNotEqual(first[0], second[0])
+
 
     def test_city_name_alone_does_not_keep_unsupported_vehicle(self):
         plan = {"cues": [{"text": "A young man lived in New York.", "start": 0, "end": 3}],
