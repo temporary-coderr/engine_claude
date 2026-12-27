@@ -249,8 +249,9 @@ def build_scene(text, start, end, idx, prev_bg):
         s["actors"] = [_leo(lx, [[0, "stand"], [0.5, "think", 0.7]])]
         s["props"] = [{"type": "thought_bubble", "x": lx + 190, "y": 270, "from": [-100, 110], "icon": icon, "w": 230, "h": 150, "show": [0.9, None]}]
     elif "background" not in s:
-        fallback_backgrounds = ("living_room", "library", "store", "hospital", "gym", "bus_interior",
-                                "park", "cafe", "street", "office", "bedroom", "classroom", "social", "abstract", "corridor")
+        # Use neutral fallback settings only; specialized new environments are selected
+        # when the narration actually names or implies that place.
+        fallback_backgrounds = ("park", "cafe", "street", "office", "bedroom", "classroom", "social", "abstract")
         fallback_choices = [b for b in fallback_backgrounds if b != prev_bg]
         bg = loc or fallback_choices[idx % len(fallback_choices)]
         s.update(background=bg, mood=mood)
