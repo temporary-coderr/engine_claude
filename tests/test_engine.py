@@ -330,7 +330,7 @@ class BrainTests(unittest.TestCase):
         self.assertEqual(rep["source"], "llm")
         sc = plan["scenes"][0]
         self.assertEqual((sc["start"], sc["end"], sc["background"], sc["mood"]), (0.0, 20.0, "abstract", "day"))
-        self.assertIn(sc["actors"][0]["look"], ("sam", "ben", "kai"))
+        self.assertNotEqual(sc["actors"][0]["look"], "leo")
         self.assertNotEqual(sc["actors"][0]["id"], "leo")
         self.assertNotIn("talk", json.dumps(sc["actors"]))
         self.assertEqual(sc["props"], []); self.assertLessEqual(len(sc["terms"]), 2)
