@@ -10,6 +10,12 @@ TERMS = ["spotlight effect", "illusion of transparency", "self-consciousness", "
          "procrastination", "motivation", "empathy", "perception", "attention", "memory", "habit", "stress"]
 
 LOCATIONS = [
+    ("hospital", r"\b(hospital|clinic|doctor|physician|nurse|patient|medical appointment|recovery room)\b"),
+    ("gym", r"\b(gym|workout|workouts|exercise|training|weights|treadmill|fitness)\b"),
+    ("library", r"\b(library|bookshelf|reading room|study hall|research archive)\b"),
+    ("store", r"\b(store|shop|supermarket|grocery|checkout|cashier|shopping aisle)\b"),
+    ("living_room", r"\b(living room|family room|sofa|couch|fireplace|family at home)\b"),
+    ("bus_interior", r"\b(inside the bus|on the bus|bus ride|bus interior|bus seats)\b"),
     ("office", r"\b(office|work|boss|meeting|colleague|coworker|presentation|desk|job)\b"),
     ("classroom", r"\b(class|classroom|school|teacher|student|lecture|exam)\b"),
     ("cafe", r"\b(caf[eé]|restaurant|dinner|lunch|waiter)\b"),
@@ -243,7 +249,10 @@ def build_scene(text, start, end, idx, prev_bg):
         s["actors"] = [_leo(lx, [[0, "stand"], [0.5, "think", 0.7]])]
         s["props"] = [{"type": "thought_bubble", "x": lx + 190, "y": 270, "from": [-100, 110], "icon": icon, "w": 230, "h": 150, "show": [0.9, None]}]
     elif "background" not in s:
-        bg = loc or [b for b in ("park", "cafe", "street", "office", "bedroom", "classroom", "social", "abstract") if b != prev_bg][idx % 7]
+        fallback_backgrounds = ("living_room", "library", "store", "hospital", "gym", "bus_interior",
+                                "park", "cafe", "street", "office", "bedroom", "classroom", "social", "abstract", "corridor")
+        fallback_choices = [b for b in fallback_backgrounds if b != prev_bg]
+        bg = loc or fallback_choices[idx % len(fallback_choices)]
         s.update(background=bg, mood=mood)
         if bg == "office":
             s["actors"] = [_leo(-56, [[0, "sit+type"], [0.9, "sit+" + (emo_pose if emo_pose != "stand" else "think"), 0.6]])]
@@ -255,6 +264,33 @@ def build_scene(text, start, end, idx, prev_bg):
         elif bg == "cafe":
             s["actors"] = [_leo(lx, [[0, "stand"], [0.7, emo_pose, 0.6]], hold="cup")]
             s["props"] = [{"type": "cafe_table", "x": 330, "y": 740, "z": 55}]
+        elif bg == "living_room":
+            s["actors"] = [_leo(-220, [[0, "sit+think"], [d * .5, "sit+" + (emo_pose if emo_pose != "stand" else "smile"), .55]])]
+            s["props"] = [{"type": "bookshelf", "x": 560, "y": 720},
+                          {"type": "lamp", "x": 420, "y": 620, "on": .75}]
+        elif bg == "library":
+            s["actors"] = [_leo(-180, [[0, "stand"], [d * .45, "think", .5]], hold="book")]
+            s["props"] = [{"type": "bookshelf", "x": 560, "y": 720},
+                          {"type": "asset", "asset_id": "open_book", "x": 250, "y": 690, "scale": .9, "motion": "still"}]
+        elif bg == "store":
+            s["actors"] = [_leo(-210, [[0, "stand+think"], [d * .5, "confident", .5]])]
+            s["props"] = [{"type": "wallet", "x": 260, "y": 670, "cash": True, "opened": .5},
+                          {"type": "asset", "asset_id": "credit_card", "x": 520, "y": 660, "scale": .8, "motion": "still"}]
+        elif bg == "hospital":
+            s["actors"] = [_leo(-235, [[0, "sit+think"], [d * .5, "worry", .5]]),
+                           {"id": "doctor", "look": "doctor", "x": 235, "y": 720,
+                            "poses": [[0, "stand"], [d * .5, "listen", .4]]}]
+            s["props"] = [{"type": "chair", "x": -235, "y": 720},
+                          {"type": "chair", "x": 235, "y": 720}]
+        elif bg == "gym":
+            s["actors"] = [_leo(-120, [[0, "stand"], [d * .5, "confident", .5]])]
+            s["props"] = [{"type": "bench", "x": 520, "y": 740},
+                          {"type": "asset", "asset_id": "running_shoe", "x": 360, "y": 690, "scale": .85, "motion": "still"}]
+        elif bg == "bus_interior":
+            s["actors"] = [_leo(-180, [[0, "sit+think"], [d * .5, emo_pose, .5]]),
+                           {"id": "passenger", "look": "kai", "x": 380, "y": 720,
+                            "poses": [[0, "sit"], [d * .6, "think", .4]]}]
+            s["props"] = []
         else:
             s["actors"] = [_leo(lx, [[0, "stand"], [0.7, emo_pose, 0.6]])]
             s["props"] = []
