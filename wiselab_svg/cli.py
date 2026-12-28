@@ -38,6 +38,8 @@ def main(argv=None):
     m = sub.add_parser("make", help="narration (+audio) -> MP4, fully automatic")
     common(m); m.add_argument("out"); m.add_argument("--audio"); m.add_argument("--workers", type=int, default=1)
     m.add_argument("--plan-out", help="also save the plan used"); m.add_argument("--captions", action="store_true")
+    m.add_argument("--no-music", action="store_true", help="disable the original background music")
+    m.add_argument("--no-sfx", action="store_true", help="disable narration-synced sound effects")
     r = sub.add_parser("render", help="scene plan -> SVG frames")
     r.add_argument("plan"); r.add_argument("--out", required=True); r.add_argument("--fps", type=int)
     r.add_argument("--start", type=float, default=0.0); r.add_argument("--end", type=float)
@@ -56,7 +58,8 @@ def main(argv=None):
         plan = _plan_from_args(a)
         if a.plan_out:
             json.dump(plan, open(a.plan_out, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
-        print(make_video(Project(plan), a.out, a.audio, workers=a.workers, captions=a.captions))
+        print(make_video(Project(plan), a.out, a.audio, workers=a.workers, captions=a.captions,
+                          music=not a.no_music, sound_effects=not a.no_sfx))
     else:
         pr = Project.from_file(a.plan)
         if a.cmd == "render":

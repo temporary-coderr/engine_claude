@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 
+from .audio import write_soundscape
 from .brain import Brain, GeminiLLM, GroqLLM, OpenRouterLLM, HuggingFaceLoRALLM, LLMError
 from .output import render_frames, rasterize_available
 from .scene import Project
@@ -39,23 +40,40 @@ def get_brain(kind="gemini", model=None, api_key=None):
     raise ValueError("unknown brain provider: %s" % kind)
 
 
-def make_video(project, out_path, audio=None, fps=None, crf=20, workers=1, captions=False, keep_frames=None):
+def make_video(project, out_path, audio=None, fps=None, crf=20, workers=1, captions=False,
+               keep_frames=None, music=True, sound_effects=True):
     ff = shutil.which("ffmpeg")
     if not ff or rasterize_available() != "ffmpeg-librsvg" and not rasterize_available():
         raise RuntimeError("ffmpeg with librsvg (or another rasterizer) is required to encode video")
     fps = fps or project.fps
     work = keep_frames or tempfile.mkdtemp(prefix="wiselab_")
+    audio_temp = tempfile.TemporaryDirectory(prefix="wiselab_audio_")
     try:
         render_frames(project, work, fps=fps, captions=captions, workers=workers)
-        cmd = [ff, "-hide_banner", "-loglevel", "error", "-y", "-framerate", str(fps), "-i", os.path.join(work, "frame_%06d.svg")]
+        soundscape = os.path.join(audio_temp.name, "wise-lab-soundscape.wav")
+        write_soundscape(project, soundscape, music=music, sound_effects=sound_effects)
+
+        cmd = [ff, "-hide_banner", "-loglevel", "error", "-y",
+               "-framerate", str(fps), "-i", os.path.join(work, "frame_%06d.svg")]
         if audio:
-            cmd += ["-i", audio]
-        cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-r", str(fps)]
+            cmd += ["-i", audio, "-i", soundscape]
+            cmd += [
+                "-filter_complex",
+                "[1:a]aresample=44100,volume=1.0[voice];"
+                "[2:a]aresample=44100,volume=1.0[bed];"
+                "[voice][bed]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]",
+                "-map", "0:v:0", "-map", "[aout]"
+            ]
+        else:
+            cmd += ["-i", soundscape, "-map", "0:v:0", "-map", "1:a:0"]
+        cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf),
+                "-r", str(fps), "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart"]
         if audio:
-            cmd += ["-c:a", "aac", "-shortest"]
+            cmd += ["-shortest"]
         cmd.append(out_path)
         subprocess.run(cmd, check=True)
     finally:
+        audio_temp.cleanup()
         if not keep_frames:
             shutil.rmtree(work, ignore_errors=True)
     return out_path

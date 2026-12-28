@@ -157,6 +157,20 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
 CINEMATIC VISUAL DESIGN — PREMIUM WISE-LAB LOOK
 10. DEPTH AND 2.5D ART DIRECTION: compose each shot in three readable planes: foreground framing elements, a detailed midground action/set, and a quieter background with atmospheric separation. Use the renderer's depth layers and z values deliberately so foreground objects pass in front of the action and distant scenery stays behind it. Use scale, overlap, perspective lines, lighting contrast and contact shadows to create a dimensional 2.5D look while preserving the clean 2D comic/vector identity. Do not request photorealistic 3D.
 11. OBJECT DESIGN: major story objects must feel like designed hero props, not tiny generic icons. Prefer the exact detailed asset-library object when available; stage it at believable scale and height, with a clear silhouette and breathing room. For a story-critical object missing from the library, use one carefully composed custom_svg illustration with multiple vector shapes, highlights, shadow shapes and restrained details. Use consistent perspective, coherent light direction, material cues (wood, glass, metal, fabric, paper) and a limited palette. Never add detail that obscures the object's meaning. Do not invent asset IDs or unsupported renderer features.
+FINANCIAL OBJECTS MUST BE LITERAL AND STORY-SPECIFIC
+When narration mentions money, cash, dollars, a paycheck, salary, wages or income, show recognizable physical
+money—not a payment terminal, blank card, generic coin badge or abstract rectangle. Prefer cash_stack or
+cash_bill at hero-object scale (about 1.2-1.6), with visible banknote edges and a dollar emblem. When it says
+coins or change, show coin_stack. For saving/depositing, show cash moving toward a piggy_bank, wallet or bank;
+for spending/purchasing, show cash leaving a wallet or a credit_card being used with a receipt/checkout; for
+payday/income, show a paycheck or banknotes being received/counting; for investing, show money alongside a
+clear rising investment_chart. Match the physical action to the actual verb in the narration. Use actor.actions
+and prop attachment when a person is handling, counting, receiving, handing over or putting away money.
+A named dollar amount should appear as a meaningful amount label only when supplied by the script; never
+invent numeric balances or text. Keep the money artwork large, isolated from faces, grounded on a counter or
+table, or use an intentional close-up. Do not repeat one static cash icon in every finance scene: change the
+object/action according to income → spending → saving → investment beats.
+
 12. CINEMATOGRAPHY: treat each scene as a shot in a short film. Use environmental wides to establish place, medium shots for human action, close-up inserts for important objects, over-the-shoulder and profile views for perspective, overhead compositions for plans/decisions, and graphic-metaphor shots for abstract psychology. Use camera movement only when it supports the beat: slow push-in for realization/intimacy, pull-out for consequence/reveal, lateral pan for discovery or movement across a space, focus for a character or object reveal, and hold for a deliberate emotional pause. Avoid repeating the same camera move in adjacent scenes. Do not use constant camera shake. Make the opening shot visually distinctive and legible before adding movement.
 13. CAMERA AND DEPTH SAFETY: use only camera presets listed in the capability catalog. Keep important faces and hero objects inside the safe frame throughout camera movement. Camera motion should be smooth and restrained; no fast random zooms, jitter or excessive movement. Build parallax through layered scene depth rather than pretending every object is at the same distance. A wide shot must actually show the environment; a close-up must make its subject large enough to read.
 14. MOTION DIRECTION: every scene should have one primary action and, where useful, one secondary environmental motion (rain, clock hands, chart drawing, moving vehicle, drifting conceptual graphic). Use pose keyframes and actor.actions to show a clear before → action → after progression. For a physical interaction, choreograph the actor's hand to the prop: reach → grasp → lift/carry/use → place/release. Make the prop follow the hand only while held by using attach_to/attach_window; then settle it at release_to. For a door, the actor should reach toward the handle while the door's open track changes. Keep physical objects grounded and contact points believable. Do not animate every object simultaneously; intentional stillness is cinematic too.
@@ -854,6 +868,83 @@ def _enforce_story_actions(plan):
     return plan
 
 
+def _enforce_money_visuals(plan):
+    """Guarantee a readable money object when the narration explicitly discusses finances."""
+    finance_re = re.compile(
+        r"\b(money|cash|dollars?|banknotes?|paycheck|salary|salaries|wages?|income|earnings?|"
+        r"savings?|saving|saved|deposit|bank account|invest(?:ment|ing)?|spent|spend|spending|"
+        r"purchase|purchased|bought|buy|cost|price|credit card|debit card|payment|loan|"
+        r"retirement fund|piggy bank)\b|\$\s?\d+", re.I)
+    save_re = re.compile(r"\b(save|saving|saved|savings|deposit|bank account|piggy bank)\b", re.I)
+    invest_re = re.compile(r"\b(invest(?:ment|ing)?|retirement fund|portfolio|compound(?:ing)?)\b", re.I)
+    spend_re = re.compile(r"\b(spent|spend|spending|purchase|purchased|bought|buy|checkout|credit card|debit card|payment|cost|price|loan)\b", re.I)
+    card_re = re.compile(r"\b(credit card|debit card|swipe|tap(?:ped)? (?:his|her|the )?card|card payment)\b", re.I)
+    income_re = re.compile(r"\b(paycheck|salary|salaries|wages?|income|earn(?:ed|ings?)?|payday|paid)\b", re.I)
+
+    for sc in plan.get("scenes") or []:
+        start, end = float(sc.get("start", 0)), float(sc.get("end", 0))
+        cue_text = " ".join(str(c.get("text", "")) for c in (plan.get("cues") or [])
+                            if float(c.get("start", 0)) < end and float(c.get("end", 0)) > start)
+        story = (str(sc.get("text", "")) + " " + cue_text).strip()
+        if not finance_re.search(story):
+            continue
+
+        if invest_re.search(story):
+            wanted = ["cash_stack", "investment_chart"]
+        elif save_re.search(story):
+            wanted = ["cash_stack", "piggy_bank"]
+        elif spend_re.search(story):
+            wanted = ["cash_stack", "credit_card" if card_re.search(story) else "receipt"]
+        elif income_re.search(story):
+            wanted = ["cash_stack", "cash_bill"]
+        else:
+            wanted = ["cash_stack"]
+
+        actors = sc.setdefault("actors", [])
+        props = sc.setdefault("props", [])
+        actor_x = []
+        for actor in actors:
+            x = actor.get("x", 0)
+            if isinstance(x, (list, tuple)) and x and isinstance(x[0], (list, tuple)):
+                x = x[0][1]
+            try:
+                actor_x.append(float(x))
+            except (TypeError, ValueError):
+                pass
+        center = sum(actor_x) / len(actor_x) if actor_x else 0.0
+
+        if len(wanted) == 1 and not actors:
+            positions = [0]
+        elif len(wanted) > 1 and not actors:
+            positions = [-260, 260]
+        elif len(wanted) > 1 and center > 120:
+            positions = [-620, -340]
+        elif len(wanted) > 1 and center < -120:
+            positions = [340, 620]
+        elif len(wanted) > 1:
+            positions = [-360, 360]
+        elif center > 120:
+            positions = [-380]
+        elif center < -120:
+            positions = [380]
+        else:
+            positions = [340]
+
+        existing = {
+            p.get("asset_id") for p in props
+            if p.get("type") == "asset" and p.get("asset_id")
+        }
+        for i, name in enumerate(wanted):
+            if name in existing:
+                continue
+            scale = 1.35 if not actors and len(wanted) == 1 else (1.18 if len(wanted) > 1 else 1.35)
+            props.append({
+                "type": "asset", "asset_id": name, "x": positions[i], "y": 820,
+                "scale": scale, "motion": "still", "show": [0, None], "z": 66
+            })
+    return plan
+
+
 def _opening_story_text(plan):
     """Use the first few narration cues to understand the opening hook, not just the first sentence."""
     cues = plan.get("cues") or []
@@ -1307,6 +1398,7 @@ class Brain:
                 prev = self.llm(SYSTEM, _user_prompt(segs, fmt, hint, errors, prev))
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 plan = _enforce_story_actions(plan)
+                plan = _enforce_money_visuals(plan)
                 warns.extend(_enforce_opening_hook(plan))
                 warns.extend(_demote_default_host(plan))
                 warns.extend(_diversify_named_cast(plan))
@@ -1335,6 +1427,7 @@ class Brain:
             raise RuntimeError("LLM plan failed: %s" % "; ".join(map(str, report["errors"][-3:])))
         plan = plan_from_narration(segs, fmt=fmt, fps=fps)
         plan["cues"] = segs
+        plan = _enforce_money_visuals(plan)
         opening_warnings = _enforce_opening_hook(plan)
         cast_warnings = _demote_default_host(plan)
         cast_warnings.extend(_diversify_named_cast(plan))

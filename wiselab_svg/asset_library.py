@@ -10,7 +10,7 @@ _GROUPS = {
  "technology":"smartphone tablet laptop desktop_monitor headphones earbuds smartwatch game_controller camera television wifi_router".split(),
  "study":"open_book notebook textbook pencil pen pencil_case backpack desk_calendar sticky_notes paper_stack calculator graduation_cap lunchbox report_card envelope".split(),
  "health":"brain heart lungs medical_cross medicine_bottle thermometer stethoscope first_aid_kit sleep_mask water_bottle yoga_mat".split(),
- "finance":"cash_stack credit_card coin_purse bank_building receipt shopping_cart price_tag piggy_bank investment_chart wallet_coin".split(),
+ "finance":"cash_stack cash_bill coin_stack credit_card coin_purse bank_building receipt shopping_cart price_tag piggy_bank investment_chart wallet_coin".split(),
  "transport":"car_taxi city_bus bicycle scooter train airplane traffic_light road_sign suitcase".split(),
  "social":"chat_bubbles message_notification phone_call group_people handshake gift_party birthday_cake coffee_to_go".split(),
  "psychology":"dopamine_spark habit_loop stress_cloud anxiety_knot focus_target thought_cloud idea_bulb memory_folder brain_network sleep_cycle progress_badge".split(),
@@ -24,7 +24,20 @@ ASSET_CATALOG = {}
 for category, names in _GROUPS.items():
     for i, name in enumerate(names):
         ASSET_CATALOG[name] = {"category":category,"description":name.replace("_"," "),"color":_COLORS[(i+len(category))%len(_COLORS)]}
-ASSET_DOCS = {n:"%s story object; use when narration mentions or strongly implies %s. Params: x,y,scale(0.65-1.5),show."%(v["category"],v["description"]) for n,v in ASSET_CATALOG.items()}
+_ASSET_VISUAL_GUIDES = {
+    "cash_stack": "recognizable layered stack of green US-style banknotes with a visible dollar emblem",
+    "cash_bill": "single large US-style banknote with border engraving and a clear dollar emblem",
+    "coin_stack": "several thick gold coins stacked in a readable pile",
+    "credit_card": "recognizable bank card with chip and stripe; use only for card payments",
+    "coin_purse": "open coin purse with visible coins",
+    "wallet_coin": "leather wallet with a prominent dollar coin",
+    "piggy_bank": "pink piggy bank with coin slot and a coin being saved",
+    "bank_building": "recognizable bank building with columns and dollar emblem",
+    "receipt": "long paper checkout receipt with item lines and a total",
+    "investment_chart": "rising investment bars and an upward trend line",
+    "price_tag": "hanging price tag with a clear dollar symbol",
+}
+ASSET_DOCS = {n:"%s story object; use when narration mentions or strongly implies %s. Visual: %s. Params: x,y,scale(0.65-1.5),show."%(v["category"],v["description"],_ASSET_VISUAL_GUIDES.get(n,v["description"])) for n,v in ASSET_CATALOG.items()}
 ASSET_EXAMPLES = {n:{"asset_id":n,"x":180,"y":690,"scale":1.0} for n in ASSET_CATALOG}
 
 
@@ -200,6 +213,112 @@ def render_asset(ctx,t,P,age,rem):
                '<path d="M-112 -52 Q0 -124 112 -52 V-20 H-112 Z" fill="#6FAF78"/>'
                '<circle cx="-56" cy="-126" r="30" fill="#E8B28C"/><circle cy="-140" r="34" fill="#D89A76"/><circle cx="58" cy="-126" r="30" fill="#E8B28C"/>'
                '<path d="M-96 -56 Q-56 -112 -16 -56 M-48 -52 Q0 -132 48 -52 M18 -56 Q58 -112 98 -56" fill="%s"/>')%(ink,c)
+    if name=="cash_stack":
+        art = (
+            '<rect x="-132" y="-112" width="236" height="112" rx="9" fill="#8BC69A" stroke="#214E3B" stroke-width="8"/>'
+            '<rect x="-120" y="-126" width="236" height="112" rx="9" fill="#B6DDB7" stroke="#214E3B" stroke-width="8"/>'
+            '<rect x="-106" y="-164" width="236" height="112" rx="9" fill="#D5E8B5" stroke="#214E3B" stroke-width="8"/>'
+            '<rect x="-88" y="-148" width="200" height="80" rx="5" fill="none" stroke="#4E956B" stroke-width="4"/>'
+            '<circle cx="12" cy="-108" r="31" fill="#E9C46A" stroke="#4E956B" stroke-width="5"/>'
+            '<text x="12" y="-96" font-size="43" font-weight="900" text-anchor="middle" fill="#214E3B">$</text>'
+            '<path d="M-74 -130 H-48 M70 -130 H94 M-74 -84 H-48 M70 -84 H94" stroke="#4E956B" stroke-width="5"/>'
+            '<path d="M-116 -174 L-82 -188 H112" fill="none" stroke="#FFFFFF" stroke-width="6" opacity=".7"/>'
+        )
+    elif name=="cash_bill":
+        art = (
+            '<rect x="-148" y="-102" width="296" height="102" rx="10" fill="#B5D9A7" stroke="#214E3B" stroke-width="9"/>'
+            '<rect x="-132" y="-88" width="264" height="74" rx="6" fill="none" stroke="#4D936A" stroke-width="4"/>'
+            '<circle cx="0" cy="-51" r="34" fill="#E9C46A" stroke="#4D936A" stroke-width="5"/>'
+            '<text x="0" y="-36" font-size="48" font-weight="900" text-anchor="middle" fill="#214E3B">$</text>'
+            '<circle cx="-104" cy="-51" r="17" fill="#DDEBCB" stroke="#4D936A" stroke-width="4"/>'
+            '<circle cx="104" cy="-51" r="17" fill="#DDEBCB" stroke="#4D936A" stroke-width="4"/>'
+            '<path d="M-78 -82 H-40 M40 -20 H78" stroke="#4D936A" stroke-width="5"/>'
+        )
+    elif name=="coin_stack":
+        art = (
+            '<path d="M-116 -18 H116 V0 H-116 Z" fill="#C58B2A" stroke="#6D4A16" stroke-width="7"/>'
+            '<ellipse cx="0" cy="-18" rx="116" ry="24" fill="#F2C45D" stroke="#8E641D" stroke-width="8"/>'
+            '<path d="M-96 -56 H96 V-38 H-96 Z" fill="#D99F36" stroke="#8E641D" stroke-width="6"/>'
+            '<ellipse cx="0" cy="-56" rx="96" ry="22" fill="#F7D779" stroke="#8E641D" stroke-width="7"/>'
+            '<path d="M-72 -92 H72 V-76 H-72 Z" fill="#D99F36" stroke="#8E641D" stroke-width="6"/>'
+            '<ellipse cx="0" cy="-92" rx="72" ry="19" fill="#FFE39A" stroke="#8E641D" stroke-width="7"/>'
+            '<text x="0" y="-80" font-size="31" font-weight="900" text-anchor="middle" fill="#8E641D">$</text>'
+            '<path d="M-90 -18 V-4 M90 -18 V-4 M-70 -56 V-42 M70 -56 V-42" stroke="#FFF0B8" stroke-width="5"/>'
+        )
+    elif name=="credit_card":
+        art = (
+            '<rect x="-150" y="-102" width="300" height="102" rx="14" fill="#243B59" stroke="#14243A" stroke-width="9"/>'
+            '<rect x="-138" y="-88" width="276" height="24" rx="6" fill="#E76F51"/>'
+            '<rect x="-112" y="-48" width="52" height="34" rx="7" fill="#E9C46A" stroke="#A7792E" stroke-width="4"/>'
+            '<path d="M-86 -47 V-14 M-111 -31 H-61" stroke="#A7792E" stroke-width="3"/>'
+            '<path d="M22 -36 H116 M22 -18 H88" stroke="#D8E2ED" stroke-width="7" stroke-linecap="round"/>'
+            '<circle cx="105" cy="-76" r="8" fill="#FFFFFF" opacity=".85"/>'
+        )
+    elif name=="coin_purse":
+        art = (
+            '<path d="M-104 -108 Q-120 -160 -64 -174 Q0 -194 64 -174 Q120 -160 104 -108 L126 -18 Q0 28 -126 -18 Z" fill="#B86C55" stroke="#603D3B" stroke-width="9"/>'
+            '<path d="M-90 -112 Q0 -78 90 -112" fill="none" stroke="#E9C46A" stroke-width="13"/>'
+            '<path d="M-58 -174 Q-50 -214 0 -210 Q50 -214 58 -174" fill="none" stroke="#603D3B" stroke-width="12"/>'
+            '<ellipse cx="-38" cy="-121" rx="23" ry="13" fill="#F6D77C" stroke="#8E641D" stroke-width="5"/>'
+            '<ellipse cx="28" cy="-132" rx="23" ry="13" fill="#F6D77C" stroke="#8E641D" stroke-width="5"/>'
+            '<path d="M-70 -38 Q0 -8 70 -38" fill="none" stroke="#E7A18B" stroke-width="7"/>'
+        )
+    elif name=="wallet_coin":
+        art = (
+            '<path d="M-142 -128 Q-142 -148 -118 -148 H112 Q140 -148 140 -120 V-18 Q140 0 118 0 H-116 Q-142 0 -142 -24 Z" fill="#7B4B39" stroke="#432D2A" stroke-width="9"/>'
+            '<path d="M-130 -94 H112 Q140 -94 140 -64 V-28 H-130 Z" fill="#A66B4D" stroke="#432D2A" stroke-width="6"/>'
+            '<rect x="28" y="-94" width="112" height="58" rx="14" fill="#C58A5B" stroke="#432D2A" stroke-width="6"/>'
+            '<circle cx="82" cy="-65" r="9" fill="#F5D37E" stroke="#8E641D" stroke-width="4"/>'
+            '<circle cx="-42" cy="-154" r="49" fill="#F2C45D" stroke="#8E641D" stroke-width="8"/>'
+            '<text x="-42" y="-137" font-size="59" font-weight="900" text-anchor="middle" fill="#8E641D">$</text>'
+        )
+    elif name=="piggy_bank":
+        art = (
+            '<ellipse cx="-4" cy="-82" rx="112" ry="76" fill="#E88D91" stroke="#7B4353" stroke-width="9"/>'
+            '<path d="M-68 -134 L-92 -204 L-24 -164 Z M18 -154 L62 -208 L70 -128 Z" fill="#E88D91" stroke="#7B4353" stroke-width="8" stroke-linejoin="round"/>'
+            '<ellipse cx="104" cy="-76" rx="41" ry="31" fill="#F4B4A8" stroke="#7B4353" stroke-width="7"/>'
+            '<circle cx="112" cy="-82" r="5" fill="#7B4353"/><circle cx="132" cy="-82" r="5" fill="#7B4353"/>'
+            '<circle cx="48" cy="-112" r="7" fill="#26364A"/>'
+            '<path d="M-74 -12 V0 M-18 -8 V0 M56 -10 V0" stroke="#7B4353" stroke-width="15" stroke-linecap="round"/>'
+            '<path d="M-30 -154 H34" stroke="#7B4353" stroke-width="10" stroke-linecap="round"/>'
+            '<circle cx="2" cy="-190" r="28" fill="#F2C45D" stroke="#8E641D" stroke-width="6"/>'
+            '<text x="2" y="-180" font-size="32" font-weight="900" text-anchor="middle" fill="#8E641D">$</text>'
+        )
+    elif name=="bank_building":
+        art = (
+            '<path d="M-150 -118 L0 -220 L150 -118 Z" fill="#D9E4EF" stroke="#26364A" stroke-width="9" stroke-linejoin="round"/>'
+            '<rect x="-140" y="-116" width="280" height="18" fill="#E9C46A" stroke="#26364A" stroke-width="7"/>'
+            '<rect x="-132" y="-98" width="264" height="82" fill="#F7F1E3" stroke="#26364A" stroke-width="8"/>'
+            '<path d="M-96 -94 V-20 M-32 -94 V-20 M32 -94 V-20 M96 -94 V-20" stroke="#6B8798" stroke-width="17"/>'
+            '<rect x="-150" y="-18" width="300" height="18" fill="#C7D1DC" stroke="#26364A" stroke-width="7"/>'
+            '<path d="M-120 -1 H120 M-100 -24 H100" stroke="#26364A" stroke-width="7"/>'
+            '<circle cx="0" cy="-160" r="28" fill="#E9C46A" stroke="#8E641D" stroke-width="5"/>'
+            '<text x="0" y="-149" font-size="32" font-weight="900" text-anchor="middle" fill="#8E641D">$</text>'
+        )
+    elif name=="receipt":
+        art = (
+            '<path d="M-88 -218 H88 V-16 L68 -4 L48 -16 L28 -4 L8 -16 L-12 -4 L-32 -16 L-52 -4 L-72 -16 L-88 -4 Z" fill="#FFFDF5" stroke="#657487" stroke-width="7"/>'
+            '<text x="0" y="-180" font-size="25" font-weight="900" text-anchor="middle" fill="#26364A">RECEIPT</text>'
+            '<path d="M-62 -150 H62 M-62 -124 H38 M-62 -98 H52 M-62 -72 H24" stroke="#8795A5" stroke-width="7" stroke-linecap="round"/>'
+            '<path d="M-62 -42 H62" stroke="#26364A" stroke-width="5"/>'
+            '<text x="0" y="-19" font-size="32" font-weight="900" text-anchor="middle" fill="#2A9D8F">$</text>'
+        )
+    elif name=="investment_chart":
+        art = (
+            '<path d="M-142 -24 V-196 M-142 -24 H148" stroke="#26364A" stroke-width="10" stroke-linecap="round"/>'
+            '<rect x="-112" y="-104" width="38" height="80" rx="5" fill="#6CB6A0"/>'
+            '<rect x="-52" y="-132" width="38" height="108" rx="5" fill="#4A9C82"/>'
+            '<rect x="8" y="-158" width="38" height="134" rx="5" fill="#2A9D8F"/>'
+            '<rect x="68" y="-188" width="38" height="164" rx="5" fill="#E9C46A"/>'
+            '<path d="M-118 -126 L-52 -154 L8 -180 L92 -218" fill="none" stroke="#E76F51" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+            '<path d="M72 -218 H92 V-198" fill="none" stroke="#E76F51" stroke-width="9" stroke-linecap="round"/>'
+        )
+    elif name=="price_tag":
+        art = (
+            '<path d="M-132 -162 H24 L132 -54 L24 0 H-132 Z" fill="#F3C66B" stroke="#805D28" stroke-width="9" stroke-linejoin="round"/>'
+            '<circle cx="-86" cy="-82" r="13" fill="#FFF1C6" stroke="#805D28" stroke-width="6"/>'
+            '<text x="24" y="-64" font-size="47" font-weight="900" text-anchor="middle" fill="#805D28">$</text>'
+        )
     elif family=="technology":
         art='<rect x="-76" y="-166" width="152" height="166" rx="22" fill="%s" stroke="%s" stroke-width="9"/><rect x="-62" y="-148" width="124" height="122" rx="12" fill="#BFE6FF"/><path d="M-50 -112 Q-8 -145 42 -108 T52 -56" fill="none" stroke="%s" stroke-width="9"/><circle cy="-12" r="6" fill="#fff"/>'%(c,ink,c)
     elif family=="kitchen":

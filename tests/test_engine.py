@@ -103,6 +103,14 @@ class Character(unittest.TestCase):
         with self.assertRaises(ValueError):
             one_scene("office", actors=[{"id": "lead", "actions": [{"type": "teleport", "start": 0}]}])
 
+
+    def test_cash_and_coin_assets_have_distinct_readable_vector_art(self):
+        cash = one_scene("office", props=[{"type": "asset", "asset_id": "cash_stack", "x": 0, "y": 720}]).svg_at(1)
+        coins = one_scene("office", props=[{"type": "asset", "asset_id": "coin_stack", "x": 0, "y": 720}]).svg_at(1)
+        self.assertNotEqual(cash, coins)
+        self.assertIn("font-size", cash)
+        self.assertIn("font-size", coins)
+
     def test_attached_object_tracks_hand_and_renders(self):
         pr = one_scene("office", actors=[{
             "id": "lead", "x": -100, "poses": [[0, "stand"]],
