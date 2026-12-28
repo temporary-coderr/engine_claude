@@ -1253,12 +1253,6 @@ class HuggingFaceLoRALLM:
             raise LLMError("local LoRA generation failed: %s" % e) from e
 
 
-class Brain:
-    """llm: callable(system:str, user:str)->str. Pass GeminiLLM() for Gemini; any callable works (tests use a fake)."""
-
-    def __init__(self, llm=None, max_tries=3, fallback=True):
-        self.llm, self.max_tries, self.fallback = llm, max_tries, fallback
-
 def _minimum_scene_count(total):
     """Long-form stories must be broken into real visual beats, not one held shot."""
     if total <= 60:
@@ -1295,6 +1289,13 @@ def _scene_plan_quality_problems(plan, segs):
         )
     return problems
 
+
+
+class Brain:
+    """llm: callable(system:str, user:str)->str. Pass GeminiLLM() for Gemini; any callable works (tests use a fake)."""
+
+    def __init__(self, llm=None, max_tries=3, fallback=True):
+        self.llm, self.max_tries, self.fallback = llm, max_tries, fallback
 
     def plan(self, narration, fmt="16:9", fps=30, total=None, hint=None):
         segs = _segments(narration, total)
