@@ -539,7 +539,7 @@ class Project:
             (nxt and d_n > 0 and T_ >= scene.end - d_n / 2) or
             (prv and d_p > 0 and T_ < scene.start + d_p / 2)
         )
-        if in_transition or scene.children:
+        if in_transition or scene.children or scene.animation_style != "parallax_2_5d":
             body = self.svg_at(T_, captions)
             blank = self._svg_layer_document("")
             return {
