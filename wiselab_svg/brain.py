@@ -1259,7 +1259,7 @@ class Brain:
     def __init__(self, llm=None, max_tries=3, fallback=True):
         self.llm, self.max_tries, self.fallback = llm, max_tries, fallback
 
-    def _minimum_scene_count(total):
+def _minimum_scene_count(total):
     """Long-form stories must be broken into real visual beats, not one held shot."""
     if total <= 60:
         return 1
@@ -1296,7 +1296,7 @@ def _scene_plan_quality_problems(plan, segs):
     return problems
 
 
-def plan(self, narration, fmt="16:9", fps=30, total=None, hint=None):
+    def plan(self, narration, fmt="16:9", fps=30, total=None, hint=None):
         segs = _segments(narration, total)
         report = {"source": None, "tries": 0, "warnings": [], "errors": []}
         errors = prev = None
