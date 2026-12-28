@@ -968,46 +968,48 @@ def _enforce_money_visuals(plan):
 
 
 def _enforce_animation_style_mix(plan):
-    """Keep the planner visually hybrid even when a model omits the optional style field."""
+    """Assign three distinct, narration-aware animation modes when enough scenes exist."""
     scenes = plan.get("scenes") or []
-    if len(scenes) < 4:
-        return plan
-    styles = {sc.get("animation_style", "vector_cinematic") for sc in scenes}
-    if len(styles - {"vector_cinematic"}) >= 2:
-        return plan
+    candidates = []
+    for scene in scenes:
+        if scene.get("split"):
+            continue
+        scene_text = str(scene.get("text", ""))
+        for cue in (plan.get("cues") or []):
+            if (float(cue.get("start", 0)) < float(scene.get("end", 0))
+                    and float(cue.get("end", 0)) > float(scene.get("start", 0))):
+                scene_text += " " + str(cue.get("text", ""))
+        candidates.append((scene, scene_text.lower()))
 
-    def scene_text(sc):
-        cue_text = " ".join(str(c.get("text", "")) for c in (plan.get("cues") or [])
-                            if float(c.get("start", 0)) < float(sc.get("end", 0))
-                            and float(c.get("end", 0)) > float(sc.get("start", 0)))
-        return (str(sc.get("text", "")) + " " + cue_text).lower()
-
-    candidates = [(i, sc, scene_text(sc)) for i, sc in enumerate(scenes)
-                  if sc.get("animation_style", "vector_cinematic") == "vector_cinematic"
-                  and not sc.get("split")]
-    if not candidates:
+    if len(candidates) < 3:
+        for scene, _ in candidates:
+            scene.setdefault("animation_style", "vector_cinematic")
         return plan
 
-    def choose(pattern, fallback):
+    # Prefer a scene whose narration actually calls for the treatment. If there is
+    # no clear match, use the next unused scene so each visual grammar is distinct.
+    assignments = (
+        ("parallax_2_5d",
+         r"\b(open|opened|close|closed|pick|picked|hold|held|reach|walk|enter|leave|place|put|take|turn|touch|hand|pill|bottle|door|desk|table|nurse|clinic)\b"),
+        ("comic_panels",
+         r"\b(before|after|instead|while|whereas|versus|compare|compared|different|contrast|memory|flashback)\b"),
+        ("motion_graphics",
+         r"\b(because|therefore|mechanism|process|expectation|brain|effect|cycle|signal|response|pattern|perception|prediction)\b"),
+    )
+    used = set()
+    for style, pattern in assignments:
         rx = re.compile(pattern, re.I)
-        return next((sc for _, sc, text in candidates if rx.search(text)), fallback)
+        chosen = next((scene for scene, text in candidates
+                       if id(scene) not in used
+                       and rx.search(text)), None)
+        if chosen is None:
+            chosen = next((scene for scene, _ in candidates if id(scene) not in used), None)
+        if chosen is not None:
+            chosen["animation_style"] = style
+            used.add(id(chosen))
 
-    # A physical setting/action becomes a layered 2.5D shot.
-    parallax = choose(r"\b(open|opened|close|closed|pick|picked|hold|held|reach|walk|enter|leave|place|put|take|turn|touch|hand|pill|bottle|door|desk|table)\b",
-                      candidates[0][1])
-    parallax["animation_style"] = "parallax_2_5d"
-
-    # Comparisons and explanations get a deliberately different visual grammar.
-    comic = choose(r"\b(before|after|instead|while|whereas|versus|\bvs\b|compare|compared|different)\b",
-                   next((sc for _, sc, _ in candidates if sc is not parallax), None))
-    if comic and comic is not parallax:
-        comic["animation_style"] = "comic_panels"
-
-    graphics = choose(r"\b(because|therefore|mechanism|process|expectation|brain|effect|cycle|signal|response|pattern)\b",
-                      next((sc for _, sc, _ in candidates if sc not in (parallax, comic)), None))
-    if graphics and graphics not in (parallax, comic):
-        graphics["animation_style"] = "motion_graphics"
-
+    for scene, _ in candidates:
+        scene.setdefault("animation_style", "vector_cinematic")
     return plan
 
 
