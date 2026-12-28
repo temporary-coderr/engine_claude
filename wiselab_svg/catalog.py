@@ -12,6 +12,15 @@ DYNAMIC_POSES = ["walk", "wave", "talk", "gesture", "explain", "shrug", "nod", "
 ICONS = ["question", "exclaim", "heart", "warning", "clock", "bulb", "eye", "x", "check", "people", "brain",
          "magnifier", "star", "phone", "tshirt", "spark"]
 
+ANIMATION_STYLE_DOCS = {
+    "vector_cinematic": "premium 2D vector character rig, detailed props and cinematic camera language",
+    "parallax_2_5d": "separate back/mid/front transparent planes; FFmpeg raster compositor adds depth parallax and subtle atmospheric separation",
+    "comic_panels": "split compositions for before/after, memory, contrast or simultaneous viewpoints; raster finishing adds ink frame and panel gutters",
+    "motion_graphics": "editorial diagrams, timelines, comparison charts and causal models with purposeful animated reveals",
+    "object_macro": "hero-object insert with a close focus camera and readable scale; the object must carry the narrated beat",
+    "atmospheric_cinema": "environment-led emotional shots with restrained light, weather, grain and negative space",
+}
+
 BACKGROUND_DOCS = {
     "bedroom": "private bedroom, night, sleep, solitude and self-reflection (bed, lamp, window)",
     "living_room": "shared home life, family conversations, waiting or quiet domestic moments (sofa, gallery wall, coffee table)",
@@ -106,6 +115,7 @@ def capabilities():
         "action_syntax": "Actor actions are scene-local timed objects: {type,start,duration,hand,target}. target=[world_x,world_y]. Sequence reach/grasp/pick_up/carry/put_down/release; attach props with attach_to, attach_hand, attach_window and optional release_to.",
         "cameras": CAMERAS,
         "transitions": TRANSITIONS,
+        "animation_styles": ANIMATION_STYLE_DOCS,
         "icons": ICONS,
         "props": {k: PROP_DOCS.get(k, "") for k in PROPS},
         "assets": ASSET_CATALOG,
@@ -114,7 +124,8 @@ def capabilities():
 
 def prompt_catalog():
     c = capabilities()
-    lines = ["BACKGROUNDS:"] + ["  %s: %s" % kv for kv in c["backgrounds"].items()]
+    lines = ["ANIMATION STYLES:"] + ["  %s: %s" % kv for kv in c["animation_styles"].items()]
+    lines += ["BACKGROUNDS:"] + ["  %s: %s" % kv for kv in c["backgrounds"].items()]
     lines += ["MOODS: " + ", ".join(c["moods"]) + "  (anxious = tense/uneasy, dusk/night = introspective, warm = comfort, cool = clinical/analytic)",
               "LOOKS (characters): choose the look that fits each story role; ava, sam, mia, ben, kai, leo, elder_man (silver hair, moustache, age lines), doctor (white-coat medical professional). The Leo look is the WISE-LAB host mascot: use it ONLY when the scripted character is actually named Leo or the user explicitly requests the host. Never assign Leo to David, Jack, Anna, Alex or another named protagonist. Use distinct non-host looks for story cast and keep each person consistent across all scenes. Use look='elder_man' for every elderly man and look='doctor' for doctors.",
               "POSES: " + ", ".join(c["poses_static"]) + " | dynamic: " + ", ".join(c["poses_dynamic"]),
