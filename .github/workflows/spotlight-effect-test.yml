@@ -149,7 +149,12 @@ jobs:
       - name: Render MP4
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          # Uses the current OpenRouter default (Gemma 4) with openrouter/free failover.
+          # Keep the model response bounded; large free-model completions can truncate.
+          OPENROUTER_MAX_TOKENS: "12000"
+          # A shared free-provider outage must not block the test render. The brain
+          # still tries its configured model routes first, then uses the validated
+          # deterministic scene director if both routes are unavailable.
+          OPENROUTER_ALLOW_RULES_FALLBACK: "1"
         shell: bash
         run: |
           set -euo pipefail
