@@ -695,7 +695,7 @@ def _bind_custom_backgrounds(plan, scenes, segs, warns):
                 if _num(cue.get("start"), 0.0) < end and _num(cue.get("end"), 0.0) > start:
                     text_parts.append(str(cue.get("text", "")))
             scene_text = " ".join(text_parts).lower()
-            score = sum(1 for token in tokens if re.search(r"\\b" + re.escape(token) + r"\\b", scene_text))
+            score = sum(1 for token in tokens if re.search(r"\b" + re.escape(token) + r"\b", scene_text))
             if score:
                 ranked.append((score, scene))
         if ranked:
