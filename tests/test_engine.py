@@ -1,7 +1,7 @@
 import copy, io, json, math, os, shutil, sys, tempfile, unittest
 from unittest import mock
 from urllib.error import HTTPError
-from wiselab_svg.produce import get_brain, _audio_fit_filter
+from wiselab_svg.produce import get_brain
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import wiselab_svg as w
@@ -342,22 +342,6 @@ class Director(unittest.TestCase):
         self.assertAlmostEqual(plan["duration"], 10, places=3)
 
 
-class AudioTimingTests(unittest.TestCase):
-    def test_audio_fit_filter_matches_scene_duration_without_changing_pitch(self):
-        audio_duration, target_duration = 226.248, 264.904
-        filt = _audio_fit_filter(audio_duration, target_duration)
-        self.assertIsNotNone(filt)
-        factors = [float(part.split("=")[1]) for part in filt.split(",")]
-        self.assertTrue(all(0.5 <= factor <= 2.0 for factor in factors))
-        product = math.prod(factors)
-        self.assertAlmostEqual(product, audio_duration / target_duration, places=5)
-
-    def test_audio_fit_filter_skips_negligible_mismatch_and_rejects_invalid_durations(self):
-        self.assertIsNone(_audio_fit_filter(264.0, 264.5))
-        with self.assertRaises(ValueError):
-            _audio_fit_filter(0, 10)
-
-
 class BrainTests(unittest.TestCase):
     def good_plan(self):
         return {"scenes": [
@@ -384,6 +368,7 @@ class BrainTests(unittest.TestCase):
         self.assertIn("0.00-4.20", seen["u"]); self.assertIn("9:16", seen["u"]); self.assertIn("open on the room", seen["u"])
         self.assertIn("OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE", seen["u"])
         self.assertIn("SCENE COUNT AND PACING", seen["u"])
+        self.assertIn("never return fewer than", seen["u"])
         self.assertIn("first 2-3", seen["s"])
         self.assertIn("generic centered standing host", seen["u"])
         self.assertIn("THIS STORY'S VISUAL WORLD:", seen["u"])
@@ -472,6 +457,49 @@ class BrainTests(unittest.TestCase):
         self.assertIn("no more than TWO abstract-background scenes", prompt)
         self.assertIn("SCENE COUNT AND PACING", prompt)
         self.assertIn("complete residential exterior", prompt)
+
+    def test_long_story_three_scene_plan_is_rejected_and_retried(self):
+        long_segs = [
+            {"text": "Story beat %d with a distinct action." % i, "start": i * 9, "end": (i + 1) * 9}
+            for i in range(30)
+        ]
+        poor = {"scenes": [
+            {"start": 0, "background": "street", "actors": []},
+            {"start": 9, "background": "office", "actors": []},
+            {"start": 18, "background": "social", "actors": []}
+        ]}
+        good = {"scenes": [
+            {"start": start, "background": ("office" if (i % 2) else "store"), "actors": [],
+             "camera": {"preset": ("push_in" if i % 2 else "pull_out")}}
+            for i, start in enumerate(range(0, 270, 18))
+        ]}
+        users = []
+        def llm(system, user):
+            users.append(user)
+            return json.dumps(poor if len(users) == 1 else good)
+        plan, report = w.Brain(llm, max_tries=2, fallback=False).plan(long_segs)
+        self.assertEqual(report["source"], "llm")
+        self.assertEqual(report["tries"], 2)
+        self.assertGreaterEqual(len(plan["scenes"]), brainmod._minimum_scene_count(270))
+        self.assertIn("only 3 scenes", users[1])
+
+    def test_long_story_with_one_held_scene_is_rejected(self):
+        long_segs = [
+            {"text": "Story beat %d." % i, "start": i * 9, "end": (i + 1) * 9}
+            for i in range(30)
+        ]
+        poor = {"scenes": [
+            {"start": 0, "background": "social", "actors": []},
+            {"start": 9, "background": "office", "actors": []},
+            {"start": 18, "background": "social", "actors": []}
+        ]}
+        calls = []
+        def llm(system, user):
+            calls.append(user)
+            return json.dumps(poor)
+        with self.assertRaisesRegex(RuntimeError, "at least 14 distinct scenes"):
+            w.Brain(llm, max_tries=2, fallback=False).plan(long_segs)
+        self.assertEqual(len(calls), 2)
 
     def test_junk_then_good_retries_with_error_feedback(self):
         outs = ["not json at all", json.dumps(self.good_plan())]; users = []

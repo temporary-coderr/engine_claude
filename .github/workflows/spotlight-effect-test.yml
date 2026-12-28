@@ -127,7 +127,7 @@ jobs:
           generated=0
           for attempt in 1 2 3; do
             echo "Edge TTS attempt $attempt/3"
-            if edge-tts --voice en-US-AndrewNeural --rate=-10% --file narration_for_tts.txt --write-media wise-lab-narration.mp3; then
+            if edge-tts --voice en-US-AndrewNeural --rate=+5% --file narration_for_tts.txt --write-media wise-lab-narration.mp3; then
               if [[ -s wise-lab-narration.mp3 ]]; then generated=1; break; fi
             fi
             rm -f wise-lab-narration.mp3

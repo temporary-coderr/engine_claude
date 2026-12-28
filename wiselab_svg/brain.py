@@ -1162,13 +1162,14 @@ def _user_prompt(segs, fmt, hint, errors, prev):
     opening = " ".join(s["text"].strip() for s in segs[:3])
     profile_name, profile_guidance = _story_visual_profile(segs)
     world_key, world_label, world_guidance = _story_world(segs)
-    target_scenes = max(8, min(36, int(round(segs[-1]["end"] / 9.5))))
+    target_scenes = max(8, min(30, int(round(segs[-1]["end"] / 14.0))))
     pacing_guidance = (
         "SCENE COUNT AND PACING: Aim for about %d distinct visual scenes across this %.1f-second film. "
-        "Most visual beats should last 7-12 seconds. Split a narration segment when it contains multiple "
-        "different physical actions or locations; do not hold one unchanged illustration for 15-25 seconds. "
-        "When a location returns, change the shot scale, camera angle, character blocking and story object."
-        % (target_scenes, segs[-1]["end"])
+        "For long stories over one minute, never return fewer than %d scenes. Most scenes should cover one or "
+        "two adjacent narration beats, usually 10-18 seconds. Never let one scene cover the rest of the script. "
+        "Each separate action, decision, purchase, location change or time jump needs its own visual beat. "
+        "When a location returns, change shot scale, camera angle, character blocking and story object."
+        % (target_scenes, segs[-1]["end"], _minimum_scene_count(segs[-1]["end"]))
     )
     world_guardrail = ""
     if world_key == "money_status":
@@ -1258,7 +1259,44 @@ class Brain:
     def __init__(self, llm=None, max_tries=3, fallback=True):
         self.llm, self.max_tries, self.fallback = llm, max_tries, fallback
 
-    def plan(self, narration, fmt="16:9", fps=30, total=None, hint=None):
+    def _minimum_scene_count(total):
+    """Long-form stories must be broken into real visual beats, not one held shot."""
+    if total <= 60:
+        return 1
+    return max(6, min(36, int((total + 19.999) // 20)))
+
+
+def _scene_plan_quality_problems(plan, segs):
+    """Reject technically valid plans that visually abandon most of a long story."""
+    total = float(segs[-1]["end"])
+    required = _minimum_scene_count(total)
+    scenes = sorted((scene for scene in plan.get("scenes", []) if isinstance(scene, dict)),
+                    key=lambda scene: _num(scene.get("start"), 0.0))
+    problems = []
+    if len(scenes) < required:
+        problems.append(
+            "visual quality: only %d scenes for a %.1f-second story; at least %d distinct scenes are required. "
+            "Create story-specific scenes throughout the narration; do not let the final scene absorb the remaining "
+            "timeline." % (len(scenes), total, required)
+        )
+    spans = []
+    for index, scene in enumerate(scenes):
+        start = _num(scene.get("start"), 0.0)
+        end = _num(scene.get("end"), _num(scenes[index + 1].get("start"), total)
+                   if index + 1 < len(scenes) else total)
+        spans.append((end - start, scene.get("id", "scene")))
+    max_span = max(32.0, total * 0.12)
+    too_long = [(duration, sid) for duration, sid in spans if duration > max_span]
+    if too_long:
+        duration, sid = max(too_long)
+        problems.append(
+            "visual quality: scene %s lasts %.1f seconds (maximum %.1f). Split it into separate narrated events "
+            "with different settings, actions, object shots or character blocking." % (sid, duration, max_span)
+        )
+    return problems
+
+
+def plan(self, narration, fmt="16:9", fps=30, total=None, hint=None):
         segs = _segments(narration, total)
         report = {"source": None, "tries": 0, "warnings": [], "errors": []}
         errors = prev = None
@@ -1278,6 +1316,11 @@ class Brain:
             except ValueError as e:
                 errors = str(e)
                 report["errors"].append(errors)
+                continue
+            quality_problems = _scene_plan_quality_problems(plan, segs)
+            if quality_problems:
+                errors = quality_problems
+                report["errors"].extend(quality_problems)
                 continue
             problems = check_plan(plan)
             if not problems:
