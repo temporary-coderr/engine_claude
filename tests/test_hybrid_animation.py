@@ -63,14 +63,22 @@ class HybridAnimationStyleTests(unittest.TestCase):
 
     def test_rules_fallback_keeps_hybrid_story_styles(self):
         segments = [
-            {"text": "Anna arrives at the clinic in Chicago.", "start": 0, "end": 2},
-            {"text": "She opens a small medicine bottle.", "start": 2, "end": 4},
-            {"text": "A nurse gives her a tablet and water.", "start": 4, "end": 6},
-            {"text": "Before the tablet, her headache felt intense.", "start": 6, "end": 8},
-            {"text": "After waiting, Anna reports less pain.", "start": 8, "end": 10},
-            {"text": "The brain expectation response can change perception.", "start": 10, "end": 12},
-            {"text": "A placebo has no active medicine.", "start": 12, "end": 14},
-            {"text": "It is not a cure and does not replace medical care.", "start": 14, "end": 16},
+            {"text":"Anna arrives at the clinic in Chicago.","start":0,"end":4},
+            {"text":"She opens a small medicine bottle.","start":4,"end":8},
+            {"text":"A nurse gives her a tablet and water.","start":8,"end":12},
+            {"text":"Before the tablet, her headache feels intense.","start":12,"end":16},
+            {"text":"She sits in the quiet treatment room.","start":16,"end":20},
+            {"text":"After waiting, Anna reports less pain.","start":20,"end":24},
+            {"text":"The brain expectation response can change perception.","start":24,"end":28},
+            {"text":"Her symptoms are real, not imaginary.","start":28,"end":32},
+            {"text":"The research team explains the inactive tablet.","start":32,"end":36},
+            {"text":"The pill contained no active medicine.","start":36,"end":40},
+            {"text":"The treatment ritual shaped her expectations.","start":40,"end":44},
+            {"text":"Expectation can influence how pain is experienced.","start":44,"end":48},
+            {"text":"This effect is not a magic cure.","start":48,"end":52},
+            {"text":"It does not treat every illness.","start":52,"end":56},
+            {"text":"Placebos must not replace appropriate medical care.","start":56,"end":60},
+            {"text":"Anna understands the connection between mind and body.","start":60,"end":64},
         ]
 
         def unavailable_model(system, prompt):
