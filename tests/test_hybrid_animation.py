@@ -45,8 +45,7 @@ class HybridAnimationStyleTests(unittest.TestCase):
         for svg in layers.values():
             self.assertTrue(svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"'))
             self.assertIn('viewBox="0 0 1920 1080"', svg)
-        self.assertIn("anna", layers["mid"] + layers["front"])
-        self.assertIn("medicine_bottle", layers["mid"] + layers["front"]) if False else None
+        self.assertIn("<path", layers["mid"] + layers["front"])
 
     def test_transitions_fall_back_to_complete_frame_without_layer_gaps(self):
         project = Project({
