@@ -17,7 +17,7 @@ from .character import HOLD, pose_dict
 from .director import _segments, plan_from_narration
 from .palette import LOOKS, MOODS
 from .props import PROPS
-from .scene import Project
+from .scene import Project, ANIMATION_STYLES
 from .validate import validate_svg
 
 SYSTEM = """You are the creative director and motion-design brain of WISE-LAB, an English psychology and
@@ -155,6 +155,23 @@ OPENING SCENE (CRITICAL — make every story feel like a different film): The sc
    story-critical visuals the library cannot represent, not ordinary decoration.
 
 CINEMATIC VISUAL DESIGN — PREMIUM WISE-LAB LOOK
+9. HYBRID ANIMATION STYLE SELECTION (REQUIRED ON EVERY SCENE): set the scene field
+   "animation_style" to exactly one of:
+   - "vector_cinematic": the existing premium 2D rig, animated props, layered vector environments and restrained camera.
+   - "parallax_2_5d": reserve for shots with clearly separable distant background, midground action and foreground framing/hero objects.
+     Give the three planes real spatial separation and overlap. The raster compositor moves the planes at different rates,
+     so do not draw one giant foreground object that hides the entire frame.
+   - "comic_panels": use for contrast, memory fragments, before/after, competing interpretations or simultaneous viewpoints.
+     Prefer a purposeful split scene with two distinct compositions; keep each panel's visual information different.
+   - "motion_graphics": use when the narration explains a mechanism, sequence, comparison, feedback loop, data relationship
+     or psychological model. Build a topic-specific diagram from real labelled objects, not decorative circles.
+   - "object_macro": use when a physical object carries the story beat. Make it the hero of the shot; use camera preset
+     "focus" or "rack_focus" with a target at the object's world position and a zoom strong enough for the object to read.
+   - "atmospheric_cinema": reserve for emotional or environmental beats where light, rain, room tone, haze or negative space
+     strengthen the feeling. Use a real environment and a restrained visual cue; never add random particles as filler.
+   Use at least three different styles in a story with 8 or more scenes when the narration supports them. Do not rotate
+   styles mechanically: the visual mode must explain why this beat should look different from the previous beat.
+   A story should feel like an intentionally edited short film, not one template with different props.
 10. DEPTH AND 2.5D ART DIRECTION: compose each shot in three readable planes: foreground framing elements, a detailed midground action/set, and a quieter background with atmospheric separation. Use the renderer's depth layers and z values deliberately so foreground objects pass in front of the action and distant scenery stays behind it. Use scale, overlap, perspective lines, lighting contrast and contact shadows to create a dimensional 2.5D look while preserving the clean 2D comic/vector identity. Do not request photorealistic 3D.
 11. OBJECT DESIGN: major story objects must feel like designed hero props, not tiny generic icons. Prefer the exact detailed asset-library object when available; stage it at believable scale and height, with a clear silhouette and breathing room. For a story-critical object missing from the library, use one carefully composed custom_svg illustration with multiple vector shapes, highlights, shadow shapes and restrained details. Use consistent perspective, coherent light direction, material cues (wood, glass, metal, fabric, paper) and a limited palette. Never add detail that obscures the object's meaning. Do not invent asset IDs or unsupported renderer features.
 FINANCIAL OBJECTS MUST BE LITERAL AND STORY-SPECIFIC
@@ -187,7 +204,7 @@ TECHNICAL RULES
 - Actors: {"id","look","x","y":720,"flip":1|-1,"view":"front|three_quarter|side|back","poses":[[t,"pose",blend_seconds?],...],"actions":[{"type","start","duration","hand":"right|left","target":[x,y]}],"hold"?}. Use view="side" for walking profiles, sitting/reading in profile, looking at a phone from the side, and entering/leaving; use "three_quarter" for angled conversation/reaction and "back" for looking away. Do not reuse front view for every scene. Keep the same look and view consistent within a continuous action. x may be keyframes (e.g. walking in: [[0,-500],[3,-100]] with pose 'walk' until arrival then 'stand'). flip=-1 faces left.
 - CHARACTER ACTION RIG: use actor.actions for deliberate body actions instead of relying on a static pose label. Supported action types are listed in CHARACTER ACTIONS in the catalog. Action times are scene-local. Use world-space target coordinates [x,y] for reach/point/push/pull/open/turn_handle and choose hand="right" or "left". Reach uses two-joint IK; grasp closes fingers; pick_up reaches, grips and lifts; carry keeps the grip; put_down lowers then releases; handoff opens the hand at the end. Multiple actions on one actor form a chronological action sequence. Use short overlapping pose keys only when an emotional pose also needs to change.
 - OBJECT CONTACT: a physical prop can follow a character hand with "attach_to":"actor_id", "attach_hand":"right|left", "attach_window":[grasp_time,release_time], optional "attach_offset":[dx,dy], and optional "release_to":[x,y]. Give the prop's x/y as its resting/start position. Keep actor action timing, grasp/release times and prop attachment times aligned. A held object must move with the hand, not float beside the character. Use attach_offset to place its grip point in the palm.
-- Scene: {"id","start","end","text","background","mood","actors":[],"props":[{"type",...params,"attach_to"?,"attach_hand"?,"attach_window"?,"attach_offset"?,"release_to"?,"show"?,"z"?}],
+- Scene: {"id","animation_style","start","end","text","background","mood","actors":[],"props":[{"type",...params,"attach_to"?,"attach_hand"?,"attach_window"?,"attach_offset"?,"release_to"?,"show"?,"z"?}],
   "terms":[{"text","at","until","pos":"top|upper|mid","color"?,"sub"?}],"camera":{"preset"},"transition":{"type","duration"}}
 - Split screen: omit actors/props at top level and give "split":{"a":{...child scene...,"label"},"b":{...}}.
 - A "portrait":{...} object inside an actor/prop overrides fields in 9:16.
@@ -469,6 +486,11 @@ def _clean_colors(value, warns, sid):
 def _repair_scene(sc, d, warns, top=True):
     sid = sc.get("id", "?")
     _clean_colors(sc, warns, sid)
+    style = sc.get("animation_style", "vector_cinematic")
+    if style not in ANIMATION_STYLES:
+        warns.append("%s: unsupported animation_style %r -> vector_cinematic" % (sid, style))
+        style = "vector_cinematic"
+    sc["animation_style"] = style
     bg_aliases = {"apartment": "bedroom", "home": "bedroom", "bus_stop": "street", "bus stop": "street"}
     if sc.get("background") in bg_aliases:
         sc["background"] = bg_aliases[sc["background"]]
@@ -945,6 +967,50 @@ def _enforce_money_visuals(plan):
     return plan
 
 
+def _enforce_animation_style_mix(plan):
+    """Keep the planner visually hybrid even when a model omits the optional style field."""
+    scenes = plan.get("scenes") or []
+    if len(scenes) < 4:
+        return plan
+    styles = {sc.get("animation_style", "vector_cinematic") for sc in scenes}
+    if len(styles - {"vector_cinematic"}) >= 2:
+        return plan
+
+    def scene_text(sc):
+        cue_text = " ".join(str(c.get("text", "")) for c in (plan.get("cues") or [])
+                            if float(c.get("start", 0)) < float(sc.get("end", 0))
+                            and float(c.get("end", 0)) > float(sc.get("start", 0)))
+        return (str(sc.get("text", "")) + " " + cue_text).lower()
+
+    candidates = [(i, sc, scene_text(sc)) for i, sc in enumerate(scenes)
+                  if sc.get("animation_style", "vector_cinematic") == "vector_cinematic"
+                  and not sc.get("split")]
+    if not candidates:
+        return plan
+
+    def choose(pattern, fallback):
+        rx = re.compile(pattern, re.I)
+        return next((sc for _, sc, text in candidates if rx.search(text)), fallback)
+
+    # A physical setting/action becomes a layered 2.5D shot.
+    parallax = choose(r"\b(open|opened|close|closed|pick|picked|hold|held|reach|walk|enter|leave|place|put|take|turn|touch|hand|pill|bottle|door|desk|table)\b",
+                      candidates[0][1])
+    parallax["animation_style"] = "parallax_2_5d"
+
+    # Comparisons and explanations get a deliberately different visual grammar.
+    comic = choose(r"\b(before|after|instead|while|whereas|versus|\bvs\b|compare|compared|different)\b",
+                   next((sc for _, sc, _ in candidates if sc is not parallax), None))
+    if comic and comic is not parallax:
+        comic["animation_style"] = "comic_panels"
+
+    graphics = choose(r"\b(because|therefore|mechanism|process|expectation|brain|effect|cycle|signal|response|pattern)\b",
+                      next((sc for _, sc, _ in candidates if sc not in (parallax, comic)), None))
+    if graphics and graphics not in (parallax, comic):
+        graphics["animation_style"] = "motion_graphics"
+
+    return plan
+
+
 def _opening_story_text(plan):
     """Use the first few narration cues to understand the opening hook, not just the first sentence."""
     cues = plan.get("cues") or []
@@ -1399,6 +1465,8 @@ class Brain:
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 plan = _enforce_story_actions(plan)
                 plan = _enforce_money_visuals(plan)
+        plan = _enforce_animation_style_mix(plan)
+                plan = _enforce_animation_style_mix(plan)
                 warns.extend(_enforce_opening_hook(plan))
                 warns.extend(_demote_default_host(plan))
                 warns.extend(_diversify_named_cast(plan))
