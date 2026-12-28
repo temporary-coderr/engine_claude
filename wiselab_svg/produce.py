@@ -53,7 +53,7 @@ def _visual_filter_graph(project, layered):
         # This creates actual raster parallax rather than another SVG zoom instruction.
         filters.extend([
             "[0:v]format=rgba,scale=%d:%d,crop=%d:%d:x='(in_w-out_w)/2+2.0*sin(n/73)':y='(in_h-out_h)/2+1.2*cos(n/91)',gblur=sigma=0.35[wl_back]" % (width + 34, height + 34, width, height),
-            "[1:v]format=rgba,scale=%d:%d,crop=%d:%d:x='(in_w-out_w)/2+4.0*sin(n/59)':y='(in_h-out_h)/2+2.2*cos(n/77)'[wl_mid]" % (width + 24, height + 24, width, height),
+            "[1:v]format=rgba[wl_mid]",
             "[2:v]format=rgba,scale=%d:%d,crop=%d:%d:x='(in_w-out_w)/2+7.0*sin(n/47)':y='(in_h-out_h)/2+3.2*cos(n/63)'[wl_front]" % (width + 48, height + 48, width, height),
             "[wl_back][wl_mid]overlay=0:0:shortest=1:format=auto[wl_tmp]",
             "[wl_tmp][wl_front]overlay=0:0:shortest=1:format=auto[wl_base]",
