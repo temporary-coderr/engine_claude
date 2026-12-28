@@ -61,8 +61,16 @@ def sanitize_custom_svg(source, max_chars=6000, max_elements=80, min_elements=2)
             raise ValueError("custom SVG exceeds %d elements" % max_elements)
         if el.text and len(el.text) > 120:
             raise ValueError("custom SVG text is too long")
-        for key, value in el.attrib.items():
-            key = key.split("}")[-1]
+        for raw_key, value in list(el.attrib.items()):
+            key = raw_key.split("}")[-1]
+            if tag == "rect" and key in ("w", "h"):
+                canonical = "width" if key == "w" else "height"
+                if canonical in el.attrib:
+                    raise ValueError("custom SVG rectangle has conflicting %s and %s attributes" %
+                                     (key, canonical))
+                el.set(canonical, value)
+                del el.attrib[raw_key]
+                key = canonical
             if key not in _SVG_ATTRS:
                 raise ValueError("custom SVG attribute %s is not allowed" % key)
             if len(value) > 220 or "url(" in value.lower() or "http" in value.lower() or "javascript" in value.lower():

@@ -124,8 +124,8 @@ class Character(unittest.TestCase):
 class Rendering(unittest.TestCase):
     def test_ai_custom_background_renders_as_a_full_frame_world(self):
         art = (
-            '<rect x="-2400" y="-900" width="4800" height="2600" fill="#101B2D"/>'
-            '<rect x="-1800" y="80" width="620" height="700" fill="#243A59"/>'
+            '<rect x="-2400" y="-900" w="4800" h="2600" fill="#101B2D"/>'
+            '<rect x="-1800" y="80" w="620" h="700" fill="#243A59"/>'
             '<rect x="-1120" y="180" width="460" height="600" fill="#35516C"/>'
             '<rect x="-520" y="260" width="380" height="520" fill="#263D57"/>'
             '<rect x="120" y="150" width="540" height="650" fill="#2D4964"/>'
@@ -383,6 +383,7 @@ class BrainTests(unittest.TestCase):
             self.assertIn(k, seen["s"])
         self.assertIn("0.00-4.20", seen["u"]); self.assertIn("9:16", seen["u"]); self.assertIn("open on the room", seen["u"])
         self.assertIn("OPENING SHOT — STORY-SPECIFIC, NOT A TEMPLATE", seen["u"])
+        self.assertIn("SCENE COUNT AND PACING", seen["u"])
         self.assertIn("first 2-3", seen["s"])
         self.assertIn("generic centered standing host", seen["u"])
         self.assertIn("THIS STORY'S VISUAL WORLD:", seen["u"])
@@ -458,9 +459,19 @@ class BrainTests(unittest.TestCase):
         plan, warnings = brainmod.repair_plan(raw, segs)
         house_scene = next(scene for scene in plan["scenes"] if scene["id"] == "house")
         self.assertIn("#101B2D", house_scene["custom_background"])
+        self.assertIn('width="4800"', house_scene["custom_background"])
+        self.assertIn('height="2600"', house_scene["custom_background"])
+        self.assertNotIn(' w="4800"', house_scene["custom_background"])
         self.assertNotIn("custom_backgrounds", plan)
         self.assertTrue(any("matched custom environment" in warning for warning in warnings))
         self.assertIn("#101B2D", w.Project(plan).svg_at(15))
+
+    def test_money_story_prompt_requires_physical_financial_scenes(self):
+        money = [{"text": "Every payday he transferred money into savings, bought a used car, paid off a small house and retired.", "start": 0, "end": 40}]
+        prompt = brainmod._user_prompt(money, "16:9", None, None, None)
+        self.assertIn("no more than TWO abstract-background scenes", prompt)
+        self.assertIn("SCENE COUNT AND PACING", prompt)
+        self.assertIn("complete residential exterior", prompt)
 
     def test_junk_then_good_retries_with_error_feedback(self):
         outs = ["not json at all", json.dumps(self.good_plan())]; users = []

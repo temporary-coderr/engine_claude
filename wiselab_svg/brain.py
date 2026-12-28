@@ -41,14 +41,18 @@ Use it to create a new environment when no catalog background genuinely fits (fo
 archive, psychology laboratory, crowded school corridor, courtroom, train station, sports arena, or
 distinctive US street).
 Use the same safe SVG primitives/attributes as custom_svg; no outer <svg>, scripts, styles, images, links,
-filters, gradients, or URLs. Keep each custom background compact (usually 2,500-5,000 characters
-and about 28-65 vector elements) so the full scene plan still fits the model's output budget. Each custom
-background must be a complete environment, not a floating sticker, and should include a full-bleed base,
-recognizable architecture, foreground framing, midground details, practical light sources and story-specific
-set details. Avoid sparse rectangles and rows of decorative dots. Use at most THREE custom backgrounds in a
-video, and only when the existing catalog cannot tell the story; two strong original worlds are better than
-three rushed ones. Choose the most visually important locations. Reuse a custom world only when the story
-really returns to that place.
+filters, gradients, or URLs. For rectangles, always spell attributes as width and height (not w or h). Aim for
+30-55 meaningful vector elements and roughly 2,800-5,500 characters, within the output budget. Design a
+complete, recognizable place with foreground, middle distance and background depth: full-bleed ground/sky,
+a clear horizon or floor, complete architecture, windows/doors, foreground framing, practical lights,
+believable shadows and at least four small setting-specific details. Avoid giant blank walls, floating roofs,
+unconnected blocks, repeated circles, random dots or decorative clutter.
+For a residential exterior, show one primary complete home with a roofline, walls, front door, multiple windows,
+porch or steps, driveway and sidewalk, lawn, a mailbox, fence, one mature tree and shrubs/flowerbeds. Make
+the home recognizable at a glance; do not draw two detached blank rectangles with triangular roofs.
+Use at most THREE custom backgrounds in a video, and only when the existing catalog cannot tell the story;
+two strong original worlds are better than three rushed ones. Choose the most visually important locations.
+Reuse a custom world only when the story really returns to that place.
 For story-critical objects absent from the library, create a detailed custom_svg foreground illustration.
 Use custom_background for the world and custom_svg for objects; do not fake a new environment with piles
 of tiny stickers. Keep the WISE-LAB premium flat-vector/cinematic-comic look consistent while changing
@@ -685,11 +689,14 @@ def _bind_custom_backgrounds(plan, scenes, segs, warns):
             warns.append("unused custom background %s has no descriptive key" % name)
             continue
         ranked = []
-        for scene in scenes:
+        for scene_index, scene in enumerate(scenes):
             if scene.get("custom_background"):
                 continue
             start = _num(scene.get("start"), 0.0)
-            end = _num(scene.get("end"), start)
+            fallback_end = _num(segs[-1].get("end"), start)
+            if scene_index + 1 < len(scenes):
+                fallback_end = _num(scenes[scene_index + 1].get("start"), fallback_end)
+            end = _num(scene.get("end"), fallback_end)
             text_parts = [str(scene.get("text", ""))]
             for cue in segs:
                 if _num(cue.get("start"), 0.0) < end and _num(cue.get("end"), 0.0) > start:
@@ -997,10 +1004,15 @@ def _story_world(segs):
         ("money_status", "Money, Status & Financial Freedom",
          ("money", "rich", "broke", "saving", "savings", "spend", "spending", "invest", "investment",
           "dollar", "payday", "salary", "rent", "loan", "budget", "cash", "bank", "credit", "debt", "purchase"),
-         "Build a material world: US homes, supermarket aisles, checkout lanes, parking lots, bank interiors, "
-         "kitchen meal prep, receipts, price tags, wallets, cash and clear financial comparisons. Show the "
-         "difference between looking wealthy and building security through real objects and places. Do not "
-         "turn every money beat into a generic abstract chart or office scene."),
+         "Build a material world: US homes, supermarket aisles, checkout lanes, bank interiors, "
+         "kitchen meal prep, receipts, price tags, wallets, cash and clear financial comparisons. Stage "
+         "payday and savings as a visible paycheck-to-savings transfer; stage lunch spending at a diner or "
+         "checkout and home cooking in a real kitchen; stage car loans at a dealership or parking lot; stage "
+         "promotion in a meeting room; stage buying or paying off a house with a complete residential exterior; "
+         "stage retirement in a lived-in home, porch or garden. Use named objects and physical interactions, "
+         "not floating circles alone. Use no more than TWO abstract-background scenes in the whole video, "
+         "reserved for a clear visual comparison such as public appearance versus private financial security. "
+         "Never use abstract for a real action such as moving money or buying a home."),
         ("social_pressure", "Social Pressure & Group Behaviour",
          ("party", "friends", "friend", "crowd", "group", "peer", "popular", "lonely", "rejection",
           "judged", "staring", "embarrass", "belong", "social", "classmates", "strangers", "audience"),
@@ -1150,8 +1162,23 @@ def _user_prompt(segs, fmt, hint, errors, prev):
     opening = " ".join(s["text"].strip() for s in segs[:3])
     profile_name, profile_guidance = _story_visual_profile(segs)
     world_key, world_label, world_guidance = _story_world(segs)
+    target_scenes = max(8, min(36, int(round(segs[-1]["end"] / 9.5))))
+    pacing_guidance = (
+        "SCENE COUNT AND PACING: Aim for about %d distinct visual scenes across this %.1f-second film. "
+        "Most visual beats should last 7-12 seconds. Split a narration segment when it contains multiple "
+        "different physical actions or locations; do not hold one unchanged illustration for 15-25 seconds. "
+        "When a location returns, change the shot scale, camera angle, character blocking and story object."
+        % (target_scenes, segs[-1]["end"])
+    )
+    world_guardrail = ""
+    if world_key == "money_status":
+        world_guardrail = (
+            "MONEY STORY GUARDRAIL: No more than TWO abstract backgrounds in the entire plan. "
+            "Payday transfers, purchases, car decisions, promotions, house buying and retirement are "
+            "physical story events and must be shown in a believable real setting with relevant objects."
+        )
     lines += ["", "THIS STORY'S VISUAL WORLD: " + world_label + " [" + world_key + "]",
-              world_guidance,
+              world_guidance, pacing_guidance, world_guardrail,
               "Do not make this look like another video with a different protagonist. Change the actual settings, "
               "visual objects, scene architecture, supporting cast and dominant composition to match this script. "
               "Use custom_background for up to three locations that are not represented by a suitable catalog backdrop.",
