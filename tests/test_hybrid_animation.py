@@ -1,6 +1,6 @@
 import unittest
 
-from wiselab_svg.brain import SYSTEM, _enforce_animation_style_mix
+from wiselab_svg.brain import Brain, LLMError, SYSTEM, _enforce_animation_style_mix
 from wiselab_svg.scene import PlanError, Project
 
 
@@ -60,6 +60,29 @@ class HybridAnimationStyleTests(unittest.TestCase):
         self.assertIn("<rect width=\"1920\" height=\"1080\"", layers["mid"])
         self.assertEqual(layers["back"].count("<rect"), 0)
         self.assertEqual(layers["front"].count("<rect"), 0)
+
+    def test_rules_fallback_keeps_hybrid_story_styles(self):
+        segments = [
+            {"text": "Anna arrives at the clinic in Chicago.", "start": 0, "end": 4},
+            {"text": "She opens a small medicine bottle.", "start": 4, "end": 8},
+            {"text": "A nurse gives her a tablet and water.", "start": 8, "end": 12},
+            {"text": "Before the tablet, her headache felt intense.", "start": 12, "end": 16},
+            {"text": "After waiting, Anna reports less pain.", "start": 16, "end": 20},
+            {"text": "The brain expectation response can change perception.", "start": 20, "end": 24},
+            {"text": "A placebo has no active medicine.", "start": 24, "end": 28},
+            {"text": "It is not a cure and does not replace medical care.", "start": 28, "end": 32},
+        ]
+
+        def unavailable_model(system, prompt):
+            raise LLMError("shared free-model provider is temporarily unavailable")
+
+        plan, report = Brain(unavailable_model, fallback=True).plan(segments)
+        self.assertEqual(report["source"], "rules-fallback")
+        styles = {scene["animation_style"] for scene in plan["scenes"]}
+        self.assertGreaterEqual(len(styles), 3)
+        self.assertIn("parallax_2_5d", styles)
+        self.assertIn("comic_panels", styles)
+        self.assertIn("motion_graphics", styles)
 
     def test_super_prompt_and_style_enforcer_select_multiple_visual_modes(self):
         for style in ("parallax_2_5d", "comic_panels", "motion_graphics",
