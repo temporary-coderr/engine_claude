@@ -40,6 +40,26 @@ def render_frames(project, out_dir, fps=None, start=0.0, end=None, captions=Fals
         return [p for chunk in ex.map(_write_range, jobs) for p in chunk]
 
 
+
+def render_layer_frames(project, out_dir, fps=None, captions=False):
+    """Write transparent SVG sequences for the back, middle and front depth planes."""
+    os.makedirs(out_dir, exist_ok=True)
+    fps = fps or project.fps
+    layer_dirs = {}
+    for name in ("back", "mid", "front"):
+        folder = os.path.join(out_dir, name)
+        os.makedirs(folder, exist_ok=True)
+        layer_dirs[name] = folder
+    total = project.frame_count(fps)
+    for n in range(total):
+        layers = project.svg_layers_at(n / float(fps), captions=captions)
+        for name, svg in layers.items():
+            path = os.path.join(layer_dirs[name], "frame_%06d.svg" % n)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(svg)
+    return layer_dirs
+
+
 def write_preview_html(project, path, fps=12, start=0.0, end=None, captions=True):
     """Self-contained HTML player (play/pause/scrub) for QA without any rasterizer."""
     end = project.duration if end is None else min(end, project.duration)
