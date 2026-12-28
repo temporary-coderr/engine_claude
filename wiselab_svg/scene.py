@@ -14,6 +14,10 @@ from .asset_library import sanitize_custom_background
 from .util import f, g, T, S, EASE, Track, Params, clamp, is_keyframes, resolve, rng
 
 FORMATS = {"16:9": (1920, 1080), "9:16": (1080, 1920)}
+ANIMATION_STYLES = {
+    "vector_cinematic", "parallax_2_5d", "comic_panels",
+    "motion_graphics", "object_macro", "atmospheric_cinema",
+}
 SPREAD_SCALAR_KEYS = ("target_x", "source_x")
 SPREAD_POINT_KEYS = ("target", "source", "from", "to")
 
@@ -182,6 +186,9 @@ class Scene:
     def __init__(self, d, index=0):
         self.d = d
         self.id = d.get("id", "scene%d" % index)
+        self.animation_style = d.get("animation_style", "vector_cinematic")
+        if self.animation_style not in ANIMATION_STYLES:
+            raise PlanError("unknown animation_style %r" % self.animation_style)
         self.start = float(d["start"])
         self.end = float(d["end"]) if "end" in d else self.start + float(d["duration"])
         if self.end <= self.start:
@@ -305,6 +312,54 @@ class Scene:
             out += overlay.term(tm, t, vp)
         ctx.portrait = prev_portrait
         return out
+
+    def render_layers(self, ctx, t, vp):
+        """Render a normal scene into transparent background/midground/foreground SVG planes.
+
+        Camera movement remains the existing authored camera movement. The later raster
+        compositor adds only restrained differential drift between these depth planes.
+        """
+        if self.children:
+            return {"back": "", "mid": self.render(ctx, t, vp), "front": ""}
+        prev_portrait, ctx.portrait = ctx.portrait, vp.portrait
+        m = get_mood(self.mood)
+        s = vp.spread
+        cam = self.camera(t, vp)
+        layers = ([(0.88, self.custom_background)] if self.custom_background else
+                  sorted(BACKGROUNDS[self.bg](ctx, t, m), key=lambda l: l[0]))
+        back = "".join(g(svg, self._layer_tf(d, cam, vp)) for d, svg in layers if d < 1.0)
+        mid = "".join(g(svg, self._layer_tf(d, cam, vp)) for d, svg in layers if d == 1.0)
+        front = "".join(g(svg, self._layer_tf(d, cam, vp)) for d, svg in layers if d > 1.0)
+
+        ents = []
+        for i, p in enumerate(self.props):
+            fn, defaults = PROPS[p["type"]]
+            prop_z = p.get("z", defaults.get("z", 40))
+            if p.get("attach_to"):
+                prop_z = max(prop_z, 55)
+            ents.append((prop_z, i, "prop", p, fn, defaults))
+        for i, a in enumerate(self.actors):
+            ents.append((a.d.get("z", 50), 100 + i, "actor", a, None, {}))
+        ents.sort(key=lambda e: (e[0], e[1]))
+        actors = {a.id: a.for_portrait(vp.portrait) for a in self.actors}
+        for z, _, kind, obj, fn, defaults in ents:
+            if kind == "prop":
+                item = obj
+                if vp.portrait and "portrait" in item:
+                    item = {**{k: v for k, v in item.items() if k != "portrait"}, **item["portrait"]}
+                rendered = self._render_prop(ctx, t, item, fn, defaults, s, actors)
+            else:
+                rendered = self._render_actor(ctx, t, obj.for_portrait(vp.portrait), s)
+            if z >= 70:
+                front += rendered
+            else:
+                mid += rendered
+
+        front += self._grade(ctx, m, vp)
+        for tm in self.terms:
+            front += overlay.term(tm, t, vp)
+        ctx.portrait = prev_portrait
+        return {"back": back, "mid": mid, "front": front}
 
     def _render_prop(self, ctx, t, p, fn, defaults, s, actors=None):
         fade, age, rem = _fade(p.get("show"), t)
@@ -434,6 +489,16 @@ class Project:
                 return i
         return len(self.scenes) - 1
 
+    @property
+    def animation_styles(self):
+        return {scene.animation_style for scene in self.scenes}
+
+    def style_spans(self, style):
+        """Absolute time spans for scenes assigned to a visual treatment."""
+        return [(scene.start, scene.end) for scene in self.scenes
+                if scene.animation_style == style]
+
+
     def svg_at(self, T_, captions=False):
         """Deterministic SVG document for absolute time T_ (seconds)."""
         T_ = max(0.0, T_)
@@ -456,6 +521,50 @@ class Project:
         return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">'
                 '<defs>%s</defs><rect width="%d" height="%d" fill="#0E1424"/>%s</svg>'
                 % (self.w, self.h, self.w, self.h, "".join(ctx.defs), self.w, self.h, body))
+
+    def svg_layers_at(self, T_, captions=False):
+        """Return transparent back/mid/front SVG documents for hybrid raster compositing.
+
+        Transitions and split-screen scenes deliberately stay as one complete midplane
+        frame; ordinary 2.5D scenes expose their authored depth groups.
+        """
+        T_ = max(0.0, T_)
+        i = self._scene_at(T_)
+        scene = self.scenes[i]
+        nxt = self.scenes[i + 1] if i + 1 < len(self.scenes) else None
+        prv = self.scenes[i - 1] if i > 0 else None
+        d_n = float(scene.transition.get("duration", 0.5)) if nxt else 0.0
+        d_p = float(prv.transition.get("duration", 0.5)) if prv else 0.0
+        in_transition = bool(
+            (nxt and d_n > 0 and T_ >= scene.end - d_n / 2) or
+            (prv and d_p > 0 and T_ < scene.start + d_p / 2)
+        )
+        if in_transition or scene.children:
+            body = self.svg_at(T_, captions)
+            blank = self._svg_layer_document("")
+            return {
+                "back": blank,
+                "mid": self._svg_layer_document(body, full_document=True),
+                "front": blank,
+            }
+
+        ctx = Ctx()
+        fragments = scene.render_layers(ctx, T_ - scene.start, self.vp)
+        if captions and self.cues:
+            fragments["front"] += overlay.captions(self.cues, T_, self.vp)
+        return {
+            key: self._svg_layer_document(value, ctx.defs)
+            for key, value in fragments.items()
+        }
+
+    def _svg_layer_document(self, body, defs=None, full_document=False):
+        if full_document:
+            return body
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">'
+            '<defs>%s</defs>%s</svg>'
+            % (self.w, self.h, self.w, self.h, "".join(defs or []), body)
+        )
 
     def svg_for_frame(self, n, fps=None, captions=False):
         return self.svg_at(n / float(fps or self.fps), captions)
