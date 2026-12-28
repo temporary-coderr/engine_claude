@@ -1465,7 +1465,6 @@ class Brain:
                 plan, warns = repair_plan(extract_json(prev), segs, fmt, fps)
                 plan = _enforce_story_actions(plan)
                 plan = _enforce_money_visuals(plan)
-        plan = _enforce_animation_style_mix(plan)
                 plan = _enforce_animation_style_mix(plan)
                 warns.extend(_enforce_opening_hook(plan))
                 warns.extend(_demote_default_host(plan))
@@ -1496,6 +1495,7 @@ class Brain:
         plan = plan_from_narration(segs, fmt=fmt, fps=fps)
         plan["cues"] = segs
         plan = _enforce_money_visuals(plan)
+        plan = _enforce_animation_style_mix(plan)
         opening_warnings = _enforce_opening_hook(plan)
         cast_warnings = _demote_default_host(plan)
         cast_warnings.extend(_diversify_named_cast(plan))
