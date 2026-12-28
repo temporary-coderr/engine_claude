@@ -1,7 +1,7 @@
 import copy, io, json, math, os, shutil, sys, tempfile, unittest
 from unittest import mock
 from urllib.error import HTTPError
-from wiselab_svg.produce import get_brain
+from wiselab_svg.produce import get_brain, _audio_fit_filter
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import wiselab_svg as w
@@ -342,6 +342,22 @@ class Director(unittest.TestCase):
         self.assertAlmostEqual(plan["duration"], 10, places=3)
 
 
+class AudioTimingTests(unittest.TestCase):
+    def test_audio_fit_filter_matches_scene_duration_without_changing_pitch(self):
+        audio_duration, target_duration = 226.248, 264.904
+        filt = _audio_fit_filter(audio_duration, target_duration)
+        self.assertIsNotNone(filt)
+        factors = [float(part.split("=")[1]) for part in filt.split(",")]
+        self.assertTrue(all(0.5 <= factor <= 2.0 for factor in factors))
+        product = math.prod(factors)
+        self.assertAlmostEqual(product, audio_duration / target_duration, places=5)
+
+    def test_audio_fit_filter_skips_negligible_mismatch_and_rejects_invalid_durations(self):
+        self.assertIsNone(_audio_fit_filter(264.0, 264.5))
+        with self.assertRaises(ValueError):
+            _audio_fit_filter(0, 10)
+
+
 class BrainTests(unittest.TestCase):
     def good_plan(self):
         return {"scenes": [
@@ -417,6 +433,34 @@ class BrainTests(unittest.TestCase):
         plan, warnings = brainmod.repair_plan(raw, SEGS)
         self.assertEqual(sum(bool(sc.get("custom_background")) for sc in plan["scenes"]), 3)
         self.assertTrue(any("three-environment video budget" in warning for warning in warnings))
+
+    def test_top_level_custom_background_registry_binds_to_unique_story_scene(self):
+        art = (
+            '<rect x="-2400" y="-900" width="4800" height="2600" fill="#101B2D"/>'
+            '<rect x="-1800" y="80" width="620" height="700" fill="#243A59"/>'
+            '<rect x="-1120" y="180" width="460" height="600" fill="#35516C"/>'
+            '<rect x="-520" y="260" width="380" height="520" fill="#263D57"/>'
+            '<rect x="120" y="150" width="540" height="650" fill="#2D4964"/>'
+            '<rect x="820" y="40" width="700" height="760" fill="#1F344E"/>'
+            '<circle cx="-920" cy="20" r="110" fill="#E9C46A"/>'
+            '<circle cx="940" cy="40" r="80" fill="#E76F51"/>'
+        )
+        raw = {"custom_backgrounds": {"custom_bg_house": art}, "scenes": [
+            {"id": "savings", "start": 0, "end": 10, "background": "office",
+             "text": "He saved money every payday."},
+            {"id": "house", "start": 10, "end": 20, "background": "abstract",
+             "text": "He bought a small house and paid it off."}
+        ]}
+        segs = [
+            {"text": "He saved money every payday.", "start": 0, "end": 10},
+            {"text": "He bought a small house and paid it off.", "start": 10, "end": 20}
+        ]
+        plan, warnings = brainmod.repair_plan(raw, segs)
+        house_scene = next(scene for scene in plan["scenes"] if scene["id"] == "house")
+        self.assertIn("#101B2D", house_scene["custom_background"])
+        self.assertNotIn("custom_backgrounds", plan)
+        self.assertTrue(any("matched custom environment" in warning for warning in warnings))
+        self.assertIn("#101B2D", w.Project(plan).svg_at(15))
 
     def test_junk_then_good_retries_with_error_feedback(self):
         outs = ["not json at all", json.dumps(self.good_plan())]; users = []
