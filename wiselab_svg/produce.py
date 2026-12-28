@@ -84,6 +84,13 @@ def make_video(project, out_path, audio=None, fps=None, crf=20, workers=1, capti
     if not ff or rasterize_available() != "ffmpeg-librsvg" and not rasterize_available():
         raise RuntimeError("ffmpeg with librsvg (or another rasterizer) is required to encode video")
     fps = fps or project.fps
+    audio_filter = None
+    if audio:
+        audio_duration = _probe_duration(audio)
+        audio_filter = _audio_fit_filter(audio_duration, project.duration)
+        if audio_filter:
+            print("Synchronizing narration %.3fs to scene timeline %.3fs (%s)" %
+                  (audio_duration, project.duration, audio_filter))
     work = keep_frames or tempfile.mkdtemp(prefix="wiselab_")
     try:
         render_frames(project, work, fps=fps, captions=captions, workers=workers)
@@ -92,7 +99,12 @@ def make_video(project, out_path, audio=None, fps=None, crf=20, workers=1, capti
             cmd += ["-i", audio]
         cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf), "-r", str(fps)]
         if audio:
-            cmd += ["-c:a", "aac", "-shortest"]
+            if audio_filter:
+                cmd += ["-filter:a", audio_filter]
+            cmd += ["-c:a", "aac"]
+        # Keep the full authored story, including the final CTA/end card.
+        # Narration is fitted to this duration above; -shortest would truncate it.
+        cmd += ["-t", "%.6f" % project.duration]
         cmd.append(out_path)
         subprocess.run(cmd, check=True)
     finally:
