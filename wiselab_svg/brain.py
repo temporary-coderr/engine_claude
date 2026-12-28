@@ -33,9 +33,13 @@ default to a boy/man/woman walking through bedroom → office → cafe → abstr
 human character at all: use a striking location, a designed hero object, a close-up, a visual experiment,
 an infographic with real objects, or a symbolic environment when that communicates better.
 The scene schema supports an optional scene-level "custom_background" field: a complete SVG fragment in
-world coordinates, with a full-bleed rect at x=-2400,y=-900,width=4800,height=2600. Use it to create a
-new environment when no catalog background genuinely fits (for example, a financial archive, psychology
-laboratory, crowded school corridor, courtroom, train station, sports arena, or distinctive US street).
+world coordinates, with a full-bleed rect at x=-2400,y=-900,width=4800,height=2600. Put the SVG directly
+inside the exact scene object's "custom_background" field. Keep that scene's "background" set to a valid
+catalog name. Do NOT return a separate top-level "custom_backgrounds" dictionary or use a custom key as
+the scene's background; the renderer binds full environments to scenes, not to an unreferenced asset list.
+Use it to create a new environment when no catalog background genuinely fits (for example, a financial
+archive, psychology laboratory, crowded school corridor, courtroom, train station, sports arena, or
+distinctive US street).
 Use the same safe SVG primitives/attributes as custom_svg; no outer <svg>, scripts, styles, images, links,
 filters, gradients, or URLs. Keep each custom background compact (usually 2,500-5,000 characters
 and about 28-65 vector elements) so the full scene plan still fits the model's output budget. Each custom
@@ -635,6 +639,77 @@ def _layout_scene_elements(scene, warns):
         moved.append(prop)
 
 
+def _bind_custom_backgrounds(plan, scenes, segs, warns):
+    """Bind legacy top-level AI background assets to the scene they depict.
+
+    The renderer consumes scene.custom_background, not an unattached asset
+    registry. Prefer an explicit scene reference; otherwise use a unique
+    story-text match so generated environments are not silently discarded.
+    """
+    registry = plan.pop("custom_backgrounds", None)
+    if registry is None:
+        return
+    if not isinstance(registry, dict):
+        warns.append("dropped malformed top-level custom_backgrounds registry")
+        return
+    from .asset_library import sanitize_custom_background
+
+    clean = {}
+    for name, source in registry.items():
+        if not isinstance(name, str) or not name.strip():
+            warns.append("dropped custom background with an invalid name")
+            continue
+        try:
+            clean[name] = sanitize_custom_background(source)
+        except ValueError as exc:
+            warns.append("dropped custom background %s (%s)" % (name, exc))
+
+    # Resolve explicit references first. A catalog background remains as a
+    # fallback only when the scene did not name the custom asset as its bg.
+    for scene in scenes:
+        ref = scene.pop("custom_background_id", None)
+        if not isinstance(ref, str) and isinstance(scene.get("background"), str):
+            if scene.get("background") in clean:
+                ref = scene["background"]
+        if isinstance(ref, str) and ref in clean:
+            scene.setdefault("custom_background", clean.pop(ref))
+            if scene.get("background") == ref:
+                scene["background"] = "abstract"
+            warns.append("%s: bound custom environment '%s' to scene" %
+                         (scene.get("id", "scene"), ref))
+
+    stop = {"custom", "bg", "background", "environment", "world", "scene", "svg", "vector", "asset"}
+    for name, art in list(clean.items()):
+        tokens = [word for word in re.findall(r"[a-z0-9]+", name.lower()) if word not in stop]
+        if not tokens:
+            warns.append("unused custom background %s has no descriptive key" % name)
+            continue
+        ranked = []
+        for scene in scenes:
+            if scene.get("custom_background"):
+                continue
+            start = _num(scene.get("start"), 0.0)
+            end = _num(scene.get("end"), start)
+            text_parts = [str(scene.get("text", ""))]
+            for cue in segs:
+                if _num(cue.get("start"), 0.0) < end and _num(cue.get("end"), 0.0) > start:
+                    text_parts.append(str(cue.get("text", "")))
+            scene_text = " ".join(text_parts).lower()
+            score = sum(1 for token in tokens if re.search(r"\\b" + re.escape(token) + r"\\b", scene_text))
+            if score:
+                ranked.append((score, scene))
+        if ranked:
+            best_score = max(score for score, _ in ranked)
+            best = [scene for score, scene in ranked if score == best_score]
+            if len(best) == 1:
+                target = best[0]
+                target["custom_background"] = art
+                warns.append("%s: matched custom environment '%s' to story beat" %
+                             (target.get("id", "scene"), name))
+                continue
+        warns.append("unused custom background %s could not be matched to one unique story beat" % name)
+
+
 def repair_plan(plan, segs, fmt="16:9", fps=30, tol=0.75):
     """Make an LLM plan safe: snap to narration boundaries, close gaps, clamp, drop unknowns. -> (plan, warnings)."""
     warns = []
@@ -645,6 +720,7 @@ def repair_plan(plan, segs, fmt="16:9", fps=30, tol=0.75):
     bounds = sorted({s["start"] for s in segs} | {total})
     snap = lambda x: min(bounds, key=lambda b: abs(b - x)) if min(abs(b - x) for b in bounds) <= tol else x
     scenes = sorted([s for s in plan["scenes"] if isinstance(s, dict)], key=lambda s: _num(s.get("start"), 0.0))
+    _bind_custom_backgrounds(plan, scenes, segs, warns)
     for s in scenes:
         s["start"] = snap(_num(s.get("start"), 0.0))
     scenes[0]["start"] = 0.0
