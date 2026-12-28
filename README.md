@@ -1,4 +1,4 @@
-# WISE-LAB SVG Animation Engine (Gemini-planned)
+# WISE-LAB Hybrid Animation Engine (Gemini-planned)
 
 Narration + timings in → animated 2D explainer video out.
 **Gemini is the creative "brain"; the engine is the deterministic "hands".**
@@ -183,3 +183,23 @@ The SVG renderer, scene validation, narration timing and existing OpenRouter vid
 The manual `Train WISE-LAB Director LoRA` Actions workflow requires a CUDA-enabled **self-hosted Linux runner** labelled `gpu`. Standard GitHub-hosted runners do not supply the GPU needed for this QLoRA job. The workflow uploads the adapter as an Actions artifact; it does not replace or alter the normal video-render workflow. Training dependencies are isolated in `training/requirements.txt` and are not added to the renderer's default runtime.
 
 The adapter only learns from the quality and diversity of the curated examples. Keep a held-out validation set and compare generated plans against the unadapted base model before making the adapter your default.
+
+## Hybrid animation styles (visual director v3)
+
+The super prompt now chooses a treatment for each scene using the narration, rather than forcing every beat through one visual template:
+
+| Scene style | What the renderer does |
+|---|---|
+| `vector_cinematic` | Existing articulated 2D character rig, detailed props, vector environments and authored camera movement. |
+| `parallax_2_5d` | Exports transparent background, midground and foreground planes, then composites them as raster video with different scale/drift rates for real parallax. |
+| `comic_panels` | Encourages contrasting/simultaneous compositions; the raster finish adds an ink frame and panel gutters. Use a real split scene when two different viewpoints are needed. |
+| `motion_graphics` | Focuses the scene on a topic-specific diagram, process, comparison or causal model; the raster finish sharpens and slightly boosts editorial contrast. |
+| `object_macro` | Requires a hero-object close-up and a focus/rack-focus camera target. |
+| `atmospheric_cinema` | Uses environment, negative space and restrained weather/light cues; the raster finish adds subtle grain and vignette. |
+
+The new `Project.svg_layers_at()` path preserves the established camera animation and physical character rig. At scene boundaries it falls back to a complete frame so crossfades do not produce transparent gaps. During 2.5D shots, FFmpeg combines the three authored planes with restrained differential movement; it does not replace the story direction or invent props. Other scenes continue to use the existing vector path, with style-specific raster finishing where appropriate.
+
+No Blender install, paid animation API, stock footage or remote image dependency is required for this first hybrid pass. The pipeline remains deterministic and works with the current GitHub Actions FFmpeg/librsvg setup. The super prompt can choose the style automatically; scenes with enough beats are expected to use multiple styles where they genuinely help the narration.
+
+The default workflow test story is now `examples/the_woman_who_got_better_with_sugar_pills.txt`. It is a fictionalized placebo-effect illustration, not a claim about a documented patient or a substitute for clinical evidence.
+
