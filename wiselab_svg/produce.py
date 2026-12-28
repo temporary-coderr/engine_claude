@@ -1,6 +1,7 @@
 """End-to-end: narration -> (brain) plan -> SVG frames -> MP4 with optional audio. Needs ffmpeg with librsvg
 (or any rasterizer you wire into your existing pipeline: use render_frames() and take the SVG/PNG frames)."""
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -37,6 +38,45 @@ def get_brain(kind="gemini", model=None, api_key=None):
     if kind == "local_lora":
         return Brain(llm=HuggingFaceLoRALLM(model=model), max_tries=2, fallback=False)
     raise ValueError("unknown brain provider: %s" % kind)
+
+
+def _audio_fit_filter(audio_duration, target_duration):
+    """Return pitch-preserving atempo filters to fit narration to the scene timeline."""
+    audio_duration = float(audio_duration)
+    target_duration = float(target_duration)
+    if not math.isfinite(audio_duration) or not math.isfinite(target_duration) or audio_duration <= 0 or target_duration <= 0:
+        raise ValueError("audio and video durations must be finite positive numbers")
+    speed = audio_duration / target_duration
+    if abs(speed - 1.0) <= 0.005:
+        return None
+    parts = []
+    while speed < 0.5:
+        parts.append("atempo=0.5")
+        speed /= 0.5
+    while speed > 2.0:
+        parts.append("atempo=2.0")
+        speed /= 2.0
+    parts.append("atempo=%.6f" % speed)
+    return ",".join(parts)
+
+
+def _probe_duration(path):
+    """Read an input audio duration using ffprobe from the ffmpeg package."""
+    probe = shutil.which("ffprobe")
+    if not probe:
+        raise RuntimeError("ffprobe is required to synchronize narration with scene timings")
+    result = subprocess.run(
+        [probe, "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", path],
+        capture_output=True, text=True, check=True
+    )
+    try:
+        duration = float(result.stdout.strip())
+    except ValueError as exc:
+        raise RuntimeError("ffprobe returned an invalid audio duration") from exc
+    if not math.isfinite(duration) or duration <= 0:
+        raise RuntimeError("audio file has no usable duration")
+    return duration
 
 
 def make_video(project, out_path, audio=None, fps=None, crf=20, workers=1, captions=False, keep_frames=None):
