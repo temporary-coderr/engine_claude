@@ -47,6 +47,19 @@ class HybridAnimationStyleTests(unittest.TestCase):
             self.assertIn('viewBox="0 0 1920 1080"', svg)
         self.assertIn("<path", layers["mid"] + layers["front"])
 
+    def test_non_parallax_styles_remain_single_composited_frames(self):
+        project = Project({
+            "duration": 3,
+            "scenes": [{
+                "id": "clinic", "start": 0, "end": 3, "background": "hospital",
+                "animation_style": "motion_graphics", "actors": [], "props": [],
+            }],
+        })
+        layers = project.svg_layers_at(1.0)
+        self.assertIn("<rect width=\"1920\" height=\"1080\"", layers["mid"])
+        self.assertEqual(layers["back"].count("<rect"), 0)
+        self.assertEqual(layers["front"].count("<rect"), 0)
+
     def test_transitions_fall_back_to_complete_frame_without_layer_gaps(self):
         project = Project({
             "duration": 4,
