@@ -17,7 +17,7 @@ _PATTERNS = (
     (r"\b(credit card|debit card|swipe|checkout|tap(?:ped)? (?:his|her|the )?card|card payment)\b", "card"),
     (r"\b(save|saving|saved|savings|deposit|piggy bank|bank account)\b", "deposit"),
     (r"\b(cash|money|dollars?|banknotes?|paycheck|salary|wages?|income|earn(?:ed|ings?)?|payday|paid)\b|\$\s?\d+", "cash"),
-    (r"\b(car|vehicle|driving|drove|highway|traffic)\b", "car"),
+    (r"\b(car|vehicle|driving|drove|highway|traffic|taxi|cab)\b", "car"),
     (r"\b(phone|smartphone|text message|notification|called|calling)\b", "phone"),
     (r"\b(door|entered|entering|opened the door|closing the door)\b", "door"),
     (r"\b(walked|walking|footsteps|ran|running)\b", "steps"),
