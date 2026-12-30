@@ -125,13 +125,12 @@ jobs:
               f.write(text)
           PY
           generated=0
-          for attempt in 1 2 3; do
-            echo "Edge TTS attempt $attempt/3"
-            if edge-tts --voice en-US-AndrewNeural --rate=+5% --file narration_for_tts.txt --write-media wise-lab-narration.mp3; then
+          for voice in en-US-AndrewNeural en-US-GuyNeural en-US-AriaNeural; do
+            echo "Trying US narration voice: $voice"
+            if edge-tts --voice "$voice" --rate=+5% --file narration_for_tts.txt --write-media wise-lab-narration.mp3; then
               if [[ -s wise-lab-narration.mp3 ]]; then generated=1; break; fi
             fi
             rm -f wise-lab-narration.mp3
-            sleep $((attempt * 3))
           done
           if [[ "$generated" -ne 1 ]]; then
             echo "::error::Narration generation failed after 3 attempts; refusing to publish a silent video."
