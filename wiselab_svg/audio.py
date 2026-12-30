@@ -12,6 +12,7 @@ from array import array
 SAMPLE_RATE = 22050
 
 _PATTERNS = (
+    (r"\b(train|subway|railcar|platform|station platform)\b", "train"),
     (r"\b(coin|coins|change|penny|pennies|quarter|quarters)\b", "coin"),
     (r"\b(credit card|debit card|swipe|checkout|tap(?:ped)? (?:his|her|the )?card|card payment)\b", "card"),
     (r"\b(save|saving|saved|savings|deposit|piggy bank|bank account)\b", "deposit"),
@@ -81,14 +82,14 @@ def _music_phrase(sr):
                0.22 * math.sin(2 * math.pi * c * t + 0.31) +
                0.08 * math.sin(2 * math.pi * (a / 2.0) * t))
         soft_pulse = 0.06 * math.sin(2 * math.pi * (a * 2.0) * t) * (0.5 + 0.5 * math.sin(2 * math.pi * t / 2.0))
-        out.append(0.050 * swell * (pad + soft_pulse))
+        out.append(0.095 * swell * (pad + soft_pulse))
     return out
 
 
 def _sfx_samples(kind, sr, seed):
     specs = {
         "coin": 0.72, "card": 0.38, "deposit": 0.66, "cash": 0.58,
-        "car": 1.35, "phone": 0.46, "door": 0.72, "steps": 0.52,
+        "car": 1.35, "train": 1.25, "phone": 0.46, "door": 0.72, "steps": 0.52,
         "paper": 0.54, "chime": 0.86,
     }
     duration = specs.get(kind, 0.5)
@@ -121,6 +122,11 @@ def _sfx_samples(kind, sr, seed):
         elif kind == "car":
             env = max(0.0, math.sin(math.pi * u)) ** 1.5
             val = env * (0.52 * low_noise + 0.18 * math.sin(2 * math.pi * (72 + 32 * u) * t))
+        elif kind == "train":
+            env = max(0.0, math.sin(math.pi * u)) ** 1.15
+            rumble = 0.42 * low_noise + 0.16 * math.sin(2 * math.pi * (42 + 24 * u) * t)
+            rail = 0.10 * math.sin(2 * math.pi * (180 + 90 * u) * t)
+            val = env * (rumble + rail)
         elif kind == "phone":
             env = math.exp(-4.0 * u)
             freq = 880 if u < 0.52 else 1320

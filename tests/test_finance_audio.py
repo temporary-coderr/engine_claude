@@ -71,6 +71,46 @@ class FinanceVisualTests(unittest.TestCase):
                 samples.frombytes(wav.readframes(wav.getnframes()))
                 self.assertGreater(max(abs(x) for x in samples), 100)
 
+    def test_platform_story_triggers_distinct_story_specific_effects(self):
+        texts = [
+            "The train rolled in and the train doors slid shut.",
+            "Daniel's footsteps slowed beside the bench.",
+            "Two coins rolled across the station floor.",
+            "Inside the wallet was folded cash.",
+            "A paper receipt showed the name of a nearby cafe.",
+            "He took out his phone and called the number.",
+            "The station door swung open.",
+            "A taxi pulled away from the curb.",
+            "Daniel realized the responsibility was his.",
+        ]
+        cues = [
+            {"start": index * 3.0, "end": index * 3.0 + 2.5, "text": value}
+            for index, value in enumerate(texts)
+        ]
+        project = Project({
+            "duration": 27,
+            "cues": cues,
+            "scenes": [{"start": 0, "end": 27, "background": "station", "actors": [], "props": []}],
+        })
+        kinds = [event["kind"] for event in build_sound_events(project)]
+        for expected in ("train", "steps", "coin", "cash", "paper", "phone", "door", "car", "chime"):
+            self.assertIn(expected, kinds, "missing sound cue: %s" % expected)
+
+    def test_music_bed_is_audible_without_sound_effects(self):
+        project = Project({
+            "duration": 4,
+            "cues": [],
+            "scenes": [{"start": 0, "end": 4, "background": "station", "actors": [], "props": []}],
+        })
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "music-only.wav")
+            write_soundscape(project, path, music=True, sound_effects=False)
+            with wave.open(path, "rb") as wav:
+                samples = array("h")
+                samples.frombytes(wav.readframes(wav.getnframes()))
+            rms = (sum(value * value for value in samples) / max(1, len(samples))) ** 0.5
+            self.assertGreater(rms, 900, "music bed is too quiet to be reliably audible")
+
     def test_music_and_sfx_can_be_disabled_without_breaking_output(self):
         project = Project({
             "duration": 1.5,

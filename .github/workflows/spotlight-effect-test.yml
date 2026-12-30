@@ -6,7 +6,7 @@ on:
       script_path:
         description: "Path to narration .json or .txt file in the repository"
         required: true
-        default: "examples/the_woman_who_got_better_with_sugar_pills.txt"
+        default: "examples/the_wallet_on_platform_six.txt"
         type: string
       duration:
         description: "Total duration in seconds (TXT scripts only; leave blank for timed JSON)"
@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'examples/the_woman_who_got_better_with_sugar_pills.txt' }}
+      SCRIPT_PATH: ${{ github.event.inputs.script_path || 'examples/the_wallet_on_platform_six.txt' }}
       DURATION: ${{ github.event.inputs.duration || '' }}
       HINT_PATH: ""
       VIDEO_FORMAT: ${{ github.event.inputs.format || '16:9' }}
