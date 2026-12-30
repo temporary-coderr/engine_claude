@@ -90,7 +90,7 @@ class FinanceVisualTests(unittest.TestCase):
         project = Project({
             "duration": 27,
             "cues": cues,
-            "scenes": [{"start": 0, "end": 27, "background": "station", "actors": [], "props": []}],
+            "scenes": [{"start": 0, "end": 27, "background": "office", "actors": [], "props": []}],
         })
         kinds = [event["kind"] for event in build_sound_events(project)]
         for expected in ("train", "steps", "coin", "cash", "paper", "phone", "door", "car", "chime"):
@@ -100,7 +100,7 @@ class FinanceVisualTests(unittest.TestCase):
         project = Project({
             "duration": 4,
             "cues": [],
-            "scenes": [{"start": 0, "end": 4, "background": "station", "actors": [], "props": []}],
+            "scenes": [{"start": 0, "end": 4, "background": "office", "actors": [], "props": []}],
         })
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "music-only.wav")
